@@ -74,11 +74,16 @@ class DjTrack(
 class Deck(val name: Char, ctx: Context) {
     val proc = DeckProcessor()
 
+    // A tempot/hangmagassagot az AudioTrack allitja (nem a szoftveres Sonic): pitch-mozgataskor
+    // igy nem kell a hangfeldolgozo lancot ujrainditani – ettol allt meg korabban a zene.
     val player: ExoPlayer = ExoPlayer.Builder(ctx, object : DefaultRenderersFactory(ctx) {
         override fun buildAudioSink(
             context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean
-        ): AudioSink = DefaultAudioSink.Builder(context).setAudioProcessors(arrayOf(proc)).build()
-    })
+        ): AudioSink = DefaultAudioSink.Builder(context)
+            .setAudioProcessors(arrayOf(proc))
+            .setEnableAudioTrackPlaybackParams(true)
+            .build()
+    }.setEnableAudioTrackPlaybackParams(true))
         // a ket deck egyszerre szol: a hangfokuszt mi kezeljuk (nem veszik el egymastol)
         .setAudioAttributes(
             AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
@@ -98,6 +103,17 @@ class Deck(val name: Char, ctx: Context) {
     var eqLow by mutableFloatStateOf(0f)
     var eqMid by mutableFloatStateOf(0f)
     var eqHigh by mutableFloatStateOf(0f)
+    /** A kar a lemezen van (lejatszas elott raereszkedik). */
+    var armOn by mutableStateOf(false)
+    /** Melyik eXpert-lemez van a tanyeron (a lemezlista indexe). */
+    var record by mutableIntStateOf(0)
+    // hurok es hot cue-k (a szam idejeben, ms)
+    var loopStart by mutableLongStateOf(-1L)
+    var loopEnd by mutableLongStateOf(-1L)
+    var loopBeats by mutableIntStateOf(0)
+    val hotCues = androidx.compose.runtime.mutableStateListOf<Long?>(null, null, null, null)
+    private var lastSpeed = -1f
+    private var lastPitch = -1f
 
     val speed: Float get() = 1f + tempo / 100f
     val bpmNow: Float? get() = track?.analysis?.bpm?.let { it * speed }
@@ -127,12 +143,23 @@ class Deck(val name: Char, ctx: Context) {
     fun applyParams() {
         val keyFactor = 2.0.pow(keyShift / 12.0).toFloat()
         val pitch = if (Settings.current.djKeylock) keyFactor else speed * keyFactor
-        player.playbackParameters = PlaybackParameters(speed, pitch)
+        // csak valodi valtozasnal allitjuk (huzas kozben nem araszt el kerest)
+        if (abs(speed - lastSpeed) > 0.0005f || abs(pitch - lastPitch) > 0.0005f) {
+            lastSpeed = speed; lastPitch = pitch
+            player.playbackParameters = PlaybackParameters(speed, pitch)
+        }
         proc.lowDb = eqLow; proc.midDb = eqMid; proc.highDb = eqHigh
     }
 
-    fun load(t: DjTrack) {
+    /** Egy utem (negyed) hossza a szam idejeben. */
+    val beatMs: Long get() = (60_000f / (track?.analysis?.bpm?.takeIf { it > 0 } ?: 120f)).toLong()
+
+    fun load(t: DjTrack, recordIndex: Int) {
         track = t
+        record = recordIndex
+        armOn = false
+        loopStart = -1L; loopEnd = -1L; loopBeats = 0
+        for (i in hotCues.indices) hotCues[i] = null
         tempo = 0f; keyShift = 0
         eqLow = 0f; eqMid = 0f; eqHigh = 0f
         applyParams()
@@ -144,6 +171,8 @@ class Deck(val name: Char, ctx: Context) {
     }
 
     fun eject() {
+        armOn = false
+        loopStart = -1L; loopEnd = -1L; loopBeats = 0
         player.stop()
         player.clearMediaItems()
         track = null
@@ -191,6 +220,9 @@ object DjEngine {
 
     var initialized = false; private set
 
+    const val RECORD_COUNT = 23
+    private const val ARM_DROP_MS = 380L
+
     fun init(ctx: Context) {
         if (initialized) return
         app = ctx.applicationContext
@@ -234,7 +266,17 @@ object DjEngine {
         if (t.state != DjState.READY) return
         if (deck.playing) return
         queue.remove(t)
-        deck.load(t)
+        deck.load(t, pickRecord(deck))
+    }
+
+    /** Lemez a tanyerra: a beallitott, vagy veletlen (de nem ugyanaz, mint a masik decken). */
+    private fun pickRecord(d: Deck): Int {
+        val fixed = Settings.current.djVinyl
+        if (fixed >= 0) return fixed.coerceIn(0, RECORD_COUNT - 1)
+        val other = if (d === a) b else a
+        var r: Int
+        do { r = (0 until RECORD_COUNT).random() } while (RECORD_COUNT > 1 && other.track != null && r == other.record)
+        return r
     }
 
     private suspend fun prepWorker() {
@@ -257,8 +299,41 @@ object DjEngine {
         if (d.track == null) return
         DjService.ensureRunning(app)
         d.applyParams()
-        d.player.play()
+        if (d.armOn) {
+            d.player.play()
+        } else {
+            // a kar gyorsan raereszkedik, a zene akkor indul, amikor a tu leert
+            d.armOn = true
+            scope.launch {
+                delay(ARM_DROP_MS)
+                if (d.armOn) d.player.play()
+            }
+        }
     }
+
+    // ---- JUMP / LOOP / CUE-HOT
+    fun jump(d: Deck, beats: Int) {
+        if (d.track == null) return
+        val to = (d.player.currentPosition + beats * d.beatMs).coerceIn(0L, d.durationMs)
+        d.player.seekTo(to)
+    }
+
+    fun loop(d: Deck, beats: Int) {
+        if (d.track == null) return
+        if (d.loopBeats == beats) { d.loopStart = -1L; d.loopEnd = -1L; d.loopBeats = 0; return }
+        val start = d.player.currentPosition
+        d.loopStart = start
+        d.loopEnd = start + beats * d.beatMs
+        d.loopBeats = beats
+    }
+
+    fun hotCue(d: Deck, i: Int) {
+        if (d.track == null) return
+        val c = d.hotCues[i]
+        if (c == null) d.hotCues[i] = d.player.currentPosition else d.player.seekTo(c)
+    }
+
+    fun clearHotCue(d: Deck, i: Int) { d.hotCues[i] = null }
 
     fun pause(d: Deck) {
         d.player.pause()
@@ -278,6 +353,7 @@ object DjEngine {
 
     fun onDeckEnded(d: Deck) {
         d.playing = false
+        d.armOn = false
         if (!automix) return
         val other = if (d === a) b else a
         if (transitionFrom == null && other.track != null && !other.playing) startTransition(d, other, 1500)
@@ -305,6 +381,8 @@ object DjEngine {
 
         for (d in decks) {
             if (d.track != null) d.positionMs = d.player.currentPosition
+            // hurok
+            if (d.loopEnd > 0 && d.positionMs >= d.loopEnd) d.player.seekTo(d.loopStart)
             d.applyParams()
             val fader = d.fader * d.fader
             val m = master * master
@@ -368,8 +446,7 @@ object DjEngine {
         if (s.djKeySync) to.keyShift = keySyncShift(from.keyNow, to.track?.analysis?.keyIndex)
         to.applyParams()
         to.player.seekTo(to.track?.analysis?.startMs ?: 0L)
-        DjService.ensureRunning(app)
-        to.player.play()
+        play(to)
         transitionFrom = from
         transitionStart = System.currentTimeMillis()
         transitionDur = durMs

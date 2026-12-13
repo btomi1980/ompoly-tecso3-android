@@ -80,6 +80,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -119,6 +120,28 @@ private object Ex {
 }
 
 private val Mono = FontFamily.Monospace
+
+/** Az eXpert miXer "Normal" bakelit-gyujtemenye (23 lemez). */
+val RECORDS = intArrayOf(
+    R.drawable.rec_n001_zebra, R.drawable.rec_n002_roma, R.drawable.rec_n003_greenmonster, R.drawable.rec_n004_beatrice,
+    R.drawable.rec_n005_japansun, R.drawable.rec_n006_lazio, R.drawable.rec_n007_orange, R.drawable.rec_n009_olaj,
+    R.drawable.rec_n010_dott, R.drawable.rec_n011_white, R.drawable.rec_n012_grey, R.drawable.rec_n013_red,
+    R.drawable.rec_n014_blood, R.drawable.rec_n015_orange, R.drawable.rec_n016_yellow, R.drawable.rec_n017_pink,
+    R.drawable.rec_n018_purple, R.drawable.rec_n019_blue, R.drawable.rec_n020_turkis, R.drawable.rec_n021_green,
+    R.drawable.rec_n022_poison, R.drawable.rec_n023_mustar, R.drawable.rec_n024_barun
+)
+val RECORD_NAMES = listOf(
+    "Zebra", "Roma", "Green Monster", "Beatrice", "Japan Sun", "Lazio", "Orange", "Olaj", "Dott", "White", "Grey", "Red",
+    "Blood", "Orange 2", "Yellow", "Pink", "Purple", "Blue", "Türkiz", "Green", "Poison", "Mustár", "Barun"
+)
+
+/** Bakelit studiofenyek (a PC-s vinyl-lights.js alapjan): fo feny (screen) + finom csik (soft-light). */
+private val LIGHTS = listOf(
+    Triple("shadow1", "Széles stúdió", R.drawable.light_shadow1_a to R.drawable.light_shadow1_b),
+    Triple("shadow2", "Ezüstcsík", R.drawable.light_shadow2_a to R.drawable.light_shadow2_b),
+    Triple("shadow4", "Lágy kék", R.drawable.light_shadow4_a to R.drawable.light_shadow4_b),
+    Triple("koi", "Keresztfény", R.drawable.light_koi_a to R.drawable.light_koi_b)
+)
 
 private fun Modifier.exPanel() = this
     .clip(RoundedCornerShape(14.dp))
@@ -273,21 +296,33 @@ private fun ExSlider(
 @Composable
 private fun DeckBlock(d: Deck, modifier: Modifier, compact: Boolean) {
     Column(modifier.exPanel().padding(8.dp), verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)) {
-        // a lemezjatszo kitolti a maradek helyet (fekvoben), alloban legfeljebb 230 dp magas
-        Box(
-            if (compact) Modifier.weight(1f).fillMaxWidth() else Modifier.fillMaxWidth().height(230.dp),
-            contentAlignment = Alignment.Center
-        ) { Turntable(d) }
+        // A lemezjatszo a kozep fele igazodik, a kulso szelen a HI/MID/LO
+        Row(
+            (if (compact) Modifier.weight(1f) else Modifier.height(230.dp)).fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (d.name == 'A') {
+                EqColumn(d, compact)
+                Spacer(Modifier.width(6.dp))
+                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterEnd) { Turntable(d) }
+            } else {
+                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterStart) { Turntable(d) }
+                Spacer(Modifier.width(6.dp))
+                EqColumn(d, compact)
+            }
+        }
         DeckDisplay(d, compact)
         Transport(d, compact)
         TempoRow(d, compact)
-        ChannelStrip(d, compact)
+        FaderRow(d)
+        PadBar(d, compact)
     }
 }
 
-/** A PC-s V2 lemezjatszo: alap + forgo lemez + a lejatszas allasa szerint fordulo kar. */
+/** A PC-s V2 lemezjatszo: alap + forgo eXpert-lemez + studiofeny + a kar. */
 @Composable
 private fun Turntable(d: Deck) {
+    val s by Settings.state.collectAsState()
     var angle by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(d.playing) {
         var last = 0L
@@ -299,37 +334,61 @@ private fun Turntable(d: Deck) {
         }
     }
     val progress = if (d.durationMs > 0) (d.positionMs.toFloat() / d.durationMs).coerceIn(0f, 1f) else 0f
-    val armTarget = if (d.track != null && (d.playing || d.positionMs > (d.track?.analysis?.startMs ?: 0) + 500)) 20f + 12f * progress else 0f
-    val arm by animateFloatAsState(armTarget, tween(900), label = "arm")
+    // A kar gyorsan raereszkedik (a zene a leereszkedes utan indul), utana a lejatszassal halad
+    val armBase by animateFloatAsState(if (d.armOn) 20f else 0f, tween(340), label = "arm")
+    val arm = armBase + (if (d.armOn) 12f * progress else 0f)
+    val light = LIGHTS.firstOrNull { it.first == s.djLight }
+    val lightA = light?.let { androidx.compose.ui.graphics.ImageBitmap.imageResource(it.third.first) }
+    val lightB = light?.let { androidx.compose.ui.graphics.ImageBitmap.imageResource(it.third.second) }
 
-    BoxWithConstraints(Modifier.aspectRatio(852f / 666f, matchHeightConstraintsFirst = true).clip(RoundedCornerShape(8.dp))) {
-        Image(painterResource(R.drawable.tt_base), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-        if (d.track != null) {
-            val w = maxWidth
-            val size = w * (2 * 440f / 1419f)
-            val cx = w * (574f / 1419f)
-            val cy = maxHeight * (543f / 1109f)
+    BoxWithConstraints(
+        Modifier
+            .aspectRatio(852f / 666f, matchHeightConstraintsFirst = true)
+            .clip(RoundedCornerShape(6.dp))
+            .border(1.dp, Ex.GoldSolid.copy(alpha = 0.8f), RoundedCornerShape(6.dp))
+    ) {
+        // enyhe nagyitas: a kep vilagos szele a vagason kivul marad
+        Box(Modifier.fillMaxSize().graphicsLayer { scaleX = 1.035f; scaleY = 1.035f }) {
+            Image(painterResource(R.drawable.tt_base), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+            if (d.track != null) {
+                val w = maxWidth
+                val size = w * (2 * 440f / 1419f)
+                val cx = w * (574f / 1419f)
+                val cy = maxHeight * (543f / 1109f)
+                Box(Modifier.offset(cx - size / 2, cy - size / 2).size(size)) {
+                    Image(
+                        painterResource(RECORDS[d.record.coerceIn(0, RECORDS.size - 1)]), null,
+                        Modifier.fillMaxSize().rotate(angle)
+                    )
+                    if (lightA != null && lightB != null) {
+                        // a feny all, a lemez forog alatta
+                        Canvas(Modifier.fillMaxSize()) {
+                            val dst = androidx.compose.ui.unit.IntSize(size.toPx().toInt(), size.toPx().toInt())
+                            drawImage(lightA, dstSize = dst, blendMode = androidx.compose.ui.graphics.BlendMode.Screen)
+                            val inset = (dst.width * 0.015f).toInt()
+                            drawImage(
+                                lightB, dstOffset = androidx.compose.ui.unit.IntOffset(inset, inset),
+                                dstSize = androidx.compose.ui.unit.IntSize(dst.width - 2 * inset, dst.height - 2 * inset),
+                                blendMode = androidx.compose.ui.graphics.BlendMode.Softlight
+                            )
+                        }
+                    }
+                }
+            }
             Image(
-                painterResource(R.drawable.tt_record), null,
+                painterResource(R.drawable.tt_arm), null,
                 Modifier
-                    .offset(cx - size / 2, cy - size / 2)
-                    .size(size)
-                    .rotate(angle)
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        rotationZ = arm
+                        transformOrigin = TransformOrigin(1135f / 1419f, 284f / 1109f)
+                    },
+                contentScale = ContentScale.FillBounds
             )
         }
-        Image(
-            painterResource(R.drawable.tt_arm), null,
-            Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    rotationZ = arm
-                    transformOrigin = TransformOrigin(1135f / 1419f, 284f / 1109f)
-                },
-            contentScale = ContentScale.FillBounds
-        )
         Text(
-            d.name.toString(), color = Ex.GoldSolid, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp,
-            modifier = Modifier.align(Alignment.BottomStart).padding(8.dp)
+            d.name.toString(), color = Ex.GoldSolid, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp,
+            modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)
         )
     }
 }
@@ -456,15 +515,90 @@ private fun ToggleChip(label: String, on: Boolean, onChange: (Boolean) -> Unit) 
 }
 
 @Composable
-private fun ChannelStrip(d: Deck, compact: Boolean) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        val ks = if (compact) 28.dp else 34.dp
+private fun EqColumn(d: Deck, compact: Boolean) {
+    val ks = if (compact) 26.dp else 32.dp
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Knob("HI", d.eqHigh, ks) { d.eqHigh = it }
         Knob("MID", d.eqMid, ks) { d.eqMid = it }
         Knob("LO", d.eqLow, ks) { d.eqLow = it }
-        Column(Modifier.weight(1f)) {
-            Text("FADER", color = Ex.Muted, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
-            ExSlider(value = d.fader, onChange = { d.fader = it }, accent = Ex.Green)
+    }
+}
+
+@Composable
+private fun FaderRow(d: Deck) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("FADER", color = Ex.Muted, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false,
+            modifier = Modifier.width(44.dp))
+        ExSlider(value = d.fader, onChange = { d.fader = it }, accent = Ex.Green, modifier = Modifier.weight(1f))
+    }
+}
+
+/** SLICER / JUMP / LOOP / CUE-HOT / FX fulsor, alatta a kivalasztott pad-sor. */
+@Composable
+private fun PadBar(d: Deck, compact: Boolean) {
+    var tab by remember { mutableStateOf<String?>(null) }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color(0xFF101413))
+                .border(1.dp, Ex.Gold, RoundedCornerShape(10.dp))
+                .padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            for (t in listOf("SLICER", "JUMP", "LOOP", "CUE-HOT", "FX")) {
+                val enabled = t == "JUMP" || t == "LOOP" || t == "CUE-HOT"
+                val on = tab == t
+                Row(
+                    Modifier
+                        .weight(1f)
+                        .height(if (compact) 24.dp else 28.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xFF2C3230), Color(0xFF181C1B))))
+                        .border(1.dp, if (on) Ex.Green.copy(alpha = 0.5f) else Color(0xFF353B39), RoundedCornerShape(6.dp))
+                        .clickable(enabled = enabled) { tab = if (on) null else t },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Box(Modifier.size(5.dp).clip(CircleShape).background(if (on) Ex.Green else Color(0xFF3A403E)))
+                    Spacer(Modifier.width(3.dp))
+                    Text(t, color = if (enabled) Ex.Text else Color(0xFF5A625E), fontSize = 8.sp, fontFamily = Mono,
+                        fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                }
+            }
+        }
+        when (tab) {
+            "JUMP" -> PadRow(listOf("−8", "−4", "+4", "+8")) { i -> DjEngine.jump(d, listOf(-8, -4, 4, 8)[i]) }
+            "LOOP" -> PadRow(listOf("1", "2", "4", "8"), active = listOf(1, 2, 4, 8).indexOf(d.loopBeats)) { i ->
+                DjEngine.loop(d, listOf(1, 2, 4, 8)[i])
+            }
+            "CUE-HOT" -> PadRow(
+                (0..3).map { "${it + 1}" }, lit = (0..3).map { d.hotCues[it] != null },
+                onLong = { i -> DjEngine.clearHotCue(d, i) }
+            ) { i -> DjEngine.hotCue(d, i) }
+        }
+    }
+}
+
+@Composable
+private fun PadRow(
+    labels: List<String>, active: Int = -1, lit: List<Boolean> = emptyList(),
+    onLong: (Int) -> Unit = {}, onTap: (Int) -> Unit
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        labels.forEachIndexed { i, l ->
+            val on = i == active || lit.getOrElse(i) { false }
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(30.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(if (on) Ex.Green.copy(alpha = 0.25f) else Color(0xFF1C201F))
+                    .border(1.dp, if (on) Ex.Green else Color(0xFF3A403E), RoundedCornerShape(6.dp))
+                    .pointerInput(i) { detectTapGestures(onTap = { onTap(i) }, onLongPress = { onLong(i) }) },
+                contentAlignment = Alignment.Center
+            ) { Text(l, color = Ex.Text, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Mono) }
         }
     }
 }
@@ -506,7 +640,11 @@ private fun Knob(label: String, value: Float, knobSize: androidx.compose.ui.unit
 private fun CenterBlock() {
     val s by Settings.state.collectAsState()
     Column(Modifier.fillMaxWidth().exPanel().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             ToggleChip("AUTOMIX", s.djAutomix) { v -> Settings.update { it.copy(djAutomix = v) } }
             ToggleChip("BPM", s.djBpmSync) { v -> Settings.update { it.copy(djBpmSync = v) } }
             ToggleChip("KEY SYNC", s.djKeySync) { v -> Settings.update { it.copy(djKeySync = v) } }
@@ -635,6 +773,9 @@ private fun ColumnScope.MixerSettings(onClose: () -> Unit) {
     PanelHeader("eXpert miXer – BEÁLLÍTÁSOK", onClose)
     Spacer(Modifier.height(10.dp))
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        VinylPicker(s.djVinyl) { v -> Settings.update { it.copy(djVinyl = v) } }
+        Option("Bakelit stúdiófény", "Álló fény a forgó lemezen, a PC-s eXpert miXer fényei.",
+            listOf("" to "Nincs") + LIGHTS.map { it.first to it.second }, s.djLight) { v -> Settings.update { it.copy(djLight = v) } }
         Option("Automix", "A sorból a számok maguktól követik egymást, átvezetéssel.",
             listOf(true to "Be", false to "Ki"), s.djAutomix) { v -> Settings.update { it.copy(djAutomix = v) } }
         Option("Átvezetés hossza", null,
@@ -660,3 +801,36 @@ private fun ColumnScope.MixerSettings(onClose: () -> Unit) {
 }
 
 @Suppress("unused") private val unusedPi = PI
+
+
+/** Bakelit-valaszto: veletlen, vagy egy adott lemez (lapozhato elonezettel). */
+@Composable
+private fun VinylPicker(value: Int, onChange: (Int) -> Unit) {
+    var idx by remember { mutableStateOf(if (value >= 0) value else 0) }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0xCC112419))
+            .border(1.dp, OmpolyColors.Line, RoundedCornerShape(14.dp))
+            .padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("Bakelit (Normal gyűjtemény)", color = OmpolyColors.Text, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            Chip("Véletlen", value < 0) { onChange(-1) }
+            Chip("Kiválasztott", value >= 0) { onChange(idx) }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PillButton("‹") { idx = (idx - 1 + RECORDS.size) % RECORDS.size; if (value >= 0) onChange(idx) }
+            Spacer(Modifier.width(10.dp))
+            Image(painterResource(RECORDS[idx]), null, Modifier.size(120.dp))
+            Spacer(Modifier.width(10.dp))
+            PillButton("›") { idx = (idx + 1) % RECORDS.size; if (value >= 0) onChange(idx) }
+        }
+        Text("${RECORD_NAMES[idx]} · ${idx + 1} / ${RECORDS.size}", color = OmpolyColors.Muted, fontSize = 11.sp)
+    }
+}

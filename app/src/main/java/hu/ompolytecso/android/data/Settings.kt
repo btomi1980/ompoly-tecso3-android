@@ -45,7 +45,11 @@ data class AppSettings(
     /** Atvezetes utan a kimeno lemez lekerul (true) vagy megall (false). */
     val djAfterTransitionEject: Boolean = true,
     /** A kovetkezo szam automatikusan felkerul az ures deckre. */
-    val djAutoLoad: Boolean = true
+    val djAutoLoad: Boolean = true,
+    /** Lemez a tanyeron: -1 = veletlen, kulonben a lemezlista indexe. */
+    val djVinyl: Int = -1,
+    /** Bakelit studiofeny: "" = nincs, kulonben a feny azonositoja. */
+    val djLight: String = "shadow1"
 )
 
 /** Egyszeru, SharedPreferences-alapu beallitastar. */
@@ -79,7 +83,9 @@ object Settings {
             djKeylock = prefs.getBoolean("djKeylock", true),
             djAutoGain = prefs.getInt("djAutoGain", -9),
             djAfterTransitionEject = prefs.getBoolean("djAfterTransitionEject", true),
-            djAutoLoad = prefs.getBoolean("djAutoLoad", true)
+            djAutoLoad = prefs.getBoolean("djAutoLoad", true),
+            djVinyl = prefs.getInt("djVinyl", -1),
+            djLight = prefs.getString("djLight", "shadow1")!!
         )
     }
 
@@ -109,6 +115,8 @@ object Settings {
             .putInt("djAutoGain", s.djAutoGain)
             .putBoolean("djAfterTransitionEject", s.djAfterTransitionEject)
             .putBoolean("djAutoLoad", s.djAutoLoad)
+            .putInt("djVinyl", s.djVinyl)
+            .putString("djLight", s.djLight)
             .apply()
     }
 
