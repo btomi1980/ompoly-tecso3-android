@@ -20,6 +20,7 @@ import androidx.media3.session.MediaSessionService
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import hu.ompolytecso.android.data.OkHttpDownloader
+import hu.ompolytecso.android.data.Settings
 import hu.ompolytecso.android.data.YouTubeRepository
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
@@ -97,7 +98,15 @@ class PlaybackService : MediaSessionService() {
 
     private fun resolveItem(item: MediaItem): MediaItem {
         val (mode, url) = parseMediaId(item.mediaId)
-        val streams = YouTubeRepository.resolve(url)
+        if (mode == MODE_FILE_AUDIO || mode == MODE_FILE_VIDEO) {
+            // Letoltott fajl lejatszasa a Lombkorona lejatszoban
+            return MediaItem.Builder()
+                .setMediaId(item.mediaId)
+                .setUri(Uri.parse(url))
+                .setMediaMetadata(item.mediaMetadata)
+                .build()
+        }
+        val streams = YouTubeRepository.resolve(url, Settings.current.streamMaxHeight)
         val videoUrl = if (mode == MODE_VIDEO) streams.videoOnly?.content else null
         return MediaItem.Builder()
             .setMediaId(item.mediaId)
@@ -133,6 +142,10 @@ class PlaybackService : MediaSessionService() {
     companion object {
         const val MODE_AUDIO = "audio"
         const val MODE_VIDEO = "video"
+        const val MODE_FILE_AUDIO = "file-audio"
+        const val MODE_FILE_VIDEO = "file-video"
+
+        fun isVideoMode(mode: String) = mode == MODE_VIDEO || mode == MODE_FILE_VIDEO
 
         fun mediaId(mode: String, url: String) = "$mode:$url"
 

@@ -4,7 +4,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.schabi.newpipe.extractor.MediaFormat
 import org.schabi.newpipe.extractor.ServiceList
-import org.schabi.newpipe.extractor.search.SearchInfo
 import org.schabi.newpipe.extractor.stream.AudioStream
 import org.schabi.newpipe.extractor.stream.DeliveryMethod
 import org.schabi.newpipe.extractor.stream.StreamInfo
@@ -36,10 +35,19 @@ object YouTubeRepository {
 
     private val service get() = ServiceList.YouTube
 
-    suspend fun search(query: String): List<SearchHit> = withContext(Dispatchers.IO) {
+    suspend fun search(query: String, limit: Int = 20): List<SearchHit> = withContext(Dispatchers.IO) {
         val handler = service.searchQHFactory.fromQuery(query, listOf("videos"), "")
-        SearchInfo.getInfo(service, handler).relatedItems
-            .filterIsInstance<StreamInfoItem>()
+        val extractor = service.getSearchExtractor(handler)
+        extractor.fetchPage()
+        val items = ArrayList<StreamInfoItem>()
+        var page = extractor.initialPage
+        items += page.items.filterIsInstance<StreamInfoItem>()
+        // Tovabbi oldalak, amig a beallitott talalatszam meg nincs meg
+        while (items.size < limit && page.hasNextPage()) {
+            page = extractor.getPage(page.nextPage)
+            items += page.items.filterIsInstance<StreamInfoItem>()
+        }
+        items.distinctBy { it.url }.take(limit)
             .map {
                 SearchHit(
                     url = it.url,

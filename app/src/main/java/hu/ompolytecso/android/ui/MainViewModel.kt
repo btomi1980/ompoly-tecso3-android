@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import hu.ompolytecso.android.data.SearchHit
+import hu.ompolytecso.android.data.Settings
 import hu.ompolytecso.android.data.YouTubeRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,7 +31,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (q.isEmpty()) return
         _state.value = _state.value.copy(loading = true, error = null)
         viewModelScope.launch {
-            runCatching { YouTubeRepository.search(q) }
+            runCatching { YouTubeRepository.search(q, Settings.current.searchResults) }
                 .onSuccess { _state.value = _state.value.copy(loading = false, results = it) }
                 .onFailure {
                     _state.value = _state.value.copy(

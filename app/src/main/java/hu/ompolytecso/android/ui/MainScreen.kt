@@ -34,12 +34,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings as SettingsIcon
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -83,25 +85,39 @@ import hu.ompolytecso.android.R
 import hu.ompolytecso.android.data.SearchHit
 import hu.ompolytecso.android.download.DownloadWorker
 import hu.ompolytecso.android.player.PlaybackService
+import hu.ompolytecso.android.data.Settings
+import hu.ompolytecso.android.update.UpdateInfo
+import hu.ompolytecso.android.update.Updater
 
 private val PanelShape = RoundedCornerShape(22.dp)
 
 /** A lejatszo allapota a felulet szamara. */
-private data class NowPlaying(val url: String?, val isVideo: Boolean, val title: String)
+private data class NowPlaying(val url: String?, val isVideo: Boolean, val title: String, val isFile: Boolean)
+
+private enum class Panel { SEARCH, DOWNLOADS, SETTINGS }
 
 @Composable
 fun MainScreen(vm: MainViewModel, controller: MediaController?) {
-    var showDownloads by remember { mutableStateOf(false) }
-    var now by remember { mutableStateOf(NowPlaying(null, false, "")) }
+    var panel by remember { mutableStateOf(Panel.SEARCH) }
+    var now by remember { mutableStateOf(NowPlaying(null, false, "", false)) }
+    var update by remember { mutableStateOf<UpdateInfo?>(null) }
+
+    // Programfrissites keresese inditaskor (a PC-s valtozathoz hasonloan, a hatterben)
+    LaunchedEffect(Unit) {
+        if (Settings.current.checkUpdates) update = runCatching { Updater.check() }.getOrNull()
+    }
 
     DisposableEffect(controller) {
         val c = controller ?: return@DisposableEffect onDispose { }
         fun refresh() {
             val item = c.currentMediaItem
-            now = if (item == null || c.mediaItemCount == 0) NowPlaying(null, false, "")
+            now = if (item == null || c.mediaItemCount == 0) NowPlaying(null, false, "", false)
             else {
                 val (mode, url) = PlaybackService.parseMediaId(item.mediaId)
-                NowPlaying(url, mode == PlaybackService.MODE_VIDEO, item.mediaMetadata.title?.toString() ?: "")
+                NowPlaying(
+                    url, PlaybackService.isVideoMode(mode), item.mediaMetadata.title?.toString() ?: "",
+                    mode == PlaybackService.MODE_FILE_AUDIO || mode == PlaybackService.MODE_FILE_VIDEO
+                )
             }
         }
         refresh()
@@ -121,7 +137,10 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
                 .navigationBarsPadding()
                 .padding(horizontal = 10.dp)
         ) {
-            TopBar(onDownloadsClick = { showDownloads = !showDownloads })
+            TopBar(
+                onDownloadsClick = { panel = if (panel == Panel.DOWNLOADS) Panel.SEARCH else Panel.DOWNLOADS },
+                onSettingsClick = { panel = if (panel == Panel.SETTINGS) Panel.SEARCH else Panel.SETTINGS }
+            )
             Spacer(Modifier.height(10.dp))
             if (controller != null && now.url != null) {
                 PlayerPanel(controller, now)
@@ -134,11 +153,15 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
                     .glassPanel()
                     .padding(12.dp)
             ) {
-                if (showDownloads) DownloadsList(onBack = { showDownloads = false })
-                else SearchContent(vm, controller, now)
+                when (panel) {
+                    Panel.SEARCH -> SearchContent(vm, controller, now)
+                    Panel.DOWNLOADS -> DownloadsPanel(controller) { panel = Panel.SEARCH }
+                    Panel.SETTINGS -> SettingsPanel(onClose = { panel = Panel.SEARCH }, onUpdateFound = { update = it })
+                }
             }
             Spacer(Modifier.height(8.dp))
         }
+        update?.let { UpdateDialog(it) { update = null } }
     }
 }
 
@@ -181,7 +204,7 @@ private fun Modifier.glassPanel() = this
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TopBar(onDownloadsClick: () -> Unit) {
+private fun TopBar(onDownloadsClick: () -> Unit, onSettingsClick: () -> Unit) {
     val ctx = LocalContext.current
     val infos by WorkManager.getInstance(ctx)
         .getWorkInfosByTagFlow(DownloadWorker.TAG)
@@ -199,63 +222,39 @@ private fun TopBar(onDownloadsClick: () -> Unit) {
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Neon kameleon jel
-        Box(
-            Modifier
-                .size(50.dp)
-                .shadow(14.dp, CircleShape, ambientColor = OmpolyColors.Neon, spotColor = OmpolyColors.Neon)
-                .clip(CircleShape)
-                .background(OmpolyColors.BrandBg)
-                .border(1.5.dp, OmpolyColors.Neon.copy(alpha = 0.75f), CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Image(
-                painter = painterResource(R.drawable.brand_chameleon),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(44.dp).clip(CircleShape)
-            )
-        }
+        NeonBrandMark(50.dp)
         Spacer(Modifier.width(12.dp))
-        Text(
-            "Ompoly-Tecső™ 3.",
-            modifier = Modifier.weight(1f),
-            style = TextStyle(
-                fontFamily = Inter,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 17.sp,
-                letterSpacing = (-0.3).sp,
-                color = Color(0xFFE9FFD9),
-                shadow = Shadow(OmpolyColors.Neon, blurRadius = 18f)
-            )
-        )
-        // Letoltes-gyuru, mint a PC fejlecen
-        Row(
-            Modifier
-                .clip(RoundedCornerShape(14.dp))
-                .clickable(onClick = onDownloadsClick)
-                .padding(4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Column(Modifier.weight(1f)) {
+            NeonTitle("Ompoly-Tecső™ 3.", 16)
+            // Futo letoltes: a PC fejlechez hasonloan kis felirattal a cim alatt
+            if (running != null) {
+                val isVideo = running.tags.contains("mode:${DownloadWorker.MODE_VIDEO}")
+                Text(
+                    (if (isVideo) "MP4 LETÖLTÉS · " else "MP3 LETÖLTÉS · ") + workTitle(running),
+                    color = OmpolyColors.Accent, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.6.sp, maxLines = 1, modifier = Modifier.padding(top = 3.dp).basicMarquee()
+                )
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        Box(Modifier.clip(CircleShape).clickable(onClick = onDownloadsClick)) {
             if (running != null) {
                 val pct = running.progress.getInt(DownloadWorker.KEY_PROGRESS, 0)
-                val isVideo = running.tags.contains("mode:${DownloadWorker.MODE_VIDEO}")
-                Column(Modifier.width(110.dp), horizontalAlignment = Alignment.End) {
-                    Text(
-                        if (isVideo) "MP4 LETÖLTÉS" else "MP3 LETÖLTÉS",
-                        color = OmpolyColors.Accent, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 1.sp
-                    )
-                    Text(
-                        titleOf(running), color = OmpolyColors.Text, fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.basicMarquee()
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
                 ProgressRing(pct / 100f, "$pct")
             } else {
                 ProgressRing(if (queued > 0) null else 0f, null)
             }
+        }
+        Spacer(Modifier.width(8.dp))
+        Box(
+            Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .border(1.dp, OmpolyColors.LineStrong, CircleShape)
+                .clickable(onClick = onSettingsClick),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Filled.SettingsIcon, "Beállítások", tint = OmpolyColors.Accent, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -321,10 +320,12 @@ private fun PlayerPanel(controller: MediaController, now: NowPlaying) {
                 now.title, color = OmpolyColors.Text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                 maxLines = 1, modifier = Modifier.weight(1f).basicMarquee()
             )
+            if (!now.isFile) {
             Spacer(Modifier.width(8.dp))
             ModeChip("VIDEÓ", now.isVideo) { switchMode(controller, now, PlaybackService.MODE_VIDEO) }
             Spacer(Modifier.width(6.dp))
             ModeChip("CSAK HANG", !now.isVideo) { switchMode(controller, now, PlaybackService.MODE_AUDIO) }
+            }
         }
     }
 }
@@ -456,7 +457,8 @@ private fun ResultCard(hit: SearchHit, controller: MediaController?, selected: B
 
     fun play() {
         val c = controller ?: return
-        c.setMediaItem(MediaItem.Builder().setMediaId(PlaybackService.mediaId(PlaybackService.MODE_VIDEO, hit.url)).build())
+        val mode = if (Settings.current.streamVideo) PlaybackService.MODE_VIDEO else PlaybackService.MODE_AUDIO
+        c.setMediaItem(MediaItem.Builder().setMediaId(PlaybackService.mediaId(mode, hit.url)).build())
         c.prepare()
         c.play()
     }
@@ -532,75 +534,6 @@ private fun CardButton(label: String, color: Color, modifier: Modifier, onClick:
         contentAlignment = Alignment.Center
     ) {
         Text(label, color = color, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-    }
-}
-
-// ---------------------------------------------------------------- letoltesek
-
-private fun titleOf(info: WorkInfo) =
-    info.progress.getString(DownloadWorker.KEY_TITLE)
-        ?: info.tags.firstOrNull { it.startsWith("title:") }?.removePrefix("title:") ?: ""
-
-@Composable
-private fun DownloadsList(onBack: () -> Unit) {
-    val ctx = LocalContext.current
-    val infos by WorkManager.getInstance(ctx)
-        .getWorkInfosByTagFlow(DownloadWorker.TAG)
-        .collectAsState(initial = emptyList())
-
-    Box(Modifier.fillMaxWidth()) {
-        Text(
-            "LETÖLTÉSEK", modifier = Modifier.align(Alignment.Center),
-            color = OmpolyColors.Accent, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp
-        )
-        Icon(
-            Icons.Filled.Close, "Vissza", tint = OmpolyColors.Muted,
-            modifier = Modifier.align(Alignment.CenterEnd).size(22.dp).clip(CircleShape).clickable(onClick = onBack)
-        )
-    }
-    Spacer(Modifier.height(10.dp))
-    if (infos.isEmpty()) {
-        Text("Még nincs letöltés.", color = OmpolyColors.Muted, modifier = Modifier.padding(8.dp))
-        return
-    }
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(infos, key = { it.id }) { info ->
-            val isVideo = info.tags.contains("mode:${DownloadWorker.MODE_VIDEO}")
-            val fmt = if (isVideo) "MP4" else "MP3"
-            val pct = info.progress.getInt(DownloadWorker.KEY_PROGRESS, 0)
-            val (status, color) = when (info.state) {
-                WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> "Várakozik · $fmt" to OmpolyColors.Muted
-                WorkInfo.State.RUNNING ->
-                    (if (pct >= (if (isVideo) 92 else 80)) "Átalakítás · $fmt" else "Letöltés: $pct% · $fmt") to OmpolyColors.Accent
-                WorkInfo.State.SUCCEEDED ->
-                    "Kész · $fmt · ${if (isVideo) "Filmek" else "Zene"}/Ompoly-Tecso 3" to OmpolyColors.Water
-                WorkInfo.State.FAILED ->
-                    "Hiba: " + (info.outputData.getString(DownloadWorker.KEY_ERROR) ?: "") to OmpolyColors.Danger
-                WorkInfo.State.CANCELLED -> "Megszakítva" to OmpolyColors.Muted
-            }
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xCC112419))
-                    .border(1.dp, OmpolyColors.Line, RoundedCornerShape(14.dp))
-                    .padding(10.dp)
-            ) {
-                Text(
-                    titleOf(info), color = OmpolyColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis
-                )
-                Text(status, color = color, fontSize = 11.sp)
-                if (info.state == WorkInfo.State.RUNNING) {
-                    LinearProgressIndicator(
-                        progress = { pct / 100f },
-                        color = OmpolyColors.Accent,
-                        trackColor = OmpolyColors.LineStrong,
-                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(4.dp).clip(RoundedCornerShape(2.dp))
-                    )
-                }
-            }
-        }
     }
 }
 

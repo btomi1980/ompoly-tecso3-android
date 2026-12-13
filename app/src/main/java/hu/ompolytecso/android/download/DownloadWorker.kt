@@ -29,6 +29,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import hu.ompolytecso.android.data.OkHttpDownloader
+import hu.ompolytecso.android.data.Settings
 import hu.ompolytecso.android.data.YouTubeRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -65,11 +66,13 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         runCatching { setForeground(foregroundInfo(0)) }
 
         try {
-            val streams = YouTubeRepository.resolve(url)
+            val streams = YouTubeRepository.resolve(url, Settings.current.downloadMaxHeight)
             title = streams.title
             val cache = applicationContext.cacheDir
             val out: File
             val fileName: String
+            var savedUri = ""
+            var savedMime = ""
 
             if (mode == MODE_VIDEO) {
                 val video = streams.videoOnlyMp4
@@ -96,7 +99,7 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                 )
                 vPart.delete(); aPart.delete()
                 fileName = safeName(title) + ".mp4"
-                saveToMediaStore(out, fileName, "video/mp4", mode)
+                savedUri = saveToMediaStore(out, fileName, "video/mp4", mode); savedMime = "video/mp4"
             } else {
                 val aLen = contentLength(streams.audio)
                 val aPart = File(cache, "dl_${key}_a.part")
@@ -120,16 +123,16 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                 out = File(cache, "dl_${key}.mp3")
                 val cover = runCatching { coverJpeg(streams.thumbnail) }.getOrNull()
                 var last = -1
-                Mp3Converter.convert(m4a, out, title, streams.uploader, cover) { f ->
+                Mp3Converter.convert(m4a, out, title, streams.uploader, cover, Settings.current.mp3Quality) { f ->
                     val p = 84 + (f * 16).toInt()
                     if (p != last) { last = p; progressAsync(p) }
                 }
                 m4a.delete()
                 fileName = safeName(title) + ".mp3"
-                saveToMediaStore(out, fileName, "audio/mpeg", mode)
+                savedUri = saveToMediaStore(out, fileName, "audio/mpeg", mode); savedMime = "audio/mpeg"
             }
             out.delete()
-            Result.success(workDataOf(KEY_TITLE to title, KEY_FILE to fileName))
+            Result.success(workDataOf(KEY_TITLE to title, KEY_FILE to fileName, KEY_URI to savedUri, KEY_MIME to savedMime))
         } catch (e: IOException) {
             // Halozati hiba: rovid varakozas utan ott folytatja, ahol abbamaradt
             if (runAttemptCount < 5) Result.retry()
@@ -235,7 +238,7 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         return "$url${sep}range=$start-$end"
     }
 
-    private fun saveToMediaStore(file: File, name: String, mime: String, mode: String) {
+    private fun saveToMediaStore(file: File, name: String, mime: String, mode: String): String {
         val resolver = applicationContext.contentResolver
         val collection = if (mode == MODE_VIDEO)
             MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
@@ -254,6 +257,7 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         values.clear()
         values.put(MediaStore.MediaColumns.IS_PENDING, 0)
         resolver.update(uri, values, null, null)
+        return uri.toString()
     }
 
     private fun safeName(s: String) =
@@ -283,6 +287,8 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         const val KEY_PROGRESS = "progress"
         const val KEY_FILE = "file"
         const val KEY_ERROR = "error"
+        const val KEY_URI = "uri"
+        const val KEY_MIME = "mime"
         private const val CHANNEL = "downloads"
         private const val CHUNK = 5L * 1024 * 1024
 
@@ -294,6 +300,7 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                 .addTag(TAG)
                 .addTag("title:$title")
                 .addTag("mode:$mode")
+                .addTag("url:$url")
                 .build()
             // REPLACE: a korabbi, hibasan vegzodott letoltes ujraindithato
             WorkManager.getInstance(ctx)

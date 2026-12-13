@@ -1,0 +1,61 @@
+package hu.ompolytecso.android.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/** Megnyitas modja a letoltott fajloknal. */
+enum class OpenWith { SYSTEM, CHOOSER, INTERNAL }
+
+data class AppSettings(
+    val searchResults: Int = 20,
+    val openWith: OpenWith = OpenWith.SYSTEM,
+    /** LAME VBR minoseg: 0 = legjobb (mint a PC-n). */
+    val mp3Quality: Int = 0,
+    val downloadMaxHeight: Int = 1080,
+    val streamMaxHeight: Int = 720,
+    /** Stream gomb: video (true) vagy csak hang (false). */
+    val streamVideo: Boolean = true,
+    val checkUpdates: Boolean = true,
+    val hiddenDownloads: Set<String> = emptySet()
+)
+
+/** Egyszeru, SharedPreferences-alapu beallitastar. */
+object Settings {
+    private lateinit var prefs: SharedPreferences
+    private val _state = MutableStateFlow(AppSettings())
+    val state: StateFlow<AppSettings> get() = _state
+    val current: AppSettings get() = _state.value
+
+    fun init(ctx: Context) {
+        prefs = ctx.getSharedPreferences("ompoly_settings", Context.MODE_PRIVATE)
+        _state.value = AppSettings(
+            searchResults = prefs.getInt("searchResults", 20),
+            openWith = runCatching { OpenWith.valueOf(prefs.getString("openWith", "SYSTEM")!!) }.getOrDefault(OpenWith.SYSTEM),
+            mp3Quality = prefs.getInt("mp3Quality", 0),
+            downloadMaxHeight = prefs.getInt("downloadMaxHeight", 1080),
+            streamMaxHeight = prefs.getInt("streamMaxHeight", 720),
+            streamVideo = prefs.getBoolean("streamVideo", true),
+            checkUpdates = prefs.getBoolean("checkUpdates", true),
+            hiddenDownloads = prefs.getStringSet("hiddenDownloads", emptySet())!!.toSet()
+        )
+    }
+
+    fun update(block: (AppSettings) -> AppSettings) {
+        val s = block(_state.value)
+        _state.value = s
+        prefs.edit()
+            .putInt("searchResults", s.searchResults)
+            .putString("openWith", s.openWith.name)
+            .putInt("mp3Quality", s.mp3Quality)
+            .putInt("downloadMaxHeight", s.downloadMaxHeight)
+            .putInt("streamMaxHeight", s.streamMaxHeight)
+            .putBoolean("streamVideo", s.streamVideo)
+            .putBoolean("checkUpdates", s.checkUpdates)
+            .putStringSet("hiddenDownloads", s.hiddenDownloads)
+            .apply()
+    }
+
+    fun hideDownload(id: String) = update { it.copy(hiddenDownloads = it.hiddenDownloads + id) }
+}

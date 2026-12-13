@@ -1,3 +1,6 @@
+// A YouTube-kinyero (NewPipeExtractor) verzioja
+val extractorVersion = "v0.27.1"
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -17,6 +20,8 @@ android {
         val run = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionCode = run
         versionName = "0.1.$run"
+
+        buildConfigField("String", "EXTRACTOR_VERSION", "\"$extractorVersion\"")
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
@@ -59,6 +64,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     packaging {
         resources {
@@ -69,7 +75,7 @@ android {
 
 dependencies {
     // YouTube-kinyero (GPLv3)
-    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.27.1")
+    implementation("com.github.TeamNewPipe:NewPipeExtractor:$extractorVersion")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     // Lejatszas
