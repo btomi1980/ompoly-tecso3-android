@@ -18,3 +18,7 @@ A kész fájl az **Actions** fülön, a futás alján, az *Artifacts* résznél 
 ## Licenc
 
 GNU General Public License v3.0 – lásd a [LICENSE](LICENSE) fájlt.
+
+## Felhasznált összetevők
+
+- Inter betűtípus – SIL Open Font License 1.1 (rsms.me/inter)

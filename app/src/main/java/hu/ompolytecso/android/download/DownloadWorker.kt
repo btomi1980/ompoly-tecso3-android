@@ -5,8 +5,19 @@ import android.app.NotificationManager
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.ServiceInfo
+import android.net.Uri
 import android.provider.MediaStore
+import androidx.annotation.OptIn
 import androidx.core.app.NotificationCompat
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.transformer.Composition
+import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.EditedMediaItemSequence
+import androidx.media3.transformer.ExportException
+import androidx.media3.transformer.ExportResult
+import androidx.media3.transformer.Transformer
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -20,76 +31,164 @@ import androidx.work.workDataOf
 import hu.ompolytecso.android.data.OkHttpDownloader
 import hu.ompolytecso.android.data.YouTubeRepository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import org.schabi.newpipe.extractor.stream.Stream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.OutputStream
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 /**
- * Letoltes darabokban (range parameterrel, ahogy a YouTube nem lassitja),
+ * Letoltes darabokban (range parameterrel, igy a YouTube nem lassitja),
  * megszakadas utan a .part fajl vegetol folytatja.
+ *
+ * A YouTube a hangot DASH-darabolt MP4-ben adja, amit sok lejatszo nem nyit meg,
+ * a jobb minosegu videot pedig kulon kep- es hangsavban. Ezert letoltes utan
+ * a Media3 Transformer szabvanyos M4A/MP4 fajlt keszit beloluk.
  */
+@OptIn(UnstableApi::class)
 class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+
+    private var title = ""
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val url = inputData.getString(KEY_URL) ?: return@withContext Result.failure()
         val mode = inputData.getString(KEY_MODE) ?: MODE_AUDIO
-        val title0 = inputData.getString(KEY_TITLE) ?: ""
+        title = inputData.getString(KEY_TITLE) ?: ""
+        val key = "${mode}_${url.hashCode()}"
 
-        runCatching { setForeground(foregroundInfo(title0, 0)) }
+        runCatching { setForeground(foregroundInfo(0)) }
 
         try {
             val streams = YouTubeRepository.resolve(url)
-            val stream: Stream = if (mode == MODE_VIDEO) {
-                streams.muxedVideo ?: return@withContext Result.failure(workDataOf(KEY_ERROR to "Nincs letoltheto video"))
-            } else {
-                streams.audio
-            }
-            val ext = stream.format?.suffix ?: if (mode == MODE_VIDEO) "mp4" else "m4a"
-            val mime = stream.format?.mimeType ?: if (mode == MODE_VIDEO) "video/mp4" else "audio/mp4"
+            title = streams.title
+            val cache = applicationContext.cacheDir
+            val out: File
+            val fileName: String
 
-            val part = File(applicationContext.cacheDir, "dl_${mode}_${url.hashCode()}.part")
-            val total = contentLength(stream)
-            var pos = part.length()
-
-            if (total <= 0) {
-                // Ismeretlen meret: egyben toltjuk le, elolrol
-                part.delete()
-                FileOutputStream(part).use { out -> fetch(stream.content, out) }
+            if (mode == MODE_VIDEO) {
+                val video = streams.videoOnlyMp4
+                    ?: return@withContext fail("Ehhez a számhoz nincs letölthető MP4 videó")
+                val vLen = contentLength(video)
+                val aLen = contentLength(streams.audio)
+                val total = (vLen.coerceAtLeast(1) + aLen.coerceAtLeast(1)).toDouble()
+                val vPart = File(cache, "dl_${key}_v.part")
+                val aPart = File(cache, "dl_${key}_a.part")
+                download(video, vLen, vPart) { done -> report((done / total * 90).toInt()) }
+                download(streams.audio, aLen, aPart) { done -> report(((vLen + done) / total * 90).toInt()) }
+                report(92)
+                out = File(cache, "dl_${key}.mp4")
+                transform(
+                    listOf(
+                        EditedMediaItemSequence(
+                            listOf(EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(vPart))).setRemoveAudio(true).build())
+                        ),
+                        EditedMediaItemSequence(
+                            listOf(EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(aPart))).setRemoveVideo(true).build())
+                        )
+                    ),
+                    out
+                )
+                vPart.delete(); aPart.delete()
+                fileName = safeName(title) + ".mp4"
+                saveToMediaStore(out, fileName, "video/mp4", mode)
             } else {
-                FileOutputStream(part, true).use { out ->
-                    while (pos < total) {
-                        val end = minOf(pos + CHUNK - 1, total - 1)
-                        pos += fetch(withRange(stream.content, pos, end), out)
-                        val pct = (pos * 100 / total).toInt()
-                        setProgress(workDataOf(KEY_PROGRESS to pct, KEY_TITLE to streams.title))
-                        runCatching { setForeground(foregroundInfo(streams.title, pct)) }
-                    }
+                val aLen = contentLength(streams.audio)
+                val aPart = File(cache, "dl_${key}_a.part")
+                download(streams.audio, aLen, aPart) { done ->
+                    report(if (aLen > 0) (done * 90 / aLen).toInt() else 0)
                 }
+                report(92)
+                out = File(cache, "dl_${key}.m4a")
+                transform(
+                    listOf(
+                        EditedMediaItemSequence(
+                            listOf(EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(aPart))).build())
+                        )
+                    ),
+                    out
+                )
+                aPart.delete()
+                fileName = safeName(title) + ".m4a"
+                saveToMediaStore(out, fileName, "audio/mp4", mode)
             }
-
-            val fileName = safeName(streams.title) + "." + ext
-            saveToMediaStore(part, fileName, mime, mode)
-            part.delete()
-            Result.success(workDataOf(KEY_TITLE to streams.title, KEY_FILE to fileName))
+            out.delete()
+            Result.success(workDataOf(KEY_TITLE to title, KEY_FILE to fileName))
         } catch (e: IOException) {
-            // Halozati hiba: rovid varakozas utan folytatja
+            // Halozati hiba: rovid varakozas utan ott folytatja, ahol abbamaradt
             if (runAttemptCount < 5) Result.retry()
-            else Result.failure(workDataOf(KEY_ERROR to (e.message ?: "Halozati hiba")))
+            else fail(e.message ?: "Hálózati hiba")
         } catch (e: Exception) {
-            Result.failure(workDataOf(KEY_ERROR to (e.message ?: e.javaClass.simpleName)))
+            fail(e.message ?: e.javaClass.simpleName)
         }
     }
 
-    private fun fetch(url: String, out: java.io.OutputStream): Long {
+    private fun fail(msg: String) = Result.failure(workDataOf(KEY_ERROR to msg))
+
+    private suspend fun report(pct: Int) {
+        val p = pct.coerceIn(0, 100)
+        setProgress(workDataOf(KEY_PROGRESS to p, KEY_TITLE to title))
+        runCatching { setForeground(foregroundInfo(p)) }
+    }
+
+    /** Egy stream letoltese a .part fajlba, folytatassal. */
+    private suspend fun download(stream: Stream, total: Long, part: File, onProgress: suspend (Long) -> Unit) {
+        if (total <= 0) {
+            part.delete()
+            FileOutputStream(part).use { fetch(stream.content, it) }
+            return
+        }
+        if (part.length() > total) part.delete()
+        var pos = part.length()
+        FileOutputStream(part, true).use { out ->
+            while (pos < total) {
+                val end = minOf(pos + CHUNK - 1, total - 1)
+                pos += fetch(withRange(stream.content, pos, end), out)
+                onProgress(pos)
+            }
+        }
+    }
+
+    /** Szabvanyos M4A/MP4 keszitese (fo szalon kell inditani). */
+    private suspend fun transform(sequences: List<EditedMediaItemSequence>, out: File) {
+        out.delete()
+        withContext(Dispatchers.Main) {
+            suspendCancellableCoroutine { cont ->
+                val transformer = Transformer.Builder(applicationContext)
+                    .setAudioMimeType(MimeTypes.AUDIO_AAC)
+                    .addListener(object : Transformer.Listener {
+                        override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                            cont.resume(Unit)
+                        }
+
+                        override fun onError(
+                            composition: Composition,
+                            exportResult: ExportResult,
+                            exportException: ExportException
+                        ) {
+                            cont.resumeWithException(
+                                IllegalStateException("Átalakítási hiba: ${exportException.errorCodeName}", exportException)
+                            )
+                        }
+                    })
+                    .build()
+                transformer.start(Composition.Builder(sequences).build(), out.absolutePath)
+                cont.invokeOnCancellation { transformer.cancel() }
+            }
+        }
+    }
+
+    private fun fetch(url: String, out: OutputStream): Long {
         val req = Request.Builder().url(url)
             .header("User-Agent", OkHttpDownloader.USER_AGENT).build()
         OkHttpDownloader.instance.client.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
-            val body = resp.body ?: throw IOException("Ures valasz")
+            val body = resp.body ?: throw IOException("Üres válasz")
             return body.byteStream().copyTo(out)
         }
     }
@@ -122,7 +221,7 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
             put(MediaStore.MediaColumns.RELATIVE_PATH, folder)
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
-        val uri = resolver.insert(collection, values) ?: throw IOException("Nem sikerult a fajlt letrehozni")
+        val uri = resolver.insert(collection, values) ?: throw IOException("Nem sikerült a fájlt létrehozni")
         resolver.openOutputStream(uri)?.use { out -> file.inputStream().use { it.copyTo(out) } }
         values.clear()
         values.put(MediaStore.MediaColumns.IS_PENDING, 0)
@@ -132,7 +231,7 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
     private fun safeName(s: String) =
         s.replace(Regex("[\\\\/:*?\"<>|]"), "_").trim().take(120).ifEmpty { "letoltes" }
 
-    private fun foregroundInfo(title: String, pct: Int): ForegroundInfo {
+    private fun foregroundInfo(pct: Int): ForegroundInfo {
         val nm = applicationContext.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL, "Letöltések", NotificationManager.IMPORTANCE_LOW)
@@ -168,8 +267,9 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                 .addTag("title:$title")
                 .addTag("mode:$mode")
                 .build()
+            // REPLACE: a korabbi, hibasan vegzodott letoltes ujraindithato
             WorkManager.getInstance(ctx)
-                .enqueueUniqueWork("dl_${mode}_${url.hashCode()}", ExistingWorkPolicy.KEEP, req)
+                .enqueueUniqueWork("dl_${mode}_${url.hashCode()}", ExistingWorkPolicy.REPLACE, req)
         }
     }
 }

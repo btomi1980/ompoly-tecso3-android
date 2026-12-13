@@ -28,8 +28,8 @@ data class ResolvedStreams(
     val audio: AudioStream,
     /** Csak-kep stream (a hanggal futas kozben osszefuzve). */
     val videoOnly: VideoStream?,
-    /** Hangot is tartalmazo (progressziv) video stream, letolteshez. */
-    val muxedVideo: VideoStream?
+    /** Csak-kep MP4 (H.264) stream letolteshez; a hanggal MP4-be fuzzuk. */
+    val videoOnlyMp4: VideoStream?
 )
 
 object YouTubeRepository {
@@ -66,8 +66,11 @@ object YouTubeRepository {
             .sortedWith(compareByDescending<VideoStream> { it.height }.thenBy { if (it.format == MediaFormat.MPEG_4) 0 else 1 })
             .firstOrNull()
 
-        val muxed = info.videoStreams
-            .filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
+        val videoOnlyMp4 = info.videoOnlyStreams
+            .filter {
+                it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP &&
+                    it.format == MediaFormat.MPEG_4 && it.height in 1..maxVideoHeight
+            }
             .maxByOrNull { it.height }
 
         return ResolvedStreams(
@@ -76,7 +79,7 @@ object YouTubeRepository {
             thumbnail = info.thumbnails.maxByOrNull { it.height }?.url,
             audio = audio,
             videoOnly = videoOnly,
-            muxedVideo = muxed
+            videoOnlyMp4 = videoOnlyMp4
         )
     }
 }

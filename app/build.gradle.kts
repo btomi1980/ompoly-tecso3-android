@@ -65,6 +65,8 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:$media3")
     implementation("androidx.media3:media3-session:$media3")
     implementation("androidx.media3:media3-ui:$media3")
+    // Letoltes utan: lejatszhato M4A es a kulon kep+hang osszefuzese MP4-be
+    implementation("androidx.media3:media3-transformer:$media3")
 
     // Letoltes
     implementation("androidx.work:work-runtime-ktx:2.10.0")
