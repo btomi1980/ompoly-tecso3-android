@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,6 +37,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -141,22 +144,25 @@ fun MixerScreen(onClose: () -> Unit) {
             if (showSettings) {
                 Column(Modifier.fillMaxSize().exPanel().padding(12.dp)) { MixerSettings { showSettings = false } }
             } else if (landscape) {
-                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { DeckBlock(DjEngine.a) }
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                        CenterBlock(); Spacer(Modifier.height(8.dp)); QueueBlock()
+                // Fekvo: minden egy kepernyon; a lemezjatszo a magassaghoz igazodik, csak a sor gorget
+                Row(Modifier.fillMaxSize().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DeckBlock(DjEngine.a, Modifier.weight(1f).fillMaxHeight(), compact = true)
+                    Column(Modifier.weight(1f).fillMaxHeight()) {
+                        CenterBlock()
+                        Spacer(Modifier.height(6.dp))
+                        QueueBlock(Modifier.weight(1f), lazy = true)
                     }
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { DeckBlock(DjEngine.b) }
+                    DeckBlock(DjEngine.b, Modifier.weight(1f).fillMaxHeight(), compact = true)
                 }
             } else {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                    DeckBlock(DjEngine.a)
+                    DeckBlock(DjEngine.a, Modifier.fillMaxWidth(), compact = false)
                     Spacer(Modifier.height(8.dp))
                     CenterBlock()
                     Spacer(Modifier.height(8.dp))
-                    DeckBlock(DjEngine.b)
+                    DeckBlock(DjEngine.b, Modifier.fillMaxWidth(), compact = false)
                     Spacer(Modifier.height(8.dp))
-                    QueueBlock()
+                    QueueBlock(Modifier, lazy = false)
                     Spacer(Modifier.height(12.dp))
                 }
             }
@@ -188,9 +194,9 @@ private fun MixerTopBar(onClose: () -> Unit, onSettings: () -> Unit) {
         )
         Spacer(Modifier.weight(1f))
         Text("MASTER", color = Ex.Muted, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
-        Slider(
-            value = DjEngine.master, onValueChange = { DjEngine.master = it },
-            modifier = Modifier.width(110.dp).height(28.dp), colors = sliderColors(Ex.Green)
+        ExSlider(
+            value = DjEngine.master, onChange = { DjEngine.master = it },
+            accent = Ex.Green, modifier = Modifier.width(110.dp).padding(horizontal = 6.dp)
         )
         Text("${(DjEngine.master * 100).toInt()}%", color = Ex.Blue, fontSize = 11.sp, fontFamily = Mono, modifier = Modifier.width(36.dp))
         Icon(
@@ -205,16 +211,76 @@ private fun sliderColors(c: Color) = SliderDefaults.colors(
     thumbColor = Color(0xFFDADFDC), activeTrackColor = c, inactiveTrackColor = Color(0xFF2E3432)
 )
 
+/**
+ * Karcsu csuszka a PC-s pult stilusaban: 4 dp-es sav, fem fader-sapka.
+ * Koppintasra is ugrik; centered = kozeprol (0) induló kitoltes (tempo).
+ */
+@Composable
+private fun ExSlider(
+    value: Float,
+    onChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    range: ClosedFloatingPointRange<Float> = 0f..1f,
+    accent: Color = Ex.Green,
+    centered: Boolean = false,
+    wideThumb: Boolean = false,
+    onFinished: () -> Unit = {}
+) {
+    val cur by androidx.compose.runtime.rememberUpdatedState(value)
+    val change by androidx.compose.runtime.rememberUpdatedState(onChange)
+    val finished by androidx.compose.runtime.rememberUpdatedState(onFinished)
+    fun toValue(x: Float, w: Float) = range.start + (x / w).coerceIn(0f, 1f) * (range.endInclusive - range.start)
+    Canvas(
+        modifier
+            .height(28.dp)
+            .pointerInput(range) {
+                detectTapGestures(onTap = { o -> change(toValue(o.x, size.width.toFloat())); finished() })
+            }
+            .pointerInput(range) {
+                detectHorizontalDragGestures(
+                    onDragEnd = { finished() },
+                    onHorizontalDrag = { ch, _ -> change(toValue(ch.position.x, size.width.toFloat())) }
+                )
+            }
+    ) {
+        val frac = ((cur - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
+        val y = size.height / 2
+        val tw = if (wideThumb) 26.dp.toPx() else 12.dp.toPx()
+        val usable = size.width
+        val x = (usable * frac).coerceIn(tw / 2, usable - tw / 2)
+        // sav
+        drawRoundRect(Color(0xFF2E3432), Offset(0f, y - 2.dp.toPx()), androidx.compose.ui.geometry.Size(usable, 4.dp.toPx()),
+            androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()))
+        if (accent != Color.Transparent) {
+            val from = if (centered) usable / 2 else 0f
+            drawRect(accent, Offset(minOf(from, x), y - 2.dp.toPx()), androidx.compose.ui.geometry.Size(kotlin.math.abs(x - from), 4.dp.toPx()))
+        }
+        if (centered) drawLine(Color(0xFF6A716D), Offset(usable / 2, y - 7.dp.toPx()), Offset(usable / 2, y + 7.dp.toPx()), 1.5f)
+        // fem fader-sapka
+        val th = 22.dp.toPx()
+        drawRoundRect(
+            Brush.verticalGradient(listOf(Color(0xFFF2F4F3), Color(0xFF9EA6A2), Color(0xFFDCE0DE)), startY = y - th / 2, endY = y + th / 2),
+            Offset(x - tw / 2, y - th / 2), androidx.compose.ui.geometry.Size(tw, th),
+            androidx.compose.ui.geometry.CornerRadius(2.dp.toPx())
+        )
+        drawLine(Color(0xFF2A2F2D), Offset(x, y - th / 2 + 3.dp.toPx()), Offset(x, y + th / 2 - 3.dp.toPx()), 2f)
+    }
+}
+
 // ---------------------------------------------------------------- deck
 
 @Composable
-private fun DeckBlock(d: Deck) {
-    Column(Modifier.fillMaxWidth().exPanel().padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Turntable(d)
-        DeckDisplay(d)
-        Transport(d)
-        TempoRow(d)
-        ChannelStrip(d)
+private fun DeckBlock(d: Deck, modifier: Modifier, compact: Boolean) {
+    Column(modifier.exPanel().padding(8.dp), verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)) {
+        // a lemezjatszo kitolti a maradek helyet (fekvoben), alloban legfeljebb 230 dp magas
+        Box(
+            if (compact) Modifier.weight(1f).fillMaxWidth() else Modifier.fillMaxWidth().height(230.dp),
+            contentAlignment = Alignment.Center
+        ) { Turntable(d) }
+        DeckDisplay(d, compact)
+        Transport(d, compact)
+        TempoRow(d, compact)
+        ChannelStrip(d, compact)
     }
 }
 
@@ -235,7 +301,7 @@ private fun Turntable(d: Deck) {
     val armTarget = if (d.track != null && (d.playing || d.positionMs > (d.track?.analysis?.startMs ?: 0) + 500)) 20f + 12f * progress else 0f
     val arm by animateFloatAsState(armTarget, tween(900), label = "arm")
 
-    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(852f / 666f).clip(RoundedCornerShape(8.dp))) {
+    BoxWithConstraints(Modifier.aspectRatio(852f / 666f, matchHeightConstraintsFirst = true).clip(RoundedCornerShape(8.dp))) {
         Image(painterResource(R.drawable.tt_base), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
         if (d.track != null) {
             val w = maxWidth
@@ -269,7 +335,9 @@ private fun Turntable(d: Deck) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun DeckDisplay(d: Deck) {
+private fun DeckDisplay(d: Deck, compact: Boolean) {
+    val big = if (compact) 13.sp else 15.sp
+    val small = if (compact) 11.sp else 13.sp
     val t = d.track
     Column(
         Modifier
@@ -280,13 +348,13 @@ private fun DeckDisplay(d: Deck) {
             .padding(horizontal = 10.dp, vertical = 6.dp)
     ) {
         if (t == null) {
-            Text("Üres deck", color = Ex.Muted, fontFamily = Mono, fontSize = 15.sp)
-            Text("Tegyél fel egy lemezt a sorból", color = Ex.Muted, fontFamily = Mono, fontSize = 11.sp)
+            Text("Üres deck", color = Ex.Muted, fontFamily = Mono, fontSize = big, maxLines = 1)
+            Text("Tegyél fel egy lemezt a sorból", color = Ex.Muted, fontFamily = Mono, fontSize = 10.sp, maxLines = 1)
             return
         }
         Text(
             listOf(t.artist, t.title).filter { it.isNotBlank() }.joinToString(" – "),
-            color = Ex.Text, fontFamily = Mono, fontSize = 15.sp, maxLines = 1,
+            color = Ex.Text, fontFamily = Mono, fontSize = big, maxLines = 1,
             modifier = Modifier.basicMarquee()
         )
         val bpm = d.bpmNow?.let { "%.1f".format(it) } ?: "–"
@@ -300,7 +368,7 @@ private fun DeckDisplay(d: Deck) {
                 withStyle(SpanStyle(color = Ex.Blue)) { append(if (k != null) TrackAnalyzer.CAMELOT[k] else "–") }
                 withStyle(SpanStyle(color = Ex.Text)) { append("  ${fmt(d.positionMs)} / ${fmt(d.durationMs)}") }
             },
-            fontFamily = Mono, fontSize = 13.sp, maxLines = 1
+            fontFamily = Mono, fontSize = small, maxLines = 1, modifier = Modifier.basicMarquee()
         )
     }
 }
@@ -311,10 +379,10 @@ private fun fmt(ms: Long): String {
 }
 
 @Composable
-private fun RoundBtn(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String, tint: Color, onClick: () -> Unit) {
+private fun RoundBtn(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String, tint: Color, size: androidx.compose.ui.unit.Dp = 38.dp, onClick: () -> Unit) {
     Box(
         Modifier
-            .size(38.dp)
+            .size(size)
             .clip(CircleShape)
             .background(Brush.verticalGradient(listOf(Color(0xFF3A403E), Color(0xFF1C201F))))
             .border(1.dp, Color(0xFF4A524F), CircleShape)
@@ -324,38 +392,39 @@ private fun RoundBtn(icon: androidx.compose.ui.graphics.vector.ImageVector, desc
 }
 
 @Composable
-private fun Transport(d: Deck) {
+private fun Transport(d: Deck, compact: Boolean) {
     var seeking by remember { mutableStateOf<Float?>(null) }
+    val bs = if (compact) 30.dp else 38.dp
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        RoundBtn(Icons.Filled.PlayArrow, "Lejátszás", Ex.Green) { DjEngine.play(d) }
-        RoundBtn(Icons.Filled.Pause, "Szünet", Ex.Text) { DjEngine.pause(d) }
-        RoundBtn(Icons.Filled.Eject, "Lemez levétele", Ex.Text) { DjEngine.eject(d) }
+        RoundBtn(Icons.Filled.PlayArrow, "Lejátszás", Ex.Green, bs) { DjEngine.play(d) }
+        RoundBtn(Icons.Filled.Pause, "Szünet", Ex.Text, bs) { DjEngine.pause(d) }
+        RoundBtn(Icons.Filled.Eject, "Lemez levétele", Ex.Text, bs) { DjEngine.eject(d) }
         val prog = if (d.durationMs > 0) d.positionMs.toFloat() / d.durationMs else 0f
-        Slider(
+        ExSlider(
             value = seeking ?: prog,
-            onValueChange = { seeking = it },
-            onValueChangeFinished = {
+            onChange = { if (d.track != null) seeking = it },
+            onFinished = {
                 seeking?.let { d.player.seekTo((it * d.durationMs).toLong()) }
                 seeking = null
             },
-            enabled = d.track != null,
-            modifier = Modifier.weight(1f),
-            colors = sliderColors(Color(0xFFE6D26A))
+            accent = Color(0xFFE6D26A),
+            modifier = Modifier.weight(1f)
         )
     }
 }
 
 @Composable
-private fun TempoRow(d: Deck) {
+private fun TempoRow(d: Deck, compact: Boolean) {
     val s by Settings.state.collectAsState()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         ToggleChip("KEY", s.djKeylock) { v -> Settings.update { it.copy(djKeylock = v) } }
-        Slider(
+        ExSlider(
             value = d.tempo,
-            onValueChange = { d.tempo = it },
-            valueRange = -s.djPitchRange.toFloat()..s.djPitchRange.toFloat(),
-            modifier = Modifier.weight(1f),
-            colors = sliderColors(Ex.Blue)
+            onChange = { d.tempo = it },
+            range = -s.djPitchRange.toFloat()..s.djPitchRange.toFloat(),
+            accent = Ex.Blue,
+            centered = true,
+            modifier = Modifier.weight(1f)
         )
         Text(
             "%+.1f%%".format(d.tempo), color = Ex.Text, fontFamily = Mono, fontSize = 12.sp,
@@ -386,28 +455,28 @@ private fun ToggleChip(label: String, on: Boolean, onChange: (Boolean) -> Unit) 
 }
 
 @Composable
-private fun ChannelStrip(d: Deck) {
+private fun ChannelStrip(d: Deck, compact: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Knob("HI", d.eqHigh) { d.eqHigh = it }
-        Knob("MID", d.eqMid) { d.eqMid = it }
-        Knob("LO", d.eqLow) { d.eqLow = it }
+        val ks = if (compact) 28.dp else 34.dp
+        Knob("HI", d.eqHigh, ks) { d.eqHigh = it }
+        Knob("MID", d.eqMid, ks) { d.eqMid = it }
+        Knob("LO", d.eqLow, ks) { d.eqLow = it }
         Column(Modifier.weight(1f)) {
-            Text("FADER", color = Ex.Muted, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
-            Slider(value = d.fader, onValueChange = { d.fader = it }, colors = sliderColors(Ex.Green), modifier = Modifier.height(30.dp))
+            Text("FADER", color = Ex.Muted, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+            ExSlider(value = d.fader, onChange = { d.fader = it }, accent = Ex.Green)
         }
-        VuPair(d)
     }
 }
 
 /** Forgatogomb: fel-le huzassal allithato (-24..+6 dB), dupla koppintasra kozepre all. */
 @Composable
-private fun Knob(label: String, value: Float, onChange: (Float) -> Unit) {
+private fun Knob(label: String, value: Float, size: androidx.compose.ui.unit.Dp, onChange: (Float) -> Unit) {
     val cur by androidx.compose.runtime.rememberUpdatedState(value)
     val change by androidx.compose.runtime.rememberUpdatedState(onChange)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Canvas(
             Modifier
-                .size(34.dp)
+                .size(size)
                 .pointerInput(Unit) {
                     detectVerticalDragGestures { _, dy -> change((cur - dy / 6f).coerceIn(-24f, 6f)) }
                 }
@@ -429,56 +498,6 @@ private fun Knob(label: String, value: Float, onChange: (Float) -> Unit) {
     }
 }
 
-/** Analog L/R VU-mero a fader UTANI jelbol (-20..+3 VU). */
-@Composable
-private fun VuPair(d: Deck) {
-    var l by remember { mutableFloatStateOf(-20f) }
-    var r by remember { mutableFloatStateOf(-20f) }
-    LaunchedEffect(d) {
-        while (true) {
-            withFrameNanos { }
-            fun vu(x: Float) = (20 * log10(max(x, 1e-5f)) + 18f).coerceIn(-20f, 3f)
-            l += (vu(d.proc.levelL) - l) * 0.18f
-            r += (vu(d.proc.levelR) - r) * 0.18f
-        }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { VuMeter(l, "L"); VuMeter(r, "R") }
-}
-
-@Composable
-private fun VuMeter(vu: Float, label: String) {
-    Canvas(
-        Modifier
-            .size(52.dp, 38.dp)
-            .clip(RoundedCornerShape(6.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xFFEBDDB8), Color(0xFFD6C499))))
-            .border(1.dp, Color(0xFF3A3326), RoundedCornerShape(6.dp))
-    ) {
-        val pivot = Offset(size.width / 2, size.height * 1.05f)
-        val len = size.height * 0.9f
-        // skala: -20..0 fekete, 0..+3 piros
-        for (v in listOf(-20, -10, -7, -5, -3, -1, 0, 1, 2, 3)) {
-            val a = Math.toRadians((-90 + vuToDeg(v.toFloat())).toDouble())
-            val c = if (v >= 0) Color(0xFFC43B2B) else Color(0xFF2A2620)
-            drawLine(
-                c,
-                Offset(pivot.x + (len * 0.82f * cos(a)).toFloat(), pivot.y + (len * 0.82f * sin(a)).toFloat()),
-                Offset(pivot.x + (len * 0.95f * cos(a)).toFloat(), pivot.y + (len * 0.95f * sin(a)).toFloat()),
-                strokeWidth = 2f
-            )
-        }
-        val a = Math.toRadians((-90 + vuToDeg(vu)).toDouble())
-        drawLine(
-            Color(0xFF1A1A1A), pivot,
-            Offset(pivot.x + (len * cos(a)).toFloat(), pivot.y + (len * sin(a)).toFloat()),
-            strokeWidth = 2.2f, cap = StrokeCap.Round
-        )
-        if (vu >= 0f) drawCircle(Color(0xFFE0402E), 3.5f, Offset(size.width - 6f, 6f))
-    }
-}
-
-/** -20 VU -> -48 fok, +3 VU -> +48 fok (a 0 a skala 3/4-enel). */
-private fun vuToDeg(v: Float): Float = if (v < 0) -48f + (v + 20f) / 20f * 72f else 24f + v / 3f * 24f
 
 // ---------------------------------------------------------------- kozep: crossfader, automatikak
 
@@ -493,12 +512,10 @@ private fun CenterBlock() {
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("A", color = Ex.GoldSolid, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
-            Slider(
-                value = DjEngine.crossfader, onValueChange = { DjEngine.setCrossfaderManual(it) },
-                modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-                colors = SliderDefaults.colors(
-                    thumbColor = Color(0xFFDADFDC), activeTrackColor = Color(0xFF2E3432), inactiveTrackColor = Color(0xFF2E3432)
-                )
+            ExSlider(
+                value = DjEngine.crossfader, onChange = { DjEngine.setCrossfaderManual(it) },
+                accent = Color.Transparent, wideThumb = true,
+                modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
             )
             Text("B", color = Ex.GoldSolid, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
         }
@@ -508,12 +525,12 @@ private fun CenterBlock() {
 // ---------------------------------------------------------------- sor
 
 @Composable
-private fun QueueBlock() {
+private fun QueueBlock(modifier: Modifier, lazy: Boolean) {
     val ctx = LocalContext.current
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris: List<Uri> ->
         uris.forEach { u -> DjEngine.addLocal(u, displayName(ctx, u)) }
     }
-    Column(Modifier.fillMaxWidth().exPanel().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier.fillMaxWidth().exPanel().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("SOR", color = Ex.GoldSolid, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
             Spacer(Modifier.weight(1f))
@@ -525,7 +542,14 @@ private fun QueueBlock() {
                 color = Ex.Muted, fontSize = 12.sp, lineHeight = 17.sp
             )
         }
-        DjEngine.queue.toList().forEach { t -> QueueItem(t) }
+        if (lazy) {
+            androidx.compose.foundation.lazy.LazyColumn(
+                Modifier.weight(1f, fill = true),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) { items(DjEngine.queue.toList(), key = { it.id }) { t -> QueueItem(t) } }
+        } else {
+            DjEngine.queue.toList().forEach { t -> QueueItem(t) }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("${DjEngine.queue.size} SZÁM A SORBAN", color = Ex.Muted, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
             Spacer(Modifier.weight(1f))
