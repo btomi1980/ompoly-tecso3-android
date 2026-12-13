@@ -27,7 +27,25 @@ data class AppSettings(
     /** ZenPolicy.PEOPLE_TYPE_*: 1 mindenki, 2 nevjegyek, 3 kedvencek, 4 senki. */
     val quietCalls: Int = 1,
     val quietMessages: Int = 2,
-    val hiddenDownloads: Set<String> = emptySet()
+    val hiddenDownloads: Set<String> = emptySet(),
+    // ---- eXpert miXer (Android)
+    val djAutomix: Boolean = true,
+    /** Atvezetes hossza masodpercben. */
+    val djTransitionSec: Int = 10,
+    /** BPM-illesztes (a PC-s BPM gomb): minden automatikus tempoallitas fokapcsoloja. */
+    val djBpmSync: Boolean = true,
+    /** Pitch-tartomany: +-%. */
+    val djPitchRange: Int = 8,
+    /** Visszakuszas az eredeti tempora ennyi utem alatt; 0 = marad. */
+    val djTempoReturnBeats: Int = 16,
+    val djKeySync: Boolean = false,
+    val djKeylock: Boolean = true,
+    /** Auto Gain celja LUFS-ban; 0 = ki. */
+    val djAutoGain: Int = -9,
+    /** Atvezetes utan a kimeno lemez lekerul (true) vagy megall (false). */
+    val djAfterTransitionEject: Boolean = true,
+    /** A kovetkezo szam automatikusan felkerul az ures deckre. */
+    val djAutoLoad: Boolean = true
 )
 
 /** Egyszeru, SharedPreferences-alapu beallitastar. */
@@ -51,7 +69,17 @@ object Settings {
             quietDuringPlayback = prefs.getBoolean("quietDuringPlayback", false),
             quietCalls = prefs.getInt("quietCalls", 1),
             quietMessages = prefs.getInt("quietMessages", 2),
-            hiddenDownloads = prefs.getStringSet("hiddenDownloads", emptySet())!!.toSet()
+            hiddenDownloads = prefs.getStringSet("hiddenDownloads", emptySet())!!.toSet(),
+            djAutomix = prefs.getBoolean("djAutomix", true),
+            djTransitionSec = prefs.getInt("djTransitionSec", 10),
+            djBpmSync = prefs.getBoolean("djBpmSync", true),
+            djPitchRange = prefs.getInt("djPitchRange", 8),
+            djTempoReturnBeats = prefs.getInt("djTempoReturnBeats", 16),
+            djKeySync = prefs.getBoolean("djKeySync", false),
+            djKeylock = prefs.getBoolean("djKeylock", true),
+            djAutoGain = prefs.getInt("djAutoGain", -9),
+            djAfterTransitionEject = prefs.getBoolean("djAfterTransitionEject", true),
+            djAutoLoad = prefs.getBoolean("djAutoLoad", true)
         )
     }
 
@@ -71,6 +99,16 @@ object Settings {
             .putInt("quietCalls", s.quietCalls)
             .putInt("quietMessages", s.quietMessages)
             .putStringSet("hiddenDownloads", s.hiddenDownloads)
+            .putBoolean("djAutomix", s.djAutomix)
+            .putInt("djTransitionSec", s.djTransitionSec)
+            .putBoolean("djBpmSync", s.djBpmSync)
+            .putInt("djPitchRange", s.djPitchRange)
+            .putInt("djTempoReturnBeats", s.djTempoReturnBeats)
+            .putBoolean("djKeySync", s.djKeySync)
+            .putBoolean("djKeylock", s.djKeylock)
+            .putInt("djAutoGain", s.djAutoGain)
+            .putBoolean("djAfterTransitionEject", s.djAfterTransitionEject)
+            .putBoolean("djAutoLoad", s.djAutoLoad)
             .apply()
     }
 

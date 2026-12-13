@@ -13,6 +13,8 @@ class OmpolyApp : Application() {
         Settings.init(this)
         // Ha az app elozoleg varatlanul allt le zene kozben, a nemitast feloldjuk
         hu.ompolytecso.android.quiet.QuietMode.set(this, false)
+        // eXpert miXer motor (ket deck)
+        hu.ompolytecso.android.dj.DjEngine.init(this)
         // A kinyero egyszeri inditasa, magyar talalati nyelvvel
         NewPipe.init(
             OkHttpDownloader.instance,

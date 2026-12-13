@@ -127,7 +127,7 @@ fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun <T> Option(title: String, hint: String?, options: List<Pair<T, String>>, value: T, onSelect: (T) -> Unit) {
+fun <T> Option(title: String, hint: String?, options: List<Pair<T, String>>, value: T, onSelect: (T) -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -393,6 +393,10 @@ fun DownloadsPanel(onClose: () -> Unit) {
                                 if (uri != null) {
                                     PillButton("▶  Lejátszás", OmpolyColors.Coral) {
                                         openDownloaded(ctx, uri, mime, if (isVideo) s.videoPlayer else s.audioPlayer)
+                                    }
+                                    if (!isVideo) PillButton("+ DJ", OmpolyColors.Accent) {
+                                        hu.ompolytecso.android.dj.DjEngine.addLocal(uri, titleOfWork(info))
+                                        android.widget.Toast.makeText(ctx, "Felkerült a mixer sorába", android.widget.Toast.LENGTH_SHORT).show()
                                     }
                                     PillButton("Fájl törlése") { confirmId = id }
                                 }

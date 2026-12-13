@@ -35,6 +35,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Settings as SettingsIcon
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -102,6 +103,7 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
     var panel by remember { mutableStateOf(Panel.SEARCH) }
     var now by remember { mutableStateOf(NowPlaying(null, false, "", false)) }
     var update by remember { mutableStateOf<UpdateInfo?>(null) }
+    var showMixer by remember { mutableStateOf(false) }
 
     // Programfrissites keresese inditaskor (a PC-s valtozathoz hasonloan, a hatterben)
     LaunchedEffect(Unit) {
@@ -165,6 +167,10 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
                 .padding(horizontal = 10.dp)
         ) {
             TopBar(
+                onMixerClick = {
+                    controller?.pause()   // a Lombkorona elhallgat, a mixer veszi at
+                    showMixer = true
+                },
                 onDownloadsClick = { panel = if (panel == Panel.DOWNLOADS) Panel.SEARCH else Panel.DOWNLOADS },
                 onSettingsClick = { panel = if (panel == Panel.SETTINGS) Panel.SEARCH else Panel.SETTINGS }
             )
@@ -201,6 +207,7 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
                 )
             }
         }
+        if (showMixer) MixerScreen(onClose = { showMixer = false })
         update?.let { UpdateDialog(it) { update = null } }
     }
 }
@@ -244,7 +251,7 @@ private fun Modifier.glassPanel() = this
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TopBar(onDownloadsClick: () -> Unit, onSettingsClick: () -> Unit) {
+private fun TopBar(onMixerClick: () -> Unit, onDownloadsClick: () -> Unit, onSettingsClick: () -> Unit) {
     val ctx = LocalContext.current
     val infos by WorkManager.getInstance(ctx)
         .getWorkInfosByTagFlow(DownloadWorker.TAG)
@@ -275,6 +282,18 @@ private fun TopBar(onDownloadsClick: () -> Unit, onSettingsClick: () -> Unit) {
                     letterSpacing = 0.6.sp, maxLines = 1, modifier = Modifier.padding(top = 3.dp).basicMarquee()
                 )
             }
+        }
+        Spacer(Modifier.width(8.dp))
+        // eXpert miXer (a PC-s V2 ikon sotetkek szinevel)
+        Box(
+            Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .border(1.dp, Color(0xFF4F7DFF).copy(alpha = 0.7f), CircleShape)
+                .clickable(onClick = onMixerClick),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Filled.Album, "eXpert miXer", tint = Color(0xFF6E9BFF), modifier = Modifier.size(22.dp))
         }
         Spacer(Modifier.width(8.dp))
         Box(Modifier.clip(CircleShape).clickable(onClick = onDownloadsClick)) {
@@ -550,6 +569,10 @@ private fun ResultCard(hit: SearchHit, controller: MediaController?, selected: B
             }
             CardButton("↓  MP4", OmpolyColors.Text, Modifier.weight(1f)) {
                 DownloadWorker.enqueue(ctx, hit.url, hit.title, DownloadWorker.MODE_VIDEO)
+            }
+            CardButton("+ DJ", OmpolyColors.Accent, Modifier.weight(0.85f)) {
+                hu.ompolytecso.android.dj.DjEngine.addYouTube(hit.url, hit.title, hit.uploader, hit.thumbnail)
+                android.widget.Toast.makeText(ctx, "Felkerült a mixer sorába", android.widget.Toast.LENGTH_SHORT).show()
             }
         }
     }
