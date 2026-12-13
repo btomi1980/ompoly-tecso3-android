@@ -1,0 +1,39 @@
+name: YouTube-motor frissites
+
+# Naponta megnezi, van-e uj NewPipeExtractor. Ha van, atirja a verziot es
+# elinditja a forditast; sikeres forditasnal uj kiadas keszul, amit a telefonos
+# app induláskor felajanl. Ha az uj verzio nem fordul le, nem lesz kiadas –
+# a mar telepitett app valtozatlanul megy tovabb.
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Uj verzio keresese
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(git ls-remote --tags https://github.com/TeamNewPipe/NewPipeExtractor \
+            | grep -oE 'refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' | sed 's#refs/tags/##' | sort -V | tail -1)
+          current=$(grep -oE 'val extractorVersion = "v[0-9.]+"' app/build.gradle.kts | grep -oE 'v[0-9.]+')
+          echo "Jelenlegi: $current, legujabb: $latest"
+          if [ -z "$latest" ] || [ "$latest" = "$current" ]; then
+            echo "Nincs teendo."
+            exit 0
+          fi
+          sed -i "s/val extractorVersion = \"$current\"/val extractorVersion = \"$latest\"/" app/build.gradle.kts
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "YouTube-motor frissites: NewPipeExtractor $current -> $latest"
+          git push
+          # A bot altal kuldott valtozas nem inditja magatol a forditast
+          gh workflow run android.yml --ref main
