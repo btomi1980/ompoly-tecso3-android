@@ -101,21 +101,32 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                 val aLen = contentLength(streams.audio)
                 val aPart = File(cache, "dl_${key}_a.part")
                 download(streams.audio, aLen, aPart) { done ->
-                    report(if (aLen > 0) (done * 90 / aLen).toInt() else 0)
+                    report(if (aLen > 0) (done * 80 / aLen).toInt() else 0)
                 }
-                report(92)
-                out = File(cache, "dl_${key}.m4a")
+                report(80)
+                // 1. DASH-darabolt hang -> szabvanyos M4A (a dekodolo ezt biztosan olvassa)
+                val m4a = File(cache, "dl_${key}.m4a")
                 transform(
                     listOf(
                         EditedMediaItemSequence(
                             listOf(EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(aPart))).build())
                         )
                     ),
-                    out
+                    m4a
                 )
                 aPart.delete()
-                fileName = safeName(title) + ".m4a"
-                saveToMediaStore(out, fileName, "audio/mp4", mode)
+                report(84)
+                // 2. M4A -> MP3 (LAME V0), cimmel, eloadoval, boritokeppel
+                out = File(cache, "dl_${key}.mp3")
+                val cover = runCatching { coverJpeg(streams.thumbnail) }.getOrNull()
+                var last = -1
+                Mp3Converter.convert(m4a, out, title, streams.uploader, cover) { f ->
+                    val p = 84 + (f * 16).toInt()
+                    if (p != last) { last = p; progressAsync(p) }
+                }
+                m4a.delete()
+                fileName = safeName(title) + ".mp3"
+                saveToMediaStore(out, fileName, "audio/mpeg", mode)
             }
             out.delete()
             Result.success(workDataOf(KEY_TITLE to title, KEY_FILE to fileName))
@@ -134,6 +145,23 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         val p = pct.coerceIn(0, 100)
         setProgress(workDataOf(KEY_PROGRESS to p, KEY_TITLE to title))
         runCatching { setForeground(foregroundInfo(p)) }
+    }
+
+    private fun progressAsync(pct: Int) {
+        setProgressAsync(workDataOf(KEY_PROGRESS to pct.coerceIn(0, 100), KEY_TITLE to title))
+    }
+
+    /** A YouTube-bélyegkép JPEG-ként (max. 720 px széles), az MP3 borítójához. */
+    private fun coverJpeg(url: String?): ByteArray? {
+        if (url == null) return null
+        val req = Request.Builder().url(url).header("User-Agent", OkHttpDownloader.USER_AGENT).build()
+        val bytes = OkHttpDownloader.instance.client.newCall(req).execute().use { it.body?.bytes() } ?: return null
+        val bmp = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+        val scaled = if (bmp.width > 720)
+            android.graphics.Bitmap.createScaledBitmap(bmp, 720, bmp.height * 720 / bmp.width, true) else bmp
+        return java.io.ByteArrayOutputStream().also {
+            scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it)
+        }.toByteArray()
     }
 
     /** Egy stream letoltese a .part fajlba, folytatassal. */

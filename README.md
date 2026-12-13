@@ -8,7 +8,8 @@ Első körben a főoldal YouTube-részét hozza: **keresés, stream (hang és vi
 - Kotlin + Jetpack Compose
 - [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) – YouTube-kinyerés (GPLv3)
 - Media3 ExoPlayer + MediaSessionService – háttérlejátszás, zárolt képernyő, Bluetooth
-- WorkManager – folytatható letöltés (Zene/Ompoly-Tecso 3, Filmek/Ompoly-Tecso 3)
+- WorkManager – folytatható letöltés (Music/Ompoly-Tecso 3, Movies/Ompoly-Tecso 3)
+- MP3: LAME 3.100 (NDK), VBR V0 – mint a PC-s változat; ID3 cím, előadó, borító
 
 ## Fordítás
 
@@ -22,3 +23,4 @@ GNU General Public License v3.0 – lásd a [LICENSE](LICENSE) fájlt.
 ## Felhasznált összetevők
 
 - Inter betűtípus – SIL Open Font License 1.1 (rsms.me/inter)
+- LAME 3.100 MP3-kódoló – GNU LGPL (lame.sourceforge.net)

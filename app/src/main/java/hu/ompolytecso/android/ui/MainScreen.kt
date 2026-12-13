@@ -242,7 +242,7 @@ private fun TopBar(onDownloadsClick: () -> Unit) {
                 val isVideo = running.tags.contains("mode:${DownloadWorker.MODE_VIDEO}")
                 Column(Modifier.width(110.dp), horizontalAlignment = Alignment.End) {
                     Text(
-                        if (isVideo) "MP4 LETÖLTÉS" else "M4A LETÖLTÉS",
+                        if (isVideo) "MP4 LETÖLTÉS" else "MP3 LETÖLTÉS",
                         color = OmpolyColors.Accent, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 1.sp
                     )
@@ -510,7 +510,7 @@ private fun ResultCard(hit: SearchHit, controller: MediaController?, selected: B
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             CardButton("▶  Stream lejátszás", OmpolyColors.Coral, Modifier.weight(2f)) { play() }
-            CardButton("♫  M4A", OmpolyColors.Text, Modifier.weight(1f)) {
+            CardButton("♫  MP3", OmpolyColors.Text, Modifier.weight(1f)) {
                 DownloadWorker.enqueue(ctx, hit.url, hit.title, DownloadWorker.MODE_AUDIO)
             }
             CardButton("↓  MP4", OmpolyColors.Text, Modifier.weight(1f)) {
@@ -566,12 +566,12 @@ private fun DownloadsList(onBack: () -> Unit) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(infos, key = { it.id }) { info ->
             val isVideo = info.tags.contains("mode:${DownloadWorker.MODE_VIDEO}")
-            val fmt = if (isVideo) "MP4" else "M4A"
+            val fmt = if (isVideo) "MP4" else "MP3"
             val pct = info.progress.getInt(DownloadWorker.KEY_PROGRESS, 0)
             val (status, color) = when (info.state) {
                 WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> "Várakozik · $fmt" to OmpolyColors.Muted
                 WorkInfo.State.RUNNING ->
-                    (if (pct >= 92) "Átalakítás · $fmt" else "Letöltés: $pct% · $fmt") to OmpolyColors.Accent
+                    (if (pct >= (if (isVideo) 92 else 80)) "Átalakítás · $fmt" else "Letöltés: $pct% · $fmt") to OmpolyColors.Accent
                 WorkInfo.State.SUCCEEDED ->
                     "Kész · $fmt · ${if (isVideo) "Filmek" else "Zene"}/Ompoly-Tecso 3" to OmpolyColors.Water
                 WorkInfo.State.FAILED ->
