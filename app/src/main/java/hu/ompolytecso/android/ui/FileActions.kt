@@ -84,14 +84,29 @@ fun openFolder(ctx: Context, relPath: String) {
         Intent(Intent.ACTION_VIEW).setDataAndType(docUri, "resource/folder"),
         Intent(Intent.ACTION_VIEW, docUri)
     )
-    for (i in attempts) {
+    // A rendszer fajlkezeloje (DocumentsUI) kulon is megcelozva
+    val docsUi = listOf("com.google.android.documentsui", "com.android.documentsui").flatMap { pkg ->
+        listOf(
+            Intent(Intent.ACTION_VIEW).setDataAndType(docUri, DocumentsContract.Document.MIME_TYPE_DIR).setPackage(pkg),
+            Intent(Intent.ACTION_VIEW).setDataAndType(docUri, "vnd.android.document/root").setPackage(pkg)
+        )
+    }
+    for (i in attempts + docsUi) {
         try {
-            ctx.startActivity(i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+            ctx.startActivity(i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
             return
         } catch (_: Exception) {
         }
     }
-    Toast.makeText(ctx, "Nyisd meg a Fájlkezelőben: Belső tárhely/$relPath", Toast.LENGTH_LONG).show()
+    // 3. Vegso tartalek: legalabb a Sajat fajlok (vagy mas fajlkezelo) induljon el, a hely kiirasaval
+    val launch = listOf("com.sec.android.app.myfiles", "com.google.android.apps.nbu.files")
+        .firstNotNullOfOrNull { ctx.packageManager.getLaunchIntentForPackage(it) }
+    if (launch != null) {
+        ctx.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        Toast.makeText(ctx, "Belső tárhely › ${target.replace("/", " › ")}", Toast.LENGTH_LONG).show()
+        return
+    }
+    Toast.makeText(ctx, "Nyisd meg a Fájlkezelőben: Belső tárhely/$target", Toast.LENGTH_LONG).show()
 }
 
 fun fileExists(ctx: Context, uri: Uri): Boolean =
