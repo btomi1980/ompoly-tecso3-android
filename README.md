@@ -9,7 +9,7 @@ Első körben a főoldal YouTube-részét hozza: **keresés, stream (hang és vi
 - [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) – YouTube-kinyerés (GPLv3)
 - Media3 ExoPlayer + MediaSessionService – háttérlejátszás, zárolt képernyő, Bluetooth
 - WorkManager – folytatható letöltés (Music/Ompoly-Tecso 3, Movies/Ompoly-Tecso 3)
-- MP3: LAME 3.100 (NDK), VBR V0 – mint a PC-s változat; ID3 cím, előadó, borító
+- MP3: LAME 3.100 (NDK), 128 / 192 / 256 / 320 kbps; ID3 cím, előadó, borító
 
 ## Fordítás
 

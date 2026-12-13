@@ -15,8 +15,8 @@ data class AppSettings(
     val audioPlayer: String = PLAYER_DEFAULT,
     /** Letoltott video megnyitasa. */
     val videoPlayer: String = PLAYER_DEFAULT,
-    /** LAME VBR minoseg: 0 = legjobb (mint a PC-n). */
-    val mp3Quality: Int = 0,
+    /** MP3 bitrata (kbps): 128 / 192 / 256 / 320. */
+    val mp3Bitrate: Int = 320,
     val downloadMaxHeight: Int = 1080,
     val streamMaxHeight: Int = 720,
     /** Stream gomb: video (true) vagy csak hang (false). */
@@ -38,7 +38,7 @@ object Settings {
             searchResults = prefs.getInt("searchResults", 20),
             audioPlayer = prefs.getString("audioPlayer", PLAYER_DEFAULT)!!,
             videoPlayer = prefs.getString("videoPlayer", PLAYER_DEFAULT)!!,
-            mp3Quality = prefs.getInt("mp3Quality", 0),
+            mp3Bitrate = prefs.getInt("mp3Bitrate", 320),
             downloadMaxHeight = prefs.getInt("downloadMaxHeight", 1080),
             streamMaxHeight = prefs.getInt("streamMaxHeight", 720),
             streamVideo = prefs.getBoolean("streamVideo", true),
@@ -54,7 +54,7 @@ object Settings {
             .putInt("searchResults", s.searchResults)
             .putString("audioPlayer", s.audioPlayer)
             .putString("videoPlayer", s.videoPlayer)
-            .putInt("mp3Quality", s.mp3Quality)
+            .putInt("mp3Bitrate", s.mp3Bitrate)
             .putInt("downloadMaxHeight", s.downloadMaxHeight)
             .putInt("streamMaxHeight", s.streamMaxHeight)
             .putBoolean("streamVideo", s.streamVideo)

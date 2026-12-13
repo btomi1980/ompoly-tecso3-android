@@ -10,7 +10,7 @@ import java.io.RandomAccessFile
 import java.nio.ByteOrder
 
 /**
- * Hangfajl -> MP3 (LAME VBR, alapbol V0 – mint a PC-s valtozat --audio-quality 0).
+ * Hangfajl -> MP3 (LAME, allando bitrata: 128 / 192 / 256 / 320 kbps).
  * A telefon dekodolja (MediaCodec), a LAME kodolja; ID3v2.3 cimke cimmel,
  * eloadoval es boritokeppel, a vegen pontos Xing/LAME fejleccel.
  */
@@ -22,7 +22,7 @@ object Mp3Converter {
         title: String,
         artist: String,
         coverJpeg: ByteArray?,
-        vbrQuality: Int = 0,
+        bitrateKbps: Int = 320,
         onProgress: (Float) -> Unit
     ) {
         val ex = MediaExtractor()
@@ -92,7 +92,7 @@ object Mp3Converter {
                             val outCh = if (srcChannels >= 2) 2 else 1
                             val pcm = if (srcChannels > 2) downmix(raw, srcChannels) else raw
                             val frames = pcm.size / outCh
-                            val enc = lame ?: LameEncoder(rate, outCh, vbrQuality).also { lame = it }
+                            val enc = lame ?: LameEncoder(rate, outCh, bitrateKbps).also { lame = it }
                             val need = (frames * 1.25).toInt() + 7200
                             if (outBuf.size < need) outBuf = ByteArray(need)
                             val n = enc.encode(pcm, frames, outBuf)

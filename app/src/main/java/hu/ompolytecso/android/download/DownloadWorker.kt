@@ -120,11 +120,11 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                 )
                 aPart.delete()
                 report(84)
-                // 2. M4A -> MP3 (LAME V0), cimmel, eloadoval, boritokeppel
+                // 2. M4A -> MP3 (LAME, a beallitott bitrataval), cimmel, eloadoval, boritokeppel
                 out = File(cache, "dl_${key}.mp3")
                 val cover = runCatching { coverJpeg(streams.thumbnail) }.getOrNull()
                 var last = -1
-                Mp3Converter.convert(m4a, out, title, streams.uploader, cover, Settings.current.mp3Quality) { f ->
+                Mp3Converter.convert(m4a, out, title, streams.uploader, cover, Settings.current.mp3Bitrate) { f ->
                     val p = 84 + (f * 16).toInt()
                     if (p != last) { last = p; progressAsync(p) }
                 }

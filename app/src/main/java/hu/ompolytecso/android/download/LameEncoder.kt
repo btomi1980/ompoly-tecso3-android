@@ -3,9 +3,9 @@ package hu.ompolytecso.android.download
 import java.io.Closeable
 
 /** A LAME MP3-kodolo (libompolylame.so) vekony Kotlin-burka. */
-class LameEncoder(sampleRate: Int, val channels: Int, vbrQuality: Int) : Closeable {
+class LameEncoder(sampleRate: Int, val channels: Int, bitrateKbps: Int) : Closeable {
 
-    private val handle: Long = nativeInit(sampleRate, channels, vbrQuality)
+    private val handle: Long = nativeInit(sampleRate, channels, bitrateKbps)
 
     init {
         require(handle != 0L) { "A LAME nem indult el ($sampleRate Hz, $channels csatorna)" }
@@ -26,7 +26,7 @@ class LameEncoder(sampleRate: Int, val channels: Int, vbrQuality: Int) : Closeab
             System.loadLibrary("ompolylame")
         }
 
-        @JvmStatic private external fun nativeInit(sampleRate: Int, channels: Int, vbrQuality: Int): Long
+        @JvmStatic private external fun nativeInit(sampleRate: Int, channels: Int, bitrateKbps: Int): Long
         @JvmStatic private external fun nativeEncode(handle: Long, pcm: ShortArray, frames: Int, channels: Int, out: ByteArray): Int
         @JvmStatic private external fun nativeFlush(handle: Long, out: ByteArray): Int
         @JvmStatic private external fun nativeLameTag(handle: Long, out: ByteArray): Int

@@ -5,13 +5,14 @@
 
 #define FN(name) Java_hu_ompolytecso_android_download_LameEncoder_##name
 
-JNIEXPORT jlong JNICALL FN(nativeInit)(JNIEnv *env, jclass clazz, jint sampleRate, jint channels, jint vbrQuality) {
+JNIEXPORT jlong JNICALL FN(nativeInit)(JNIEnv *env, jclass clazz, jint sampleRate, jint channels, jint bitrateKbps) {
     lame_t gf = lame_init();
     if (!gf) return 0;
     lame_set_in_samplerate(gf, sampleRate);
     lame_set_num_channels(gf, channels);
-    lame_set_VBR(gf, vbr_default);          // VBR, mint ffmpeg --audio-quality
-    lame_set_VBR_quality(gf, (float) vbrQuality);
+    lame_set_VBR(gf, vbr_off);              // allando bitrata (CBR)
+    lame_set_brate(gf, bitrateKbps);        // 128 / 192 / 256 / 320 kbps
+    lame_set_quality(gf, 2);                // jo minosegu kodolas
     lame_set_write_id3tag_automatic(gf, 0); // az ID3-at mi irjuk
     lame_set_bWriteVbrTag(gf, 1);           // Xing/LAME fejlec: pontos hossz, tekeres
     if (lame_init_params(gf) < 0) {

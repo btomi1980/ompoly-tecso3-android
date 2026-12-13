@@ -174,9 +174,9 @@ fun SettingsPanel(onClose: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
         ) { v -> Settings.update { it.copy(downloadMaxHeight = v) } }
 
         Option(
-            "MP3 minőség", "A V0 ugyanaz, mint a PC-s változatban.",
-            listOf(0 to "V0 · ~245 kbps", 2 to "V2 · ~190 kbps", 4 to "V4 · ~165 kbps"), s.mp3Quality
-        ) { v -> Settings.update { it.copy(mp3Quality = v) } }
+            "MP3 minőség", null,
+            listOf(128 to "128 kbps", 192 to "192 kbps", 256 to "256 kbps", 320 to "320 kbps"), s.mp3Bitrate
+        ) { v -> Settings.update { it.copy(mp3Bitrate = v) } }
 
         Option(
             "Letöltött zene megnyitása", "A Letöltések / Zene fülön a Megnyitás gomb ezzel indítja.",
