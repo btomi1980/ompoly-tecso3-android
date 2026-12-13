@@ -62,7 +62,8 @@ import androidx.media3.session.MediaController
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import hu.ompolytecso.android.BuildConfig
-import hu.ompolytecso.android.data.OpenWith
+import hu.ompolytecso.android.data.PLAYER_ASK
+import hu.ompolytecso.android.data.PLAYER_DEFAULT
 import hu.ompolytecso.android.data.Settings
 import hu.ompolytecso.android.download.DownloadWorker
 import hu.ompolytecso.android.player.PlaybackService
@@ -106,7 +107,7 @@ fun PillButton(label: String, color: Color = OmpolyColors.Text, filled: Boolean 
 }
 
 @Composable
-private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
+fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
     Text(
         label,
         color = if (selected) OmpolyColors.Background else OmpolyColors.Text,
@@ -147,6 +148,9 @@ fun SettingsPanel(onClose: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
     val s by Settings.state.collectAsState()
     val scope = rememberCoroutineScope()
     var updateMsg by remember { mutableStateOf<String?>(null) }
+    val ctx = LocalContext.current
+    val audioApps = remember { playerApps(ctx, "audio/mpeg") }
+    val videoApps = remember { playerApps(ctx, "video/mp4") }
 
     PanelHeader("BEÁLLÍTÁSOK", onClose)
     Spacer(Modifier.height(10.dp))
@@ -170,8 +174,8 @@ fun SettingsPanel(onClose: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
         ) { v -> Settings.update { it.copy(streamMaxHeight = v) } }
 
         Option(
-            "MP4 letöltés minősége (legfeljebb)", null,
-            listOf(480 to "480p", 720 to "720p", 1080 to "1080p"), s.downloadMaxHeight
+            "MP4 letöltés minősége (legfeljebb)", "1080p fölött a YouTube VP9/AV1 képet ad: a 4K fájl nagy, és régebbi telefonon nem minden lejátszó viszi.",
+            listOf(480 to "480p", 720 to "720p", 1080 to "1080p", 1440 to "1440p", 2160 to "4K"), s.downloadMaxHeight
         ) { v -> Settings.update { it.copy(downloadMaxHeight = v) } }
 
         Option(
@@ -180,14 +184,14 @@ fun SettingsPanel(onClose: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
         ) { v -> Settings.update { it.copy(mp3Quality = v) } }
 
         Option(
-            "Letöltött fájl megnyitása", "Az alapértelmezett lejátszót az Android beállításaiban lehet módosítani.",
-            listOf(
-                OpenWith.SYSTEM to "Alapértelmezett lejátszó",
-                OpenWith.CHOOSER to "Mindig kérdezzen",
-                OpenWith.INTERNAL to "Lombkorona lejátszó"
-            ),
-            s.openWith
-        ) { v -> Settings.update { it.copy(openWith = v) } }
+            "Letöltött zene megnyitása", "A Letöltések / Zene fülön a Megnyitás gomb ezzel indítja.",
+            playerOptions(audioApps), s.audioPlayer
+        ) { v -> Settings.update { it.copy(audioPlayer = v) } }
+
+        Option(
+            "Letöltött videó megnyitása", "A Letöltések / Videó fülön a Megnyitás gomb ezzel indítja.",
+            playerOptions(videoApps), s.videoPlayer
+        ) { v -> Settings.update { it.copy(videoPlayer = v) } }
 
         Option(
             "Programfrissítés keresése induláskor", null,
@@ -229,6 +233,10 @@ fun SettingsPanel(onClose: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
     }
 }
 
+private fun playerOptions(apps: List<PlayerApp>): List<Pair<String, String>> =
+    listOf(PLAYER_DEFAULT to "Android alapértelmezett", PLAYER_ASK to "Mindig kérdezzen") +
+        apps.map { it.packageName to it.label }
+
 // ---------------------------------------------------------------- Letoltesek
 
 private fun titleOfWork(info: WorkInfo) =
@@ -242,13 +250,17 @@ private fun tagValue(info: WorkInfo, prefix: String) =
     info.tags.firstOrNull { it.startsWith(prefix) }?.removePrefix(prefix)
 
 @Composable
-fun DownloadsPanel(controller: MediaController?, onClose: () -> Unit) {
+fun DownloadsPanel(onClose: () -> Unit) {
     val ctx = LocalContext.current
     val s by Settings.state.collectAsState()
     val all by WorkManager.getInstance(ctx)
         .getWorkInfosByTagFlow(DownloadWorker.TAG)
         .collectAsState(initial = emptyList())
-    val infos = all.filter { it.id.toString() !in s.hiddenDownloads }
+    var videoTab by remember { mutableStateOf(false) }
+    val infos = all.filter {
+        it.id.toString() !in s.hiddenDownloads &&
+            it.tags.contains("mode:${DownloadWorker.MODE_VIDEO}") == videoTab
+    }
     var confirmId by remember { mutableStateOf<String?>(null) }
     var pendingDeleteId by remember { mutableStateOf<String?>(null) }
 
@@ -261,24 +273,41 @@ fun DownloadsPanel(controller: MediaController?, onClose: () -> Unit) {
 
     PanelHeader("LETÖLTÉSEK", onClose)
     Spacer(Modifier.height(10.dp))
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Chip("♫  Zene", !videoTab) { videoTab = false; confirmId = null }
+        Chip("▶  Videó", videoTab) { videoTab = true; confirmId = null }
+        Spacer(Modifier.weight(1f))
+        PillButton("Mappa megnyitása", OmpolyColors.Water) { openFolder(ctx, if (videoTab) VIDEO_FOLDER else MUSIC_FOLDER) }
+    }
+    Spacer(Modifier.height(10.dp))
     if (infos.isEmpty()) {
-        Text("Még nincs letöltés.", color = OmpolyColors.Muted, modifier = Modifier.padding(8.dp))
+        Text(
+            if (videoTab) "Még nincs videó letöltés." else "Még nincs zene letöltés.",
+            color = OmpolyColors.Muted, modifier = Modifier.padding(8.dp)
+        )
         return
     }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(infos, key = { it.id }) { info ->
             val id = info.id.toString()
-            val isVideo = info.tags.contains("mode:${DownloadWorker.MODE_VIDEO}")
-            val fmt = if (isVideo) "MP4" else "MP3"
+            val isVideo = videoTab
             val pct = info.progress.getInt(DownloadWorker.KEY_PROGRESS, 0)
-            val uri = info.outputData.getString(DownloadWorker.KEY_URI)?.takeIf { it.isNotEmpty() }
-            val mime = info.outputData.getString(DownloadWorker.KEY_MIME) ?: if (isVideo) "video/mp4" else "audio/mpeg"
+            val fileName = info.outputData.getString(DownloadWorker.KEY_FILE)
+            val fmt = fileName?.substringAfterLast('.', "")?.uppercase()?.takeIf { it.isNotEmpty() } ?: if (isVideo) "MP4" else "MP3"
+            // Uj letoltesnel a fajl helye ismert; regebbieknel nev alapjan keressuk meg
+            val uri: Uri? = remember(id, info.state) {
+                info.outputData.getString(DownloadWorker.KEY_URI)?.takeIf { it.isNotEmpty() }?.let(Uri::parse)
+                    ?: fileName?.let { findDownloaded(ctx, it, isVideo) }
+            }
+            val mime = info.outputData.getString(DownloadWorker.KEY_MIME)?.takeIf { it.isNotEmpty() }
+                ?: mimeOf(fileName ?: "", isVideo)
             val (status, color) = when (info.state) {
                 WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> "Várakozik · $fmt" to OmpolyColors.Muted
                 WorkInfo.State.RUNNING ->
                     (if (pct >= (if (isVideo) 92 else 80)) "Átalakítás · $fmt" else "Letöltés: $pct% · $fmt") to OmpolyColors.Accent
                 WorkInfo.State.SUCCEEDED ->
-                    "Kész · $fmt · ${if (isVideo) "Movies" else "Music"}/Ompoly-Tecso 3" to OmpolyColors.Water
+                    if (uri == null) "A fájl már nincs meg a telefonon · $fmt" to OmpolyColors.Muted
+                    else "Kész · $fmt · ${if (isVideo) VIDEO_FOLDER else MUSIC_FOLDER}" to OmpolyColors.Water
                 WorkInfo.State.FAILED ->
                     "Hiba: " + (info.outputData.getString(DownloadWorker.KEY_ERROR) ?: "") to OmpolyColors.Danger
                 WorkInfo.State.CANCELLED -> "Megszakítva" to OmpolyColors.Muted
@@ -305,13 +334,12 @@ fun DownloadsPanel(controller: MediaController?, onClose: () -> Unit) {
                     )
                 }
                 Spacer(Modifier.height(8.dp))
-                if (confirmId == id) {
+                if (confirmId == id && uri != null) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Törlöd a fájlt a telefonról?", color = OmpolyColors.Warning, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Text("Törlöd a fájlt a telefonról is?", color = OmpolyColors.Warning, fontSize = 12.sp, modifier = Modifier.weight(1f))
                         PillButton("Törlés", filled = true) {
                             confirmId = null
-                            if (uri == null) { Settings.hideDownload(id); return@PillButton }
-                            val sender = deleteFile(ctx, Uri.parse(uri))
+                            val sender = deleteFile(ctx, uri)
                             if (sender == null) Settings.hideDownload(id)
                             else { pendingDeleteId = id; deleteLauncher.launch(IntentSenderRequest.Builder(sender).build()) }
                         }
@@ -323,11 +351,11 @@ fun DownloadsPanel(controller: MediaController?, onClose: () -> Unit) {
                             WorkInfo.State.SUCCEEDED -> {
                                 if (uri != null) {
                                     PillButton("▶  Megnyitás", OmpolyColors.Coral) {
-                                        openFile(ctx, controller, Uri.parse(uri), mime, titleOfWork(info), isVideo, s.openWith)
+                                        openDownloaded(ctx, uri, mime, if (isVideo) s.videoPlayer else s.audioPlayer)
                                     }
-                                    PillButton("Törlés") { confirmId = id }
+                                    PillButton("Fájl törlése") { confirmId = id }
                                 }
-                                PillButton("Eltávolítás a listából", OmpolyColors.Muted) { Settings.hideDownload(id) }
+                                PillButton("Csak a listából", OmpolyColors.Muted) { Settings.hideDownload(id) }
                             }
                             WorkInfo.State.RUNNING, WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED ->
                                 PillButton("Megszakítás", OmpolyColors.Danger) { WorkManager.getInstance(ctx).cancelWorkById(info.id) }
@@ -337,63 +365,13 @@ fun DownloadsPanel(controller: MediaController?, onClose: () -> Unit) {
                                     Settings.hideDownload(id)
                                     DownloadWorker.enqueue(ctx, url, titleOfWork(info), if (isVideo) DownloadWorker.MODE_VIDEO else DownloadWorker.MODE_AUDIO)
                                 }
-                                PillButton("Eltávolítás a listából", OmpolyColors.Muted) { Settings.hideDownload(id) }
+                                PillButton("Csak a listából", OmpolyColors.Muted) { Settings.hideDownload(id) }
                             }
                         }
                     }
                 }
             }
         }
-    }
-}
-
-/** Torles; ha az Android kulon jovahagyast ker, az ahhoz tartozo IntentSendert adja vissza. */
-private fun deleteFile(ctx: Context, uri: Uri): IntentSender? = try {
-    ctx.contentResolver.delete(uri, null, null)
-    null
-} catch (e: SecurityException) {
-    when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ->
-            MediaStore.createDeleteRequest(ctx.contentResolver, listOf(uri)).intentSender
-        e is RecoverableSecurityException -> e.userAction.actionIntent.intentSender
-        else -> {
-            Toast.makeText(ctx, "A fájl nem törölhető.", Toast.LENGTH_SHORT).show()
-            null
-        }
-    }
-}
-
-private fun fileExists(ctx: Context, uri: Uri): Boolean =
-    runCatching { ctx.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns._ID), null, null, null)?.use { it.count > 0 } }
-        .getOrNull() == true
-
-private fun openFile(
-    ctx: Context, controller: MediaController?, uri: Uri, mime: String,
-    title: String, isVideo: Boolean, openWith: OpenWith
-) {
-    if (!fileExists(ctx, uri)) {
-        Toast.makeText(ctx, "A fájl már nem található a telefonon.", Toast.LENGTH_SHORT).show()
-        return
-    }
-    if (openWith == OpenWith.INTERNAL) {
-        val c = controller ?: return
-        val mode = if (isVideo) PlaybackService.MODE_FILE_VIDEO else PlaybackService.MODE_FILE_AUDIO
-        c.setMediaItem(
-            MediaItem.Builder()
-                .setMediaId(PlaybackService.mediaId(mode, uri.toString()))
-                .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
-                .build()
-        )
-        c.prepare()
-        c.play()
-        return
-    }
-    val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    val intent = if (openWith == OpenWith.CHOOSER) Intent.createChooser(view, "Megnyitás ezzel") else view
-    try {
-        ctx.startActivity(intent)
-    } catch (e: ActivityNotFoundException) {
-        Toast.makeText(ctx, "Nincs ilyen fájlt lejátszó alkalmazás.", Toast.LENGTH_SHORT).show()
     }
 }
 

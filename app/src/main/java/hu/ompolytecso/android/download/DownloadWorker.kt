@@ -17,6 +17,7 @@ import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
+import androidx.media3.transformer.InAppMuxer
 import androidx.media3.transformer.Transformer
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -75,8 +76,8 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
             var savedMime = ""
 
             if (mode == MODE_VIDEO) {
-                val video = streams.videoOnlyMp4
-                    ?: return@withContext fail("Ehhez a számhoz nincs letölthető MP4 videó")
+                val video = streams.downloadVideo
+                    ?: return@withContext fail("Ehhez a számhoz nincs letölthető videó")
                 val vLen = contentLength(video)
                 val aLen = contentLength(streams.audio)
                 val total = (vLen.coerceAtLeast(1) + aLen.coerceAtLeast(1)).toDouble()
@@ -192,6 +193,8 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
             suspendCancellableCoroutine { cont ->
                 val transformer = Transformer.Builder(applicationContext)
                     .setAudioMimeType(MimeTypes.AUDIO_AAC)
+                    // Sajat MP4-iro: a 4K-s VP9/AV1 kepet is ujrakodolas nelkul teszi MP4-be
+                    .setMuxerFactory(InAppMuxer.Factory.Builder().build())
                     .addListener(object : Transformer.Listener {
                         override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                             cont.resume(Unit)

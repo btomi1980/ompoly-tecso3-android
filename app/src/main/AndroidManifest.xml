@@ -10,6 +10,18 @@
     <!-- Programfrissites telepitese -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- A Beallitasokban valaszthato zene- es videolejatszok listazasahoz -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="audio/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="video/*" />
+        </intent>
+    </queries>
+
     <application
         android:name=".OmpolyApp"
         android:label="@string/app_name"

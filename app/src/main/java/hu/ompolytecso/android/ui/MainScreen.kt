@@ -155,7 +155,7 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
             ) {
                 when (panel) {
                     Panel.SEARCH -> SearchContent(vm, controller, now)
-                    Panel.DOWNLOADS -> DownloadsPanel(controller) { panel = Panel.SEARCH }
+                    Panel.DOWNLOADS -> DownloadsPanel { panel = Panel.SEARCH }
                     Panel.SETTINGS -> SettingsPanel(onClose = { panel = Panel.SEARCH }, onUpdateFound = { update = it })
                 }
             }

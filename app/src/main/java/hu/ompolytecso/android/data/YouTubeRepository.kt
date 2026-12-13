@@ -27,11 +27,19 @@ data class ResolvedStreams(
     val audio: AudioStream,
     /** Csak-kep stream (a hanggal futas kozben osszefuzve). */
     val videoOnly: VideoStream?,
-    /** Csak-kep MP4 (H.264) stream letolteshez; a hanggal MP4-be fuzzuk. */
-    val videoOnlyMp4: VideoStream?
+    /** Csak-kep stream letolteshez (4K-ig); a hanggal MP4-be fuzzuk. */
+    val downloadVideo: VideoStream?
 )
 
 object YouTubeRepository {
+
+    private fun codecRank(codec: String?): Int = when {
+        codec == null -> 3
+        codec.startsWith("avc1") -> 0
+        codec.startsWith("vp9") || codec.startsWith("vp09") -> 1
+        codec.startsWith("av01") -> 2
+        else -> 3
+    }
 
     private val service get() = ServiceList.YouTube
 
@@ -74,12 +82,12 @@ object YouTubeRepository {
             .sortedWith(compareByDescending<VideoStream> { it.height }.thenBy { if (it.format == MediaFormat.MPEG_4) 0 else 1 })
             .firstOrNull()
 
-        val videoOnlyMp4 = info.videoOnlyStreams
-            .filter {
-                it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP &&
-                    it.format == MediaFormat.MPEG_4 && it.height in 1..maxVideoHeight
-            }
-            .maxByOrNull { it.height }
+        // Letolteshez: a legnagyobb felbontas a hataron belul; azonos felbontasnal
+        // H.264 > VP9 > AV1 (1080p folott a YouTube csak VP9/AV1 kepet ad)
+        val downloadVideo = info.videoOnlyStreams
+            .filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && it.height in 1..maxVideoHeight }
+            .sortedWith(compareByDescending<VideoStream> { it.height }.thenBy { codecRank(it.codec) }.thenByDescending { it.bitrate })
+            .firstOrNull()
 
         return ResolvedStreams(
             title = info.name,
@@ -87,7 +95,7 @@ object YouTubeRepository {
             thumbnail = info.thumbnails.maxByOrNull { it.height }?.url,
             audio = audio,
             videoOnly = videoOnly,
-            videoOnlyMp4 = videoOnlyMp4
+            downloadVideo = downloadVideo
         )
     }
 }

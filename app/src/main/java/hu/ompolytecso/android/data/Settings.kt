@@ -5,12 +5,16 @@ import android.content.SharedPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-/** Megnyitas modja a letoltott fajloknal. */
-enum class OpenWith { SYSTEM, CHOOSER, INTERNAL }
+/** Lejatszo-valasztas a letoltott fajlokhoz: csomagnev, vagy ezek a kulonleges ertekek. */
+const val PLAYER_DEFAULT = ""
+const val PLAYER_ASK = "?"
 
 data class AppSettings(
     val searchResults: Int = 20,
-    val openWith: OpenWith = OpenWith.SYSTEM,
+    /** Letoltott zene megnyitasa: Android alapertelmezett / mindig kerdezzen / adott app. */
+    val audioPlayer: String = PLAYER_DEFAULT,
+    /** Letoltott video megnyitasa. */
+    val videoPlayer: String = PLAYER_DEFAULT,
     /** LAME VBR minoseg: 0 = legjobb (mint a PC-n). */
     val mp3Quality: Int = 0,
     val downloadMaxHeight: Int = 1080,
@@ -32,7 +36,8 @@ object Settings {
         prefs = ctx.getSharedPreferences("ompoly_settings", Context.MODE_PRIVATE)
         _state.value = AppSettings(
             searchResults = prefs.getInt("searchResults", 20),
-            openWith = runCatching { OpenWith.valueOf(prefs.getString("openWith", "SYSTEM")!!) }.getOrDefault(OpenWith.SYSTEM),
+            audioPlayer = prefs.getString("audioPlayer", PLAYER_DEFAULT)!!,
+            videoPlayer = prefs.getString("videoPlayer", PLAYER_DEFAULT)!!,
             mp3Quality = prefs.getInt("mp3Quality", 0),
             downloadMaxHeight = prefs.getInt("downloadMaxHeight", 1080),
             streamMaxHeight = prefs.getInt("streamMaxHeight", 720),
@@ -47,7 +52,8 @@ object Settings {
         _state.value = s
         prefs.edit()
             .putInt("searchResults", s.searchResults)
-            .putString("openWith", s.openWith.name)
+            .putString("audioPlayer", s.audioPlayer)
+            .putString("videoPlayer", s.videoPlayer)
             .putInt("mp3Quality", s.mp3Quality)
             .putInt("downloadMaxHeight", s.downloadMaxHeight)
             .putInt("streamMaxHeight", s.streamMaxHeight)
