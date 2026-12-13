@@ -26,7 +26,32 @@ object Updater {
     // (build-9 a build-12 elott), ezert mindet atnezzuk, es a legnagyobb szamot keressuk.
     private const val RELEASES = "https://api.github.com/repos/btomi1980/ompoly-tecso3-android/releases?per_page=100"
 
+    private const val FEED = "https://github.com/btomi1980/ompoly-tecso3-android/releases.atom"
+    private const val DOWNLOAD = "https://github.com/btomi1980/ompoly-tecso3-android/releases/download"
+
+    /**
+     * Elsodlegesen a kiadasok hircsatornajat (Atom) nezzuk: erre nem vonatkozik a GitHub API
+     * oranként 60 keres/IP korlatja, ami mobilneten (sok elofizeto egy IP-n) hamar elfogyhat.
+     * Ha az nem megy, az API a tartalek.
+     */
     suspend fun check(): UpdateInfo? = withContext(Dispatchers.IO) {
+        runCatching { checkFeed() }.getOrNull() ?: checkApi()
+    }
+
+    private fun checkFeed(): UpdateInfo? {
+        val req = Request.Builder().url(FEED).header("User-Agent", "Ompoly-Tecso-3-Android").build()
+        val body = OkHttpDownloader.instance.client.newCall(req).execute().use {
+            if (!it.isSuccessful) throw IOException("HTTP ${it.code}")
+            it.body?.string() ?: ""
+        }
+        val code = Regex("""build-0*(\d+)""").findAll(body).mapNotNull { it.groupValues[1].toIntOrNull() }.maxOrNull()
+            ?: throw IOException("Üres hírcsatorna")
+        if (code <= BuildConfig.VERSION_CODE) return null
+        val tag = "build-%05d".format(code)
+        return UpdateInfo(code, "0.1.$code", "$DOWNLOAD/$tag/Ompoly-Tecso-3-Android-0.1.$code.apk", 0L)
+    }
+
+    private fun checkApi(): UpdateInfo? {
         val req = Request.Builder().url(RELEASES)
             .header("Accept", "application/vnd.github+json")
             .header("User-Agent", "Ompoly-Tecso-3-Android")
@@ -50,7 +75,7 @@ object Updater {
                 }
             }
         }
-        best?.takeIf { it.versionCode > BuildConfig.VERSION_CODE }
+        return best?.takeIf { it.versionCode > BuildConfig.VERSION_CODE }
     }
 
     suspend fun download(ctx: Context, info: UpdateInfo, onProgress: (Float) -> Unit): File = withContext(Dispatchers.IO) {

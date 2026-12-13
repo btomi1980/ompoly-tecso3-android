@@ -46,6 +46,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -113,8 +117,16 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
     }
 
     // Programfrissites keresese inditaskor (a PC-s valtozathoz hasonloan, a hatterben)
-    LaunchedEffect(Unit) {
-        if (Settings.current.checkUpdates) update = runCatching { Updater.check() }.getOrNull()
+    // ...es minden visszatereskor is (legfeljebb 10 percenkent), mert az Android
+    // a hatterbe tett appot nem inditja ujra
+    val scope = rememberCoroutineScope()
+    var lastCheck by remember { mutableStateOf(0L) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        val now = System.currentTimeMillis()
+        if (Settings.current.checkUpdates && update == null && now - lastCheck > 10 * 60_000L) {
+            lastCheck = now
+            scope.launch { runCatching { Updater.check() }.getOrNull()?.let { update = it } }
+        }
     }
 
     DisposableEffect(controller) {
