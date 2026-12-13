@@ -8,7 +8,6 @@ import androidx.media3.datasource.BaseDataSource
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
-import androidx.media3.datasource.TransferListener
 
 /**
  * YouTube-stream darabokban (a NewPipe modszere).
@@ -102,11 +101,6 @@ class YouTubeChunkedDataSource(
         }
         if (uri != null) transferEnded()
         uri = null
-    }
-
-    override fun addTransferListener(transferListener: TransferListener) {
-        super.addTransferListener(transferListener)
-        fallback.addTransferListener(transferListener)
     }
 
     class Factory(
