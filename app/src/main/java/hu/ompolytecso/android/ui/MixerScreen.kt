@@ -295,26 +295,24 @@ private fun ExSlider(
 
 @Composable
 private fun DeckBlock(d: Deck, modifier: Modifier, compact: Boolean) {
-    Column(modifier.exPanel().padding(8.dp), verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)) {
-        // A lemezjatszo a kozep fele igazodik, a kulso szelen a HI/MID/LO
+    Column(modifier.exPanel().padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        // Fo elem: a lemezjatszo; kozvetlenul mellette (a kulso oldalon) HI/MID/LO es a FADER
         Row(
-            (if (compact) Modifier.weight(1f) else Modifier.height(230.dp)).fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            (if (compact) Modifier.weight(1f) else Modifier.height(250.dp)).fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp, if (d.name == 'A') Alignment.End else Alignment.Start)
         ) {
             if (d.name == 'A') {
-                EqColumn(d, compact)
-                Spacer(Modifier.width(6.dp))
-                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterEnd) { Turntable(d) }
+                ChannelColumn(d)
+                Turntable(d)
             } else {
-                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterStart) { Turntable(d) }
-                Spacer(Modifier.width(6.dp))
-                EqColumn(d, compact)
+                Turntable(d)
+                ChannelColumn(d)
             }
         }
         DeckDisplay(d, compact)
         Transport(d, compact)
         TempoRow(d, compact)
-        FaderRow(d)
         PadBar(d, compact)
     }
 }
@@ -343,6 +341,7 @@ private fun Turntable(d: Deck) {
 
     BoxWithConstraints(
         Modifier
+            .fillMaxHeight()
             .aspectRatio(852f / 666f, matchHeightConstraintsFirst = true)
             .clip(RoundedCornerShape(6.dp))
             .border(1.dp, Ex.GoldSolid.copy(alpha = 0.8f), RoundedCornerShape(6.dp))
@@ -389,8 +388,12 @@ private fun Turntable(d: Deck) {
             )
         }
         Text(
-            d.name.toString(), color = Ex.GoldSolid, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp,
-            modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)
+            d.name.toString(), color = Color(0xFF1B1408), fontWeight = FontWeight.ExtraBold, fontSize = 10.sp,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .clip(RoundedCornerShape(bottomEnd = 6.dp))
+                .background(Ex.GoldSolid)
+                .padding(horizontal = 6.dp, vertical = 1.dp)
         )
     }
 }
@@ -517,21 +520,53 @@ private fun ToggleChip(label: String, on: Boolean, onChange: (Boolean) -> Unit) 
 }
 
 @Composable
-private fun EqColumn(d: Deck, compact: Boolean) {
-    val ks = if (compact) 26.dp else 32.dp
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Knob("HI", d.eqHigh, ks) { d.eqHigh = it }
-        Knob("MID", d.eqMid, ks) { d.eqMid = it }
-        Knob("LO", d.eqLow, ks) { d.eqLow = it }
+private fun ChannelColumn(d: Deck) {
+    // A rendelkezesre allo magassaghoz igazodik: a gombok merete a hely harmadaból jon
+    BoxWithConstraints(Modifier.fillMaxHeight().width(70.dp)) {
+        val ks = ((maxHeight - 30.dp) / 3 - 12.dp).coerceIn(22.dp, 34.dp)
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                Modifier.fillMaxHeight(),
+                verticalArrangement = Arrangement.SpaceEvenly,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Knob("HI", d.eqHigh, ks) { d.eqHigh = it }
+                Knob("MID", d.eqMid, ks) { d.eqMid = it }
+                Knob("LO", d.eqLow, ks) { d.eqLow = it }
+            }
+            Spacer(Modifier.width(4.dp))
+            Column(Modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                ExVSlider(d.fader, { d.fader = it }, Modifier.weight(1f).width(26.dp))
+                Text("FADER", color = Ex.Muted, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+            }
+        }
     }
 }
 
+/** Fuggoleges fader a PC-s pult stilusaban (fent = hangos). */
 @Composable
-private fun FaderRow(d: Deck) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("FADER", color = Ex.Muted, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false,
-            modifier = Modifier.width(44.dp))
-        ExSlider(value = d.fader, onChange = { d.fader = it }, accent = Ex.Green, modifier = Modifier.weight(1f))
+private fun ExVSlider(value: Float, onChange: (Float) -> Unit, modifier: Modifier) {
+    val cur by androidx.compose.runtime.rememberUpdatedState(value)
+    val change by androidx.compose.runtime.rememberUpdatedState(onChange)
+    Canvas(
+        modifier
+            .pointerInput(Unit) { detectTapGestures { o -> change(1f - (o.y / size.height).coerceIn(0f, 1f)) } }
+            .pointerInput(Unit) { detectVerticalDragGestures { ch, _ -> change(1f - (ch.position.y / size.height).coerceIn(0f, 1f)) } }
+    ) {
+        val th = 12.dp.toPx()
+        val tw = size.width
+        if (size.height < th + 2f) return@Canvas
+        val x = size.width / 2
+        drawRoundRect(Color(0xFF2E3432), Offset(x - 2.dp.toPx(), 0f), androidx.compose.ui.geometry.Size(4.dp.toPx(), size.height),
+            androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()))
+        val y = (size.height * (1f - cur.coerceIn(0f, 1f))).coerceIn(th / 2, size.height - th / 2)
+        drawRect(Ex.Green, Offset(x - 2.dp.toPx(), y), androidx.compose.ui.geometry.Size(4.dp.toPx(), size.height - y))
+        drawRoundRect(
+            Brush.horizontalGradient(listOf(Color(0xFFF2F4F3), Color(0xFF9EA6A2), Color(0xFFDCE0DE))),
+            Offset(0f, y - th / 2), androidx.compose.ui.geometry.Size(tw, th),
+            androidx.compose.ui.geometry.CornerRadius(2.dp.toPx())
+        )
+        drawLine(Color(0xFF2A2F2D), Offset(3.dp.toPx(), y), Offset(tw - 3.dp.toPx(), y), 2f)
     }
 }
 
@@ -551,6 +586,8 @@ private fun PadBar(d: Deck, compact: Boolean) {
         ) {
             for (t in listOf("SLICER", "JUMP", "LOOP", "CUE-HOT", "FX")) {
                 val enabled = t == "JUMP" || t == "LOOP" || t == "CUE-HOT"
+                // SLICER es FX: kesobbi kor; addig koppintasra jelzi, hogy keszul
+                val ctx = LocalContext.current
                 val on = tab == t
                 Row(
                     Modifier
@@ -559,14 +596,17 @@ private fun PadBar(d: Deck, compact: Boolean) {
                         .clip(RoundedCornerShape(6.dp))
                         .background(Brush.verticalGradient(listOf(Color(0xFF2C3230), Color(0xFF181C1B))))
                         .border(1.dp, if (on) Ex.Green.copy(alpha = 0.5f) else Color(0xFF353B39), RoundedCornerShape(6.dp))
-                        .clickable(enabled = enabled) { tab = if (on) null else t },
+                        .clickable {
+                            if (enabled) tab = if (on) null else t
+                            else android.widget.Toast.makeText(ctx, "$t: hamarosan", android.widget.Toast.LENGTH_SHORT).show()
+                        },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center
                 ) {
-                    Box(Modifier.size(5.dp).clip(CircleShape).background(if (on) Ex.Green else Color(0xFF3A403E)))
-                    Spacer(Modifier.width(3.dp))
-                    Text(t, color = if (enabled) Ex.Text else Color(0xFF5A625E), fontSize = 8.sp, fontFamily = Mono,
-                        fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    Box(Modifier.size(4.dp).clip(CircleShape).background(if (on) Ex.Green else Color(0xFF3A403E)))
+                    Spacer(Modifier.width(2.dp))
+                    Text(t, color = if (enabled) Ex.Text else Ex.Muted, fontSize = 7.sp, fontFamily = Inter,
+                        fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false, letterSpacing = 0.sp)
                 }
             }
         }
