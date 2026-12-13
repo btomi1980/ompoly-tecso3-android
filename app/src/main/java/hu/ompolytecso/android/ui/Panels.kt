@@ -186,12 +186,12 @@ fun SettingsPanel(onClose: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
         ) { v -> Settings.update { it.copy(mp3Bitrate = v) } }
 
         Option(
-            "Letöltött zene megnyitása", "A Letöltések / Zene fülön a Megnyitás gomb ezzel indítja.",
+            "Letöltött zene lejátszása", "A Letöltések / Zene fülön a Lejátszás gomb ezzel indítja.",
             playerOptions(audioApps), s.audioPlayer
         ) { v -> Settings.update { it.copy(audioPlayer = v) } }
 
         Option(
-            "Letöltött videó megnyitása", "A Letöltések / Videó fülön a Megnyitás gomb ezzel indítja.",
+            "Letöltött videó lejátszása", "A Letöltések / Videó fülön a Lejátszás gomb ezzel indítja.",
             playerOptions(videoApps), s.videoPlayer
         ) { v -> Settings.update { it.copy(videoPlayer = v) } }
 
@@ -391,7 +391,7 @@ fun DownloadsPanel(onClose: () -> Unit) {
                         when (info.state) {
                             WorkInfo.State.SUCCEEDED -> {
                                 if (uri != null) {
-                                    PillButton("▶  Megnyitás", OmpolyColors.Coral) {
+                                    PillButton("▶  Lejátszás", OmpolyColors.Coral) {
                                         openDownloaded(ctx, uri, mime, if (isVideo) s.videoPlayer else s.audioPlayer)
                                     }
                                     PillButton("Fájl törlése") { confirmId = id }
