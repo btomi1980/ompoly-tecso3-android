@@ -1,0 +1,43 @@
+package hu.ompolytecso.android.ui
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import hu.ompolytecso.android.data.SearchHit
+import hu.ompolytecso.android.data.YouTubeRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+data class SearchState(
+    val query: String = "",
+    val loading: Boolean = false,
+    val results: List<SearchHit> = emptyList(),
+    val error: String? = null
+)
+
+class MainViewModel(app: Application) : AndroidViewModel(app) {
+
+    private val _state = MutableStateFlow(SearchState())
+    val state: StateFlow<SearchState> = _state
+
+    fun onQueryChange(q: String) {
+        _state.value = _state.value.copy(query = q)
+    }
+
+    fun search() {
+        val q = _state.value.query.trim()
+        if (q.isEmpty()) return
+        _state.value = _state.value.copy(loading = true, error = null)
+        viewModelScope.launch {
+            runCatching { YouTubeRepository.search(q) }
+                .onSuccess { _state.value = _state.value.copy(loading = false, results = it) }
+                .onFailure {
+                    _state.value = _state.value.copy(
+                        loading = false,
+                        error = "Hiba a keresésben: ${it.message ?: it.javaClass.simpleName}"
+                    )
+                }
+        }
+    }
+}
