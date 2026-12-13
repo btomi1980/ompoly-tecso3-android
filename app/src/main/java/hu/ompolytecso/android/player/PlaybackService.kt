@@ -22,6 +22,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import hu.ompolytecso.android.data.OkHttpDownloader
 import hu.ompolytecso.android.data.Settings
+import hu.ompolytecso.android.quiet.QuietMode
 import hu.ompolytecso.android.data.YouTubeRepository
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
@@ -38,6 +39,7 @@ class PlaybackService : MediaSessionService() {
     private val executor = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
     private val mainHandler = Handler(Looper.getMainLooper())
     private var retriedMediaId: String? = null
+    private val quietOff = Runnable { QuietMode.set(this, false) }
 
     override fun onCreate() {
         super.onCreate()
@@ -83,6 +85,14 @@ class PlaybackService : MediaSessionService() {
                         }
                     }
                 }
+            }
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                // Zene alatt nemitjuk a tobbi app ertesitesi hangjat (ha be van kapcsolva).
+                // Megalláskor par masodperc turelem, hogy szamvaltasnal ne kapcsolgasson.
+                mainHandler.removeCallbacks(quietOff)
+                if (isPlaying) QuietMode.set(this@PlaybackService, true)
+                else mainHandler.postDelayed(quietOff, 3000)
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -136,6 +146,8 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        mainHandler.removeCallbacks(quietOff)
+        QuietMode.set(this, false)
         session?.run {
             player.release()
             release()

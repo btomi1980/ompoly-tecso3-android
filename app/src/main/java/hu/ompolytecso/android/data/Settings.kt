@@ -22,6 +22,11 @@ data class AppSettings(
     /** Stream gomb: video (true) vagy csak hang (false). */
     val streamVideo: Boolean = true,
     val checkUpdates: Boolean = true,
+    /** Zene alatt a tobbi app ertesitesi hangja nema. */
+    val quietDuringPlayback: Boolean = false,
+    /** ZenPolicy.PEOPLE_TYPE_*: 1 mindenki, 2 nevjegyek, 3 kedvencek, 4 senki. */
+    val quietCalls: Int = 1,
+    val quietMessages: Int = 2,
     val hiddenDownloads: Set<String> = emptySet()
 )
 
@@ -43,6 +48,9 @@ object Settings {
             streamMaxHeight = prefs.getInt("streamMaxHeight", 720),
             streamVideo = prefs.getBoolean("streamVideo", true),
             checkUpdates = prefs.getBoolean("checkUpdates", true),
+            quietDuringPlayback = prefs.getBoolean("quietDuringPlayback", false),
+            quietCalls = prefs.getInt("quietCalls", 1),
+            quietMessages = prefs.getInt("quietMessages", 2),
             hiddenDownloads = prefs.getStringSet("hiddenDownloads", emptySet())!!.toSet()
         )
     }
@@ -59,6 +67,9 @@ object Settings {
             .putInt("streamMaxHeight", s.streamMaxHeight)
             .putBoolean("streamVideo", s.streamVideo)
             .putBoolean("checkUpdates", s.checkUpdates)
+            .putBoolean("quietDuringPlayback", s.quietDuringPlayback)
+            .putInt("quietCalls", s.quietCalls)
+            .putInt("quietMessages", s.quietMessages)
             .putStringSet("hiddenDownloads", s.hiddenDownloads)
             .apply()
     }

@@ -11,6 +11,8 @@ class OmpolyApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Settings.init(this)
+        // Ha az app elozoleg varatlanul allt le zene kozben, a nemitast feloldjuk
+        hu.ompolytecso.android.quiet.QuietMode.set(this, false)
         // A kinyero egyszeri inditasa, magyar talalati nyelvvel
         NewPipe.init(
             OkHttpDownloader.instance,

@@ -68,6 +68,10 @@ import hu.ompolytecso.android.data.Settings
 import hu.ompolytecso.android.download.DownloadWorker
 import hu.ompolytecso.android.player.PlaybackService
 import hu.ompolytecso.android.update.UpdateInfo
+import hu.ompolytecso.android.quiet.QuietMode
+import android.service.notification.ZenPolicy
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import hu.ompolytecso.android.update.Updater
 import kotlinx.coroutines.launch
 
@@ -150,6 +154,9 @@ fun SettingsPanel(onClose: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
     var updateMsg by remember { mutableStateOf<String?>(null) }
     val ctx = LocalContext.current
     val audioApps = remember { playerApps(ctx, "audio/mpeg") }
+    // A "Ne zavarjanak" engedelyt minden visszateréskor ujra megnezzuk
+    var quietAccess by remember { mutableStateOf(QuietMode.hasAccess(ctx)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { quietAccess = QuietMode.hasAccess(ctx) }
     val videoApps = remember { playerApps(ctx, "video/mp4") }
 
     PanelHeader("BEÁLLÍTÁSOK", onClose)
@@ -187,6 +194,45 @@ fun SettingsPanel(onClose: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
             "Letöltött videó megnyitása", "A Letöltések / Videó fülön a Megnyitás gomb ezzel indítja.",
             playerOptions(videoApps), s.videoPlayer
         ) { v -> Settings.update { it.copy(videoPlayer = v) } }
+
+        // ---- Hangjelzések zene közben
+        Option(
+            "Más alkalmazások hangjelzései zene közben",
+            "Némításnál csak lejátszás alatt hallgatnak el, utána minden visszaáll. Az értesítés látszik, csak nem szól. Az ébresztő mindig szól.",
+            listOf(false to "Szólhatnak", true to "Némítás"), s.quietDuringPlayback
+        ) { v -> Settings.update { it.copy(quietDuringPlayback = v) } }
+
+        if (s.quietDuringPlayback) {
+            if (!quietAccess) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xCC2A1E0E))
+                        .border(1.dp, OmpolyColors.Warning.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+                        .padding(12.dp)
+                ) {
+                    Text(
+                        "A némításhoz engedély kell: a megnyíló listában kapcsold be az Ompoly-Tecső 3-at („Ne zavarjanak” hozzáférés), majd lépj vissza.",
+                        color = OmpolyColors.Warning, fontSize = 12.sp, lineHeight = 17.sp
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    PillButton("Engedély megadása", filled = true) { QuietMode.requestAccess(ctx) }
+                }
+            }
+            val people = listOf(
+                ZenPolicy.PEOPLE_TYPE_ANYONE to "Mindenki",
+                ZenPolicy.PEOPLE_TYPE_CONTACTS to "Névjegyek",
+                ZenPolicy.PEOPLE_TYPE_STARRED to "Kedvencek",
+                ZenPolicy.PEOPLE_TYPE_NONE to "Senki"
+            )
+            Option("Hívások zene közben", "Ki hívhat úgy, hogy a csengés megszólal.", people, s.quietCalls) { v ->
+                Settings.update { it.copy(quietCalls = v) }
+            }
+            Option("SMS és üzenetek zene közben", "Kinek az üzenete szólalhat meg.", people, s.quietMessages) { v ->
+                Settings.update { it.copy(quietMessages = v) }
+            }
+        }
 
         Option(
             "Programfrissítés keresése induláskor", null,
