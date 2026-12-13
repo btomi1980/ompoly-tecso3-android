@@ -12,13 +12,30 @@ android {
         applicationId = "hu.ompolytecso.tecso3"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        // A GitHub-futas sorszama: minden forditas nagyobb verziokodot kap,
+        // igy az uj APK a regi fole telepitheto
+        val run = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        versionCode = run
+        versionName = "0.1.$run"
+    }
+
+    // Allando alairokulcs (GitHub Secretbol); nelkule a release nincs alairva
+    val ksFile = System.getenv("RELEASE_KEYSTORE_FILE")
+    signingConfigs {
+        if (ksFile != null) {
+            create("release") {
+                storeFile = file(ksFile)
+                storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (ksFile != null) signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {
