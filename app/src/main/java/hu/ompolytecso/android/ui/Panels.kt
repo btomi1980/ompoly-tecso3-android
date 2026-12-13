@@ -164,11 +164,6 @@ fun SettingsPanel(onClose: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
         ) { v -> Settings.update { it.copy(searchResults = v) } }
 
         Option(
-            "Stream lejátszás", "Csak hang módban kevesebb mobiladat fogy.",
-            listOf(true to "Videó", false to "Csak hang"), s.streamVideo
-        ) { v -> Settings.update { it.copy(streamVideo = v) } }
-
-        Option(
             "Stream videóminőség (legfeljebb)", null,
             listOf(480 to "480p", 720 to "720p", 1080 to "1080p"), s.streamMaxHeight
         ) { v -> Settings.update { it.copy(streamMaxHeight = v) } }

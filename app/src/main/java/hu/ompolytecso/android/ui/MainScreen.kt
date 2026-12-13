@@ -320,12 +320,6 @@ private fun PlayerPanel(controller: MediaController, now: NowPlaying) {
                 now.title, color = OmpolyColors.Text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                 maxLines = 1, modifier = Modifier.weight(1f).basicMarquee()
             )
-            if (!now.isFile) {
-            Spacer(Modifier.width(8.dp))
-            ModeChip("VIDEÓ", now.isVideo) { switchMode(controller, now, PlaybackService.MODE_VIDEO) }
-            Spacer(Modifier.width(6.dp))
-            ModeChip("CSAK HANG", !now.isVideo) { switchMode(controller, now, PlaybackService.MODE_AUDIO) }
-            }
         }
     }
 }
@@ -457,8 +451,7 @@ private fun ResultCard(hit: SearchHit, controller: MediaController?, selected: B
 
     fun play() {
         val c = controller ?: return
-        val mode = if (Settings.current.streamVideo) PlaybackService.MODE_VIDEO else PlaybackService.MODE_AUDIO
-        c.setMediaItem(MediaItem.Builder().setMediaId(PlaybackService.mediaId(mode, hit.url)).build())
+        c.setMediaItem(MediaItem.Builder().setMediaId(PlaybackService.mediaId(PlaybackService.MODE_VIDEO, hit.url)).build())
         c.prepare()
         c.play()
     }
