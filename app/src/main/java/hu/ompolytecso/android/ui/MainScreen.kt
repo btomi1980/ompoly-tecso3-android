@@ -1,5 +1,6 @@
 package hu.ompolytecso.android.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -127,6 +128,10 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
         c.addListener(l)
         onDispose { c.removeListener(l) }
     }
+
+    // Rendszer Vissza gomb: Beallitasok / Letoltesek -> vissza a foképernyore
+    BackHandler(enabled = panel != Panel.SEARCH && update == null) { panel = Panel.SEARCH }
+    BackHandler(enabled = update != null) { update = null }
 
     Box(Modifier.fillMaxSize().background(OmpolyColors.Background)) {
         JungleBackground()
@@ -370,7 +375,7 @@ private fun SearchContent(vm: MainViewModel, controller: MediaController?, now: 
             Spacer(Modifier.width(8.dp))
             Box(Modifier.weight(1f)) {
                 if (state.query.isEmpty()) {
-                    Text("Keresés vagy YouTube-link", color = OmpolyColors.Muted, fontSize = 15.sp, maxLines = 1)
+                    Text("Keresés a YouTube-on…", color = OmpolyColors.Muted, fontSize = 15.sp, maxLines = 1)
                 }
                 BasicTextField(
                     value = state.query,

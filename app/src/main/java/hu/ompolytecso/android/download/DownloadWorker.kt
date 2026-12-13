@@ -18,6 +18,7 @@ import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.InAppMuxer
+import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -33,6 +34,8 @@ import hu.ompolytecso.android.data.OkHttpDownloader
 import hu.ompolytecso.android.data.Settings
 import hu.ompolytecso.android.data.YouTubeRepository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import okhttp3.Request
@@ -83,9 +86,9 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                 val total = (vLen.coerceAtLeast(1) + aLen.coerceAtLeast(1)).toDouble()
                 val vPart = File(cache, "dl_${key}_v.part")
                 val aPart = File(cache, "dl_${key}_a.part")
-                download(video, vLen, vPart) { done -> report((done / total * 90).toInt()) }
-                download(streams.audio, aLen, aPart) { done -> report(((vLen + done) / total * 90).toInt()) }
-                report(92)
+                download(video, vLen, vPart) { done -> report((done / total * 85).toInt()) }
+                download(streams.audio, aLen, aPart) { done -> report(((vLen + done) / total * 85).toInt()) }
+                report(85)
                 out = File(cache, "dl_${key}.mp4")
                 transform(
                     listOf(
@@ -96,7 +99,7 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                             listOf(EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(aPart))).setRemoveVideo(true).build())
                         )
                     ),
-                    out
+                    out, 85, 100
                 )
                 vPart.delete(); aPart.delete()
                 fileName = safeName(title) + ".mp4"
@@ -105,9 +108,9 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                 val aLen = contentLength(streams.audio)
                 val aPart = File(cache, "dl_${key}_a.part")
                 download(streams.audio, aLen, aPart) { done ->
-                    report(if (aLen > 0) (done * 80 / aLen).toInt() else 0)
+                    report(if (aLen > 0) (done * 75 / aLen).toInt() else 0)
                 }
-                report(80)
+                report(75)
                 // 1. DASH-darabolt hang -> szabvanyos M4A (a dekodolo ezt biztosan olvassa)
                 val m4a = File(cache, "dl_${key}.m4a")
                 transform(
@@ -116,16 +119,16 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                             listOf(EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(aPart))).build())
                         )
                     ),
-                    m4a
+                    m4a, 75, 80
                 )
                 aPart.delete()
-                report(84)
+                report(80)
                 // 2. M4A -> MP3 (LAME, a beallitott bitrataval), cimmel, eloadoval, boritokeppel
                 out = File(cache, "dl_${key}.mp3")
                 val cover = runCatching { coverJpeg(streams.thumbnail) }.getOrNull()
                 var last = -1
                 Mp3Converter.convert(m4a, out, title, streams.uploader, cover, Settings.current.mp3Bitrate) { f ->
-                    val p = 84 + (f * 16).toInt()
+                    val p = 80 + (f * 20).toInt()
                     if (p != last) { last = p; progressAsync(p) }
                 }
                 m4a.delete()
@@ -187,9 +190,22 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
     }
 
     /** Szabvanyos M4A/MP4 keszitese (fo szalon kell inditani). */
-    private suspend fun transform(sequences: List<EditedMediaItemSequence>, out: File) {
+    private suspend fun transform(sequences: List<EditedMediaItemSequence>, out: File, from: Int, to: Int) {
         out.delete()
         withContext(Dispatchers.Main) {
+            var transformerRef: Transformer? = null
+            // Az atalakitas allapotat negyed masodpercenkent kiolvassuk: a szamlalo folyamatosan lep
+            val poll = launch {
+                val holder = ProgressHolder()
+                while (true) {
+                    delay(250)
+                    val t = transformerRef ?: continue
+                    if (t.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE) {
+                        report(from + (to - from) * holder.progress / 100)
+                    }
+                }
+            }
+            try {
             suspendCancellableCoroutine { cont ->
                 val transformer = Transformer.Builder(applicationContext)
                     .setAudioMimeType(MimeTypes.AUDIO_AAC)
@@ -211,8 +227,12 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                         }
                     })
                     .build()
+                transformerRef = transformer
                 transformer.start(Composition.Builder(sequences).build(), out.absolutePath)
                 cont.invokeOnCancellation { transformer.cancel() }
+            }
+            } finally {
+                poll.cancel()
             }
         }
     }

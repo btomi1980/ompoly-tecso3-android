@@ -299,7 +299,7 @@ fun DownloadsPanel(onClose: () -> Unit) {
             val (status, color) = when (info.state) {
                 WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> "Várakozik · $fmt" to OmpolyColors.Muted
                 WorkInfo.State.RUNNING ->
-                    (if (pct >= (if (isVideo) 92 else 80)) "Átalakítás · $fmt" else "Letöltés: $pct% · $fmt") to OmpolyColors.Accent
+                    (if (pct >= (if (isVideo) 85 else 75)) "Átalakítás · $fmt" else "Letöltés: $pct% · $fmt") to OmpolyColors.Accent
                 WorkInfo.State.SUCCEEDED ->
                     if (uri == null) "A fájl már nincs meg a telefonon · $fmt" to OmpolyColors.Muted
                     else "Kész · $fmt · ${if (isVideo) VIDEO_FOLDER else MUSIC_FOLDER}" to OmpolyColors.Water
