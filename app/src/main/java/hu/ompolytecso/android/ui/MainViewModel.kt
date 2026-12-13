@@ -26,6 +26,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _state.value = _state.value.copy(query = q)
     }
 
+    /** Vissza gomb: a talalatok es a keresoszoveg torlese. */
+    fun clearSearch() {
+        _state.value = SearchState()
+    }
+
     fun search() {
         val q = _state.value.query.trim()
         if (q.isEmpty()) return

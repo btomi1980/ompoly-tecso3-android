@@ -129,9 +129,31 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
         onDispose { c.removeListener(l) }
     }
 
-    // Rendszer Vissza gomb: Beallitasok / Letoltesek -> vissza a foképernyore
-    BackHandler(enabled = panel != Panel.SEARCH && update == null) { panel = Panel.SEARCH }
-    BackHandler(enabled = update != null) { update = null }
+    // Rendszer Vissza gomb – lepcsozetes kiurites:
+    // 1. frissitesi ablak / panel bezarasa, 2. talalatok torlese,
+    // 3. "Nyomd meg meg egyszer" – a masodikra (2 mp-en belul) hatterbe kerul (a zene szol tovabb).
+    // A Lombkorona lejatszot a Vissza nem zarja be, csak a sajat X gombja.
+    val search by vm.state.collectAsState()
+    val activity = LocalContext.current as? android.app.Activity
+    var exitHintUntil by remember { mutableStateOf(0L) }
+    BackHandler {
+        when {
+            update != null -> update = null
+            panel != Panel.SEARCH -> panel = Panel.SEARCH
+            search.results.isNotEmpty() || search.query.isNotEmpty() || search.error != null -> vm.clearSearch()
+            System.currentTimeMillis() < exitHintUntil -> {
+                exitHintUntil = 0L
+                activity?.moveTaskToBack(true)
+            }
+            else -> exitHintUntil = System.currentTimeMillis() + 2000
+        }
+    }
+    LaunchedEffect(exitHintUntil) {
+        if (exitHintUntil > 0L) {
+            kotlinx.coroutines.delay(2000)
+            exitHintUntil = 0L
+        }
+    }
 
     Box(Modifier.fillMaxSize().background(OmpolyColors.Background)) {
         JungleBackground()
@@ -165,6 +187,19 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
                 }
             }
             Spacer(Modifier.height(8.dp))
+        }
+        if (exitHintUntil > 0L) {
+            Box(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = 28.dp), contentAlignment = Alignment.BottomCenter) {
+                Text(
+                    "Nyomd meg még egyszer a kilépéshez",
+                    color = OmpolyColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(OmpolyColors.PanelSolid)
+                        .border(1.dp, OmpolyColors.Accent.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                )
+            }
         }
         update?.let { UpdateDialog(it) { update = null } }
     }
