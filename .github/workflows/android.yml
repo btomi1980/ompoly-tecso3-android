@@ -45,10 +45,14 @@ jobs:
           name: ompoly-tecso3-apk
           path: Ompoly-Tecso-3-Android-*.apk
 
+      # Nullakkal feltoltott cimke: igy a GitHub betusorrendje is helyes (build-00013)
+      - name: Kiadas cimkeje
+        run: echo "RELEASE_TAG=build-$(printf '%05d' "$GITHUB_RUN_NUMBER")" >> "$GITHUB_ENV"
+
       # Telefonrol is konnyen letoltheto: GitHub Release (elozetes kiadaskent)
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: build-${{ github.run_number }}
+          tag_name: ${{ env.RELEASE_TAG }}
           name: Ompoly-Tecső 3 Android 0.1.${{ github.run_number }}
           prerelease: true
           files: Ompoly-Tecso-3-Android-*.apk

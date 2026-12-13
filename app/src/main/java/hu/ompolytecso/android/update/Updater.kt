@@ -22,7 +22,9 @@ data class UpdateInfo(val versionCode: Int, val versionName: String, val apkUrl:
  * Az APK ugyanazzal a kulccsal van alairva, igy a regi fole telepul, a beallitasok megmaradnak.
  */
 object Updater {
-    private const val RELEASES = "https://api.github.com/repos/btomi1980/ompoly-tecso3-android/releases?per_page=5"
+    // A GitHub a kiadasokat cimke szerint betu-, nem szamsorrendben adja vissza
+    // (build-9 a build-12 elott), ezert mindet atnezzuk, es a legnagyobb szamot keressuk.
+    private const val RELEASES = "https://api.github.com/repos/btomi1980/ompoly-tecso3-android/releases?per_page=100"
 
     suspend fun check(): UpdateInfo? = withContext(Dispatchers.IO) {
         val req = Request.Builder().url(RELEASES)
@@ -38,7 +40,7 @@ object Updater {
         for (i in 0 until arr.length()) {
             val r = arr.getJSONObject(i)
             if (r.optBoolean("draft")) continue
-            val code = r.optString("tag_name").removePrefix("build-").toIntOrNull() ?: continue
+            val code = r.optString("tag_name").removePrefix("build-").trimStart('0').toIntOrNull() ?: continue
             val assets = r.optJSONArray("assets") ?: continue
             for (j in 0 until assets.length()) {
                 val a = assets.getJSONObject(j)
