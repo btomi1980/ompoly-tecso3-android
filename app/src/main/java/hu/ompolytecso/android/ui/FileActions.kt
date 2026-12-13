@@ -61,7 +61,24 @@ private fun isInstalled(ctx: Context, pkg: String) =
  * Az Android nem minden fajlkezelonel enged mappat kivulrol megnyitni: ilyenkor megmondjuk a helyet.
  */
 fun openFolder(ctx: Context, relPath: String) {
-    val docUri = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:$relPath")
+    // Ha meg nincs letoltes, a mappa sem letezik: ilyenkor a szulo mappat (Music / Movies) nyitjuk
+    val root = android.os.Environment.getExternalStorageDirectory()
+    val target = if (java.io.File(root, relPath).exists()) relPath else relPath.substringBefore('/')
+
+    // 1. Samsung Sajat fajlok: kozvetlenul a mappaban nyilik meg
+    try {
+        ctx.startActivity(
+            Intent("samsung.myfiles.intent.action.LAUNCH_MY_FILES")
+                .setPackage("com.sec.android.app.myfiles")
+                .putExtra("samsung.myfiles.intent.extra.START_PATH", java.io.File(root, target).absolutePath)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+        return
+    } catch (_: Exception) {
+    }
+
+    // 2. Mas telefonokon: az Android fajlkezeloje
+    val docUri = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:$target")
     val attempts = listOf(
         Intent(Intent.ACTION_VIEW).setDataAndType(docUri, DocumentsContract.Document.MIME_TYPE_DIR),
         Intent(Intent.ACTION_VIEW).setDataAndType(docUri, "resource/folder"),

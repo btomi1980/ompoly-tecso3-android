@@ -12,6 +12,8 @@
 
     <!-- A Beallitasokban valaszthato zene- es videolejatszok listazasahoz -->
     <queries>
+        <!-- Samsung Sajat fajlok: mappa megnyitasa -->
+        <package android:name="com.sec.android.app.myfiles" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:mimeType="audio/*" />
