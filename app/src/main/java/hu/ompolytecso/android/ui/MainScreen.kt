@@ -19,12 +19,14 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -104,6 +106,11 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
     var now by remember { mutableStateOf(NowPlaying(null, false, "", false)) }
     var update by remember { mutableStateOf<UpdateInfo?>(null) }
     var showMixer by remember { mutableStateOf(false) }
+    // Elozo osszeomlas hibaja (ha volt)
+    val crashCtx = LocalContext.current
+    var crash by remember {
+        mutableStateOf(runCatching { java.io.File(crashCtx.filesDir, "crash.txt").takeIf { it.exists() }?.readText() }.getOrNull())
+    }
 
     // Programfrissites keresese inditaskor (a PC-s valtozathoz hasonloan, a hatterben)
     LaunchedEffect(Unit) {
@@ -209,6 +216,12 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
         }
         if (showMixer) MixerScreen(onClose = { showMixer = false })
         update?.let { UpdateDialog(it) { update = null } }
+        crash?.let { text ->
+            CrashDialog(text) {
+                java.io.File(crashCtx.filesDir, "crash.txt").delete()
+                crash = null
+            }
+        }
     }
 }
 
@@ -598,4 +611,44 @@ private fun formatDuration(sec: Long): String {
     val m = (sec % 3600) / 60
     val s = sec % 60
     return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
+}
+
+
+/** Az elozo osszeomlas leirasa: kepernyokep vagy masolas a fejlesztonek. */
+@Composable
+private fun CrashDialog(text: String, onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    Box(
+        Modifier.fillMaxSize().background(Color(0xCC000000)).clickable(enabled = false) {},
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            Modifier
+                .padding(16.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(OmpolyColors.PanelSolid)
+                .border(1.dp, OmpolyColors.Danger.copy(alpha = 0.6f), RoundedCornerShape(18.dp))
+                .padding(14.dp)
+        ) {
+            Text("HIBA AZ ELŐZŐ FUTÁSBAN", color = OmpolyColors.Danger, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
+            Spacer(Modifier.height(6.dp))
+            Text("A program váratlanul leállt. Küldd el ezt a leírást (képernyőkép vagy Másolás):", color = OmpolyColors.Text, fontSize = 12.sp)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text.lines().take(18).joinToString("\n"),
+                color = OmpolyColors.Muted, fontSize = 9.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                lineHeight = 11.sp,
+                modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PillButton("Másolás", filled = true) {
+                    val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("Ompoly hiba", text))
+                }
+                PillButton("Bezárás", onClick = onClose)
+            }
+        }
+    }
 }

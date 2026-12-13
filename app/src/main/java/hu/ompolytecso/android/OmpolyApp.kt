@@ -10,6 +10,16 @@ import org.schabi.newpipe.extractor.localization.Localization
 class OmpolyApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        // Osszeomlasnal a hiba helyet elmentjuk; a kovetkezo indulaskor a program kiirja
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { t, e ->
+            runCatching {
+                java.io.File(filesDir, "crash.txt").writeText(
+                    "Verzió: ${BuildConfig.VERSION_NAME}\nSzál: ${t.name}\n\n" + android.util.Log.getStackTraceString(e)
+                )
+            }
+            previous?.uncaughtException(t, e)
+        }
         Settings.init(this)
         // Ha az app elozoleg varatlanul allt le zene kozben, a nemitast feloldjuk
         hu.ompolytecso.android.quiet.QuietMode.set(this, false)

@@ -247,6 +247,7 @@ private fun ExSlider(
         val y = size.height / 2
         val tw = if (wideThumb) 26.dp.toPx() else 12.dp.toPx()
         val usable = size.width
+        if (usable < tw + 2f) return@Canvas   // meg nincs vegleges merete
         val x = (usable * frac).coerceIn(tw / 2, usable - tw / 2)
         // sav
         drawRoundRect(Color(0xFF2E3432), Offset(0f, y - 2.dp.toPx()), androidx.compose.ui.geometry.Size(usable, 4.dp.toPx()),
