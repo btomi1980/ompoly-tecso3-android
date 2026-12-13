@@ -347,14 +347,16 @@ private fun Turntable(d: Deck) {
             .clip(RoundedCornerShape(6.dp))
             .border(1.dp, Ex.GoldSolid.copy(alpha = 0.8f), RoundedCornerShape(6.dp))
     ) {
+        val boxW = maxWidth
+        val boxH = maxHeight
         // enyhe nagyitas: a kep vilagos szele a vagason kivul marad
         Box(Modifier.fillMaxSize().graphicsLayer { scaleX = 1.035f; scaleY = 1.035f }) {
             Image(painterResource(R.drawable.tt_base), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
             if (d.track != null) {
-                val w = maxWidth
+                val w = boxW
                 val size = w * (2 * 440f / 1419f)
                 val cx = w * (574f / 1419f)
-                val cy = maxHeight * (543f / 1109f)
+                val cy = boxH * (543f / 1109f)
                 Box(Modifier.offset(cx - size / 2, cy - size / 2).size(size)) {
                     Image(
                         painterResource(RECORDS[d.record.coerceIn(0, RECORDS.size - 1)]), null,
