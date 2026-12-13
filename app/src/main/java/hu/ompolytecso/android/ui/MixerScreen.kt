@@ -470,13 +470,13 @@ private fun ChannelStrip(d: Deck, compact: Boolean) {
 
 /** Forgatogomb: fel-le huzassal allithato (-24..+6 dB), dupla koppintasra kozepre all. */
 @Composable
-private fun Knob(label: String, value: Float, size: androidx.compose.ui.unit.Dp, onChange: (Float) -> Unit) {
+private fun Knob(label: String, value: Float, knobSize: androidx.compose.ui.unit.Dp, onChange: (Float) -> Unit) {
     val cur by androidx.compose.runtime.rememberUpdatedState(value)
     val change by androidx.compose.runtime.rememberUpdatedState(onChange)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Canvas(
             Modifier
-                .size(size)
+                .size(knobSize)
                 .pointerInput(Unit) {
                     detectVerticalDragGestures { _, dy -> change((cur - dy / 6f).coerceIn(-24f, 6f)) }
                 }
