@@ -38,6 +38,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
@@ -101,7 +103,7 @@ fun Modifier.pcPanel(radius: Dp = 12.dp, green: Boolean = false): Modifier = thi
         drawRoundRect(Brush.verticalGradient(base, endY = inner.height), size = inner, cornerRadius = icr)
         // finom fuggoleges kefeles (1px vilagos / 2px sotet, 3px-es ismetles)
         val path = Path().apply { addRoundRect(RoundRect(0f, 0f, inner.width, inner.height, icr)) }
-        androidx.compose.ui.graphics.drawscope.clipPath(path) {
+        clipPath(path) {
             val step = 3.dp.toPx()
             var x = 0f
             while (x < inner.width) {
@@ -590,7 +592,7 @@ fun PcSlider(
 /** Fuggoleges rajz: a vizszintes rajzot -90 fokkal elforgatjuk (bal = lent). */
 private fun withTransformRotate(scope: DrawScope, w: Float, h: Float, draw: DrawScope.() -> Unit) {
     with(scope) {
-        androidx.compose.ui.graphics.drawscope.withTransform({
+        withTransform({
             translate(0f, w)
             rotate(-90f, Offset.Zero)
         }) { draw() }

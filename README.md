@@ -23,4 +23,5 @@ GNU General Public License v3.0 – lásd a [LICENSE](LICENSE) fájlt.
 ## Felhasznált összetevők
 
 - Inter betűtípus – SIL Open Font License 1.1 (rsms.me/inter)
+- DSEG7 szegmenses betűtípus (Keshikan) – SIL Open Font License 1.1
 - LAME 3.100 MP3-kódoló – GNU LGPL (lame.sourceforge.net)
