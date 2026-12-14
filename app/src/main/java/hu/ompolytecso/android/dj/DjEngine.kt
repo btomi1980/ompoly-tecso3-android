@@ -249,6 +249,7 @@ object DjEngine {
         b = Deck('B', app)
         initialized = true
         scope.launch { prepWorker() }
+        scope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { DjCache.trim(app) } }
         ticker = scope.launch {
             while (isActive) {
                 tick()

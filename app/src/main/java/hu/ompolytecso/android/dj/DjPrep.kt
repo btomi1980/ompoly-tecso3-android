@@ -35,7 +35,7 @@ object DjPrep {
     private const val CHUNK = 2L * 1024 * 1024
 
     suspend fun prepare(ctx: Context, t: DjTrack) {
-        val dir = File(ctx.cacheDir, "dj").apply { mkdirs() }
+        val dir = DjCache.dir(ctx)
         when (val src = t.source) {
             is DjSource.YouTube -> {
                 val m4a = File(dir, "yt_${src.url.hashCode()}.m4a")
@@ -62,7 +62,9 @@ object DjPrep {
                     remux(ctx, part, m4a)
                     part.delete()
                 }
+                DjCache.touch(m4a)
                 t.localUri = Uri.fromFile(m4a)
+                runCatching { DjCache.trim(ctx) }
             }
             is DjSource.Local -> t.localUri = src.uri
         }

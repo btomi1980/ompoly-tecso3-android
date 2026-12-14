@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import kotlinx.coroutines.launch
 import androidx.compose.ui.geometry.Size
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.runtime.mutableLongStateOf
@@ -804,6 +805,33 @@ private fun displayName(ctx: android.content.Context, uri: Uri): String =
 // ---------------------------------------------------------------- mixer beallitasok
 
 @Composable
+private fun CacheSettings(limitMb: Int) {
+    val ctx = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var used by remember { mutableLongStateOf(-1L) }
+    var stamp by remember { mutableStateOf(0) }
+    LaunchedEffect(limitMb, stamp) {
+        used = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            hu.ompolytecso.android.dj.DjCache.trim(ctx)
+            hu.ompolytecso.android.dj.DjCache.sizeBytes(ctx)
+        }
+    }
+    fun mb(b: Long) = if (b < 0) "…" else "%.0f MB".format(b / 1048576.0)
+    Option(
+        "DJ-gyorsítótár mérete",
+        "A „+ DJ” gombbal letöltött hangsávok helye. Ha betelik, a legrégebben használt számok törlődnek; a deckeken és a sorban lévők nem. Most foglalt: ${mb(used)}",
+        listOf(250 to "250 MB", 500 to "500 MB", 1024 to "1 GB", 2048 to "2 GB"), limitMb
+    ) { v -> Settings.update { it.copy(djCacheMb = v) } }
+    PillButton("Gyorsítótár ürítése") {
+        scope.launch {
+            val freed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { hu.ompolytecso.android.dj.DjCache.clear(ctx) }
+            android.widget.Toast.makeText(ctx, "Felszabadult: ${mb(freed)}", android.widget.Toast.LENGTH_SHORT).show()
+            stamp++
+        }
+    }
+}
+
+@Composable
 private fun ColumnScope.MixerSettings(onClose: () -> Unit) {
     val s by Settings.state.collectAsState()
     PanelHeader("Expert Jam – BEÁLLÍTÁSOK", onClose)
@@ -811,6 +839,7 @@ private fun ColumnScope.MixerSettings(onClose: () -> Unit) {
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Option("Képernyő ébren tartása", "A zene lezárt képernyővel is szól; ez csak azt dönti el, hogy a mixer látható maradjon-e.",
             listOf(1 to "Lejátszás közben", 2 to "Mindig", 0 to "Soha"), s.djKeepScreen) { v -> Settings.update { it.copy(djKeepScreen = v) } }
+        CacheSettings(s.djCacheMb)
         VinylPicker(s.djVinyl) { v -> Settings.update { it.copy(djVinyl = v) } }
         Option("Bakelit stúdiófény", "Álló fény a forgó lemezen, a PC-s eXpert miXer fényei.",
             listOf("" to "Nincs") + LIGHTS.map { it.first to it.second }, s.djLight) { v -> Settings.update { it.copy(djLight = v) } }
