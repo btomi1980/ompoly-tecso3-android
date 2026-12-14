@@ -8,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -325,7 +326,7 @@ private fun PlasmaSlider(
             path.moveTo(px, y)
             while (px < x1) {
                 px = minOf(px + 3f, x1)
-                val amp = 1.4.dp.toPx()
+                val amp = 1.4f * density
                 val dy = (sin(px * 0.11f + phase) * 0.6f + sin(px * 0.037f - phase * 1.7f) * 0.4f) * amp
                 path.lineTo(px, y + dy)
             }
@@ -385,7 +386,7 @@ private fun VFader(value: Float, onChange: (Float) -> Unit, modifier: Modifier) 
             path.moveTo(cx, py)
             while (py > y) {
                 py = maxOf(py - 3f, y)
-                path.lineTo(cx + (sin(py * 0.11f + phase) * 0.6f + sin(py * 0.037f - phase * 1.7f) * 0.4f) * 1.4.dp.toPx(), py)
+                path.lineTo(cx + (sin(py * 0.11f + phase) * 0.6f + sin(py * 0.037f - phase * 1.7f) * 0.4f) * 1.4f * density, py)
             }
             for ((wd, al) in listOf(7.dp.toPx() to 0.10f, 4.dp.toPx() to 0.22f, 2.dp.toPx() to 0.55f)) {
                 drawPath(path, Ex.Green.copy(alpha = al), style = androidx.compose.ui.graphics.drawscope.Stroke(wd, cap = StrokeCap.Round))
