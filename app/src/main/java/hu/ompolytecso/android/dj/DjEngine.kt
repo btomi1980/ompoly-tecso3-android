@@ -182,7 +182,15 @@ class Deck(val name: Char, ctx: Context) {
         tempo = 0f; keyShift = 0
         eqLow = 0f; eqMid = 0f; eqHigh = 0f
         applyParams()
-        player.setMediaItem(MediaItem.fromUri(t.localUri!!))
+        // cim / eloado / borito a mediavezerlonek (ertesites, zarolt kepernyo)
+        player.setMediaItem(
+            MediaItem.Builder().setUri(t.localUri!!).setMediaMetadata(
+                androidx.media3.common.MediaMetadata.Builder()
+                    .setTitle(t.title).setArtist(t.artist)
+                    .setArtworkUri(t.thumbnail?.let { android.net.Uri.parse(it) })
+                    .build()
+            ).build()
+        )
         player.prepare()
         player.seekTo(t.analysis?.startMs ?: 0L)
         positionMs = t.analysis?.startMs ?: 0L
@@ -534,6 +542,15 @@ object DjEngine {
 
     fun anyPlaying() = initialized && decks.any { it.playing }
 
+    /** Ertesitesbol / fulhallgatobol "kovetkezo": atvezetes most a masik deckre, ha van rajta szam. */
+    fun skipToNext() {
+        if (!initialized) return
+        val from = decks.firstOrNull { it.playing } ?: return
+        val to = if (from === a) b else a
+        if (to.track == null || transitionFrom != null) return
+        startTransition(from, to, Settings.current.djTransitionSec * 1000L)
+    }
+
     fun stopAll() {
         if (!initialized) return
         decks.forEach { it.player.pause() }
@@ -543,47 +560,139 @@ object DjEngine {
 
 // ============================================================ elotes szolgaltatas
 
-/** Elotes szolgaltatas: a mixer kepernyozarnal es hatterben is szol. */
+/**
+ * Elotes szolgaltatas: a mixer kepernyozarnal es hatterben is szol. Sajat media-munkamenete
+ * van, igy a rendszer ugyanazt a mediavezerlot mutatja, mint a stream-lejatszasnal: a hallhato
+ * deck borito, cim, eloado, idosav, elozo (a szam eleje) / lejatszas / kovetkezo (atvezetes
+ * a masik deckre) es X (leallitas).
+ */
 class DjService : android.app.Service() {
     override fun onBind(intent: Intent?) = null
+
+    private var session: androidx.media3.session.MediaSession? = null
+    private var forwards: Map<Deck, androidx.media3.common.Player> = emptyMap()
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var shownTitle: String? = null
+
+    private fun forward(d: Deck) = object : androidx.media3.common.ForwardingPlayer(d.player) {
+        private val extra = intArrayOf(
+            androidx.media3.common.Player.COMMAND_SEEK_TO_NEXT, androidx.media3.common.Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+            androidx.media3.common.Player.COMMAND_SEEK_TO_PREVIOUS, androidx.media3.common.Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM
+        )
+        override fun getAvailableCommands() = super.getAvailableCommands().buildUpon().addAll(*extra).build()
+        override fun isCommandAvailable(command: Int) = command in extra || super.isCommandAvailable(command)
+        override fun hasNextMediaItem() = true
+        override fun hasPreviousMediaItem() = true
+        override fun play() = DjEngine.play(d)
+        override fun pause() = DjEngine.pause(d)
+        override fun setPlayWhenReady(playWhenReady: Boolean) { if (playWhenReady) DjEngine.play(d) else DjEngine.pause(d) }
+        override fun seekToNext() = DjEngine.skipToNext()
+        override fun seekToNextMediaItem() = DjEngine.skipToNext()
+        override fun seekToPrevious() = seekTo(d.track?.analysis?.startMs ?: 0L)
+        override fun seekToPreviousMediaItem() = seekTo(d.track?.analysis?.startMs ?: 0L)
+    }
+
+    private fun lead(): Deck {
+        val a = DjEngine.a; val b = DjEngine.b
+        return when {
+            a.playing && b.playing -> if (DjEngine.crossfader <= 0.5f) a else b
+            b.playing -> b
+            a.playing -> a
+            else -> (session?.player as? androidx.media3.common.ForwardingPlayer)?.let { p -> forwards.entries.firstOrNull { it.value === p }?.key } ?: a
+        }
+    }
+
+    private fun notification(): android.app.Notification {
+        val open = android.app.PendingIntent.getActivity(
+            this, 0, Intent(this, hu.ompolytecso.android.ui.MainActivity::class.java),
+            android.app.PendingIntent.FLAG_IMMUTABLE
+        )
+        val t = lead().track
+        shownTitle = t?.title
+        val b = androidx.core.app.NotificationCompat.Builder(this, "dj")
+            .setSmallIcon(hu.ompolytecso.android.R.drawable.ic_notif_music)
+            .setContentTitle(t?.title ?: "Expert Jam")
+            .setContentText(t?.artist ?: "A mixer szól")
+            .setContentIntent(open)
+            .setOngoing(true)
+            .setVisibility(androidx.core.app.NotificationCompat.VISIBILITY_PUBLIC)
+        session?.let { b.setStyle(androidx.media3.session.MediaStyleNotificationHelper.MediaStyle(it)) }
+        return b.build()
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val nm = getSystemService(android.app.NotificationManager::class.java)
         nm.createNotificationChannel(
             android.app.NotificationChannel("dj", "Expert Jam", android.app.NotificationManager.IMPORTANCE_LOW)
         )
-        val open = android.app.PendingIntent.getActivity(
-            this, 0, Intent(this, hu.ompolytecso.android.ui.MainActivity::class.java),
-            android.app.PendingIntent.FLAG_IMMUTABLE
-        )
-        val n = androidx.core.app.NotificationCompat.Builder(this, "dj")
-            .setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle("Expert Jam")
-            .setContentText("A mixer szól")
-            .setContentIntent(open)
-            .setOngoing(true)
-            .build()
+        if (session == null && DjEngine.initialized) {
+            forwards = DjEngine.decks.associateWith { forward(it) }
+            val close = androidx.media3.session.SessionCommand(CMD_CLOSE, android.os.Bundle.EMPTY)
+            @Suppress("DEPRECATION")
+            val closeButton = androidx.media3.session.CommandButton.Builder()
+                .setDisplayName("Bezárás")
+                .setIconResId(hu.ompolytecso.android.R.drawable.ic_notif_close)
+                .setSessionCommand(close)
+                .build()
+            session = androidx.media3.session.MediaSession.Builder(this, forwards.getValue(DjEngine.a))
+                .setId("expert-jam")
+                .setCustomLayout(com.google.common.collect.ImmutableList.of(closeButton))
+                .setCallback(object : androidx.media3.session.MediaSession.Callback {
+                    override fun onConnect(
+                        session: androidx.media3.session.MediaSession,
+                        controller: androidx.media3.session.MediaSession.ControllerInfo
+                    ) = androidx.media3.session.MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                        .setAvailableSessionCommands(
+                            androidx.media3.session.MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon().add(close).build()
+                        ).build()
+
+                    override fun onCustomCommand(
+                        session: androidx.media3.session.MediaSession,
+                        controller: androidx.media3.session.MediaSession.ControllerInfo,
+                        customCommand: androidx.media3.session.SessionCommand, args: android.os.Bundle
+                    ): com.google.common.util.concurrent.ListenableFuture<androidx.media3.session.SessionResult> {
+                        if (customCommand.customAction == CMD_CLOSE) { DjEngine.stopAll(); stopSelf() }
+                        return com.google.common.util.concurrent.Futures.immediateFuture(
+                            androidx.media3.session.SessionResult(androidx.media3.session.SessionResult.RESULT_SUCCESS)
+                        )
+                    }
+                })
+                .build()
+        }
         androidx.core.app.ServiceCompat.startForeground(
-            this, 4711, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+            this, 4711, notification(), android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
         )
-        // ha mar semmi nem szol, a szolgaltatas leall
-        val h = android.os.Handler(mainLooper)
-        h.postDelayed(object : Runnable {
+        // a hallhato deck koveti a mediavezerlo; ha mar semmi nem szol, a szolgaltatas leall
+        var idle = 0
+        handler.removeCallbacksAndMessages(null)
+        handler.post(object : Runnable {
             override fun run() {
-                if (!DjEngine.anyPlaying()) stopSelf() else h.postDelayed(this, 5000)
+                val s = session
+                if (s != null) {
+                    val want = forwards[lead()]
+                    if (want != null && s.player !== want) s.player = want
+                    if (lead().track?.title != shownTitle) nm.notify(4711, notification())
+                }
+                idle = if (DjEngine.anyPlaying()) 0 else idle + 1
+                // szunetben is megmarad a vezerlo (10 percig), mint mas lejatszoknal
+                if (idle >= 1200) stopSelf() else handler.postDelayed(this, 500)
             }
-        }, 5000)
+        })
         hu.ompolytecso.android.quiet.QuietMode.set(this, true)
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
         running = false
+        handler.removeCallbacksAndMessages(null)
+        session?.release()
+        session = null
         hu.ompolytecso.android.quiet.QuietMode.set(this, false)
         super.onDestroy()
     }
 
     companion object {
+        const val CMD_CLOSE = "hu.ompolytecso.DJ_CLOSE"
         @Volatile private var running = false
         fun ensureRunning(ctx: Context) {
             if (running) return

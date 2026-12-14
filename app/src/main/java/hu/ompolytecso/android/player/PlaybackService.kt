@@ -100,8 +100,73 @@ class PlaybackService : MediaSessionService() {
             }
         })
 
-        session = MediaSession.Builder(this, player)
+        // Az ertesites (es a zarolt kepernyo) elozo / kovetkezo gombja a talalati listaban lep.
+        val forwarding = object : androidx.media3.common.ForwardingPlayer(player) {
+            private val extra = listOf(
+                Player.COMMAND_SEEK_TO_NEXT, Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+                Player.COMMAND_SEEK_TO_PREVIOUS, Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM
+            )
+            override fun getAvailableCommands(): Player.Commands =
+                super.getAvailableCommands().buildUpon().addAll(*extra.toIntArray()).build()
+            override fun isCommandAvailable(command: Int) = command in extra || super.isCommandAvailable(command)
+            override fun hasNextMediaItem() = currentUrl()?.let { StreamQueue.neighbour(it, 1) } != null
+            override fun hasPreviousMediaItem() = true
+            override fun seekToNext() = step(1)
+            override fun seekToNextMediaItem() = step(1)
+            override fun seekToPrevious() { if (currentPosition > 3000 || !step(-1, quiet = true)) seekTo(0) }
+            override fun seekToPreviousMediaItem() { if (!step(-1, quiet = true)) seekTo(0) }
+
+            private fun currentUrl() = currentMediaItem?.mediaId?.let { parseMediaId(it).second }
+
+            private fun step(dir: Int, quiet: Boolean = false): Boolean {
+                val item = currentMediaItem ?: return false
+                val (mode, url) = parseMediaId(item.mediaId)
+                if (mode == MODE_FILE_AUDIO || mode == MODE_FILE_VIDEO) return false
+                val next = StreamQueue.neighbour(url, dir) ?: return false
+                val req = MediaItem.Builder().setMediaId(mediaId(mode, next)).build()
+                executor.execute {
+                    runCatching { resolveItem(req) }.onSuccess { fresh ->
+                        mainHandler.post { player.setMediaItem(fresh); player.prepare(); player.play() }
+                    }
+                }
+                return true
+            }
+        }
+        val close = androidx.media3.session.SessionCommand(CMD_CLOSE, android.os.Bundle.EMPTY)
+        @Suppress("DEPRECATION")
+        val closeButton = androidx.media3.session.CommandButton.Builder()
+            .setDisplayName("Bezárás")
+            .setIconResId(hu.ompolytecso.android.R.drawable.ic_notif_close)
+            .setSessionCommand(close)
+            .build()
+
+        session = MediaSession.Builder(this, forwarding)
+            .setCustomLayout(com.google.common.collect.ImmutableList.of(closeButton))
             .setCallback(object : MediaSession.Callback {
+                override fun onConnect(
+                    session: MediaSession, controller: MediaSession.ControllerInfo
+                ): MediaSession.ConnectionResult =
+                    MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                        .setAvailableSessionCommands(
+                            MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon().add(close).build()
+                        )
+                        .build()
+
+                override fun onCustomCommand(
+                    session: MediaSession, controller: MediaSession.ControllerInfo,
+                    customCommand: androidx.media3.session.SessionCommand, args: android.os.Bundle
+                ): ListenableFuture<androidx.media3.session.SessionResult> {
+                    if (customCommand.customAction == CMD_CLOSE) {
+                        // X: leallitas, az ertesites eltunik
+                        player.stop()
+                        player.clearMediaItems()
+                        stopSelf()
+                    }
+                    return com.google.common.util.concurrent.Futures.immediateFuture(
+                        androidx.media3.session.SessionResult(androidx.media3.session.SessionResult.RESULT_SUCCESS)
+                    )
+                }
+
                 override fun onAddMediaItems(
                     mediaSession: MediaSession,
                     controller: MediaSession.ControllerInfo,
@@ -158,6 +223,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     companion object {
+        const val CMD_CLOSE = "hu.ompolytecso.CLOSE"
         const val MODE_AUDIO = "audio"
         const val MODE_VIDEO = "video"
         const val MODE_FILE_AUDIO = "file-audio"

@@ -510,7 +510,7 @@ private fun SearchContent(vm: MainViewModel, controller: MediaController?, now: 
             )
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 8.dp)) {
                 items(state.results, key = { it.url }) { hit ->
-                    ResultCard(hit, controller, selected = hit.url == now.url)
+                    ResultCard(hit, controller, selected = hit.url == now.url, queue = state.results)
                 }
             }
         }
@@ -537,12 +537,13 @@ private fun JungleTitle() {
 }
 
 @Composable
-private fun ResultCard(hit: SearchHit, controller: MediaController?, selected: Boolean) {
+private fun ResultCard(hit: SearchHit, controller: MediaController?, selected: Boolean, queue: List<SearchHit> = emptyList()) {
     val ctx = LocalContext.current
     val shape = RoundedCornerShape(16.dp)
 
     fun play() {
         val c = controller ?: return
+        hu.ompolytecso.android.player.StreamQueue.urls = queue.map { it.url }
         c.setMediaItem(MediaItem.Builder().setMediaId(PlaybackService.mediaId(PlaybackService.MODE_VIDEO, hit.url)).build())
         c.prepare()
         c.play()
