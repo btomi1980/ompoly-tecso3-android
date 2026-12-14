@@ -573,14 +573,16 @@ private fun DeckDisplay(d: Deck, compact: Boolean) {
             val bpm = d.bpmNow
             val list = mutableListOf(Seg(if (bpm != null && bpm > 0) "BPM %.1f".format(java.util.Locale.US, bpm) else "BPM —", DotGreen))
             if (k != null) {
-                val kc = if (harmony) DotYellow else DotBlue
-                list += Seg(DotFont.SEPARATOR, DotOn); list += Seg(TrackAnalyzer.KEY_NAMES[k], kc)
-                list += Seg(DotFont.SEPARATOR, DotOn); list += Seg(TrackAnalyzer.CAMELOT[k], kc)
+                // Telefonon csak a Camelot-kod fer el a BPM es az ido mellett
+                list += Seg(DotFont.SEPARATOR, DotOn); list += Seg(TrackAnalyzer.CAMELOT[k], if (harmony) DotYellow else DotBlue)
             }
             list
         }
     }
-    val time = if (t != null) "${fmt(d.positionMs)} / ${fmt(d.durationMs)}" else ""
+    val sep = "${DotFont.THIN_SPACE}/${DotFont.THIN_SPACE}"
+    val time = if (t != null) "${fmt(d.positionMs)}$sep${fmt(d.durationMs)}" else ""
+    // a leghosszabb idoszoveg (a pozicio legfeljebb a hossz): ehhez meretezunk, igy nem ugral
+    val timeMax = if (t != null) "${fmt(d.durationMs)}$sep${fmt(d.durationMs)}" else ""
 
     val titleCols = remember(title) { DotFont.columns(title) }
     val statusCols = remember(status) { status.map { DotFont.columns(it.text) } }
@@ -593,10 +595,12 @@ private fun DeckDisplay(d: Deck, compact: Boolean) {
             .background(Brush.verticalGradient(0f to Color(0xFF060A0C), 0.55f to Color(0xFF03070A), 1f to Color(0xFF05090B)))
             .border(1.dp, Color(0x1A8CC8DC), RoundedCornerShape(10.dp))
     ) {
-        val pitchDp = if (compact) 2.5.dp else 2.8.dp
         val innerW = maxWidth - 24.dp
-        val columns = (innerW / pitchDp).toInt().coerceAtLeast(10)
         val statusLen = statusCols.sumOf { it.size }
+        // A pontosztast az also sor szabja meg: BPM | Camelot es az ido egyszerre kiferjen.
+        val need = if (t != null) statusLen + 6 + DotFont.columns(timeMax).size else statusLen
+        val pitchDp = (innerW / need.coerceAtLeast(1)).coerceIn(1.3.dp, if (compact) 2.2.dp else 2.6.dp)
+        val columns = (innerW / pitchDp).toInt().coerceAtLeast(10)
         val timeStart = if (timeCols.isNotEmpty()) (columns - timeCols.size).coerceAtLeast(0) else columns
         val statusWidth = if (timeCols.isNotEmpty()) (timeStart - 6).coerceAtLeast(0) else columns
         val moving = titleCols.size > columns || statusLen > statusWidth
