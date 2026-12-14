@@ -470,7 +470,7 @@ private fun SearchContent(vm: MainViewModel, controller: MediaController?, now: 
             if (state.query.isNotEmpty()) {
                 Icon(
                     Icons.Filled.Close, "Törlés", tint = OmpolyColors.Muted,
-                    modifier = Modifier.size(18.dp).clickable { vm.onQueryChange("") }
+                    modifier = Modifier.size(28.dp).clip(CircleShape).clickable { vm.clearSearch() }.padding(5.dp)
                 )
             }
         }
