@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -184,7 +185,6 @@ fun MixerScreen(onClose: () -> Unit) {
                 Row(Modifier.fillMaxSize().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DeckBlock(DjEngine.a, Modifier.weight(1f).fillMaxHeight(), compact = true)
                     Column(Modifier.weight(0.9f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        EqPanel()
                         CrossfaderPanel()
                         QueueBlock(Modifier.weight(1f), lazy = true)
                     }
@@ -193,7 +193,6 @@ fun MixerScreen(onClose: () -> Unit) {
             } else {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     DeckBlock(DjEngine.a, Modifier.fillMaxWidth(), compact = false)
-                    EqPanel()
                     CrossfaderPanel()
                     DeckBlock(DjEngine.b, Modifier.fillMaxWidth(), compact = false)
                     QueueBlock(Modifier, lazy = false)
@@ -207,43 +206,63 @@ fun MixerScreen(onClose: () -> Unit) {
 @Composable
 private fun MixerTopBar(onClose: () -> Unit, onSettings: () -> Unit) {
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    Box(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-    Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            Icons.AutoMirrored.Filled.ArrowBack, "Vissza", tint = Ex.Text,
-            modifier = Modifier.size(34.dp).clip(CircleShape).clickable(onClick = onClose).padding(6.dp)
-        )
-        Spacer(Modifier.width(6.dp))
-        Text(
-            buildAnnotatedString {
-                withStyle(SpanStyle(color = Ex.Orange, fontSize = 13.sp)) { append("e") }
-                withStyle(SpanStyle(color = Ex.GoldSolid, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)) { append("X") }
-                withStyle(SpanStyle(color = Ex.Orange, fontSize = 13.sp)) { append("pert ") }
-                withStyle(SpanStyle(color = Ex.GoldSolid, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)) { append("J") }
-                withStyle(SpanStyle(color = Ex.Orange, fontSize = 13.sp)) { append("am") }
-            },
-            fontFamily = Inter, fontWeight = FontWeight.SemiBold
-        )
-    }
-        // MASTER a PC szerint (fekvo nezetben a fejlec kozepen): zold panel, felirat, zold->sarga plazma, kek szegmenses %
-        Row(
-            Modifier.align(if (landscape) Alignment.Center else Alignment.CenterEnd)
-                .padding(end = if (landscape) 0.dp else 40.dp)
-                .pcPanel(10.dp, green = true).padding(horizontal = 8.dp, vertical = 1.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("MASTER", color = Pc.Label, fontSize = 8.sp, fontFamily = PcMono, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-            PcSlider(
-                value = DjEngine.master, onChange = { DjEngine.master = it; DjEngine.applyGains() },
-                colors = listOf(Color(0xFF2BD97C), Color(0xFF44FF9C), Color(0xFFE6F25A)),
-                modifier = Modifier.width(118.dp).padding(horizontal = 6.dp)
+    val title: @Composable () -> Unit = {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowBack, "Vissza", tint = Ex.Text,
+                modifier = Modifier.size(34.dp).clip(CircleShape).clickable(onClick = onClose).padding(6.dp)
             )
-            PcLcd("${(DjEngine.master * 100).toInt()}", Modifier.width(40.dp), unit = "%", ghost = "88")
+            Spacer(Modifier.width(6.dp))
+            Text(
+                buildAnnotatedString {
+                    withStyle(SpanStyle(color = Ex.Orange, fontSize = 13.sp)) { append("e") }
+                    withStyle(SpanStyle(color = Ex.GoldSolid, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)) { append("X") }
+                    withStyle(SpanStyle(color = Ex.Orange, fontSize = 13.sp)) { append("pert ") }
+                    withStyle(SpanStyle(color = Ex.GoldSolid, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)) { append("J") }
+                    withStyle(SpanStyle(color = Ex.Orange, fontSize = 13.sp)) { append("am") }
+                },
+                fontFamily = Inter, fontWeight = FontWeight.SemiBold
+            )
         }
+    }
+    val settings: @Composable () -> Unit = {
         Icon(
             Icons.Filled.Tune, "Mixer beállításai", tint = Ex.GoldSolid,
-            modifier = Modifier.align(Alignment.CenterEnd).size(34.dp).clip(CircleShape).clickable(onClick = onSettings).padding(6.dp)
+            modifier = Modifier.size(34.dp).clip(CircleShape).clickable(onClick = onSettings).padding(6.dp)
         )
+    }
+    if (landscape) {
+        // Ugyanazok az aranyok, mint a deck | kozep | deck soron: a MASTER pont a crossfader-panel szelessegu
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { title() }
+            MasterPanel(Modifier.weight(0.9f))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { settings() }
+        }
+    } else {
+        Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                title(); Spacer(Modifier.weight(1f)); settings()
+            }
+            MasterPanel(Modifier.fillMaxWidth())
+        }
+    }
+}
+
+/** MASTER a PC szerint: zold panel, felirat, zold->sarga plazma, kek szegmenses %. */
+@Composable
+private fun MasterPanel(modifier: Modifier) {
+    Row(
+        modifier.pcPanel(10.dp, green = true).padding(horizontal = 10.dp, vertical = 1.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("MASTER", color = Pc.Label, fontSize = 8.sp, fontFamily = PcMono, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        PcSlider(
+            value = DjEngine.master, onChange = { DjEngine.master = it; DjEngine.applyGains() },
+            colors = listOf(Color(0xFF2BD97C), Color(0xFF44FF9C), Color(0xFFE6F25A)),
+            modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
+        )
+        PcLcd("${(DjEngine.master * 100).toInt()}", Modifier.width(58.dp), unit = "%", ghost = "888")
     }
 }
 
@@ -258,7 +277,7 @@ private fun DeckBlock(d: Deck, modifier: Modifier, compact: Boolean) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
         ) {
-            if (d.name == 'A') { Turntable(d); FaderColumn(d) } else { FaderColumn(d); Turntable(d) }
+            if (d.name == 'A') { Turntable(d); FaderColumn(d); DeckEq(d) } else { DeckEq(d); FaderColumn(d); Turntable(d) }
         }
         DeckDisplay(d, compact)
         TransportPanel(d)
@@ -278,8 +297,6 @@ private fun FaderColumn(d: Deck) {
             colors = listOf(Color(0xFF2BD97C), Color(0xFF44FF9C)), vertical = true,
             modifier = Modifier.weight(1f)
         )
-        Spacer(Modifier.height(2.dp))
-        Text("VOL", color = Pc.Label, fontSize = 7.sp, fontFamily = PcMono, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
     }
 }
 
@@ -392,6 +409,24 @@ private fun PadRow(
 }
 
 // ---------------------------------------------------------------- kozep: EQ, crossfader
+
+/** A deck sajat EQ-oszlopa a fader mellett: HI / MID / LO egymas alatt, a hely szerint meretezve. */
+@Composable
+private fun DeckEq(d: Deck) {
+    BoxWithConstraints(Modifier.fillMaxHeight().width(52.dp).pcBox()) {
+        val h = maxHeight
+        val knob = ((h - 8.dp) / 3 - 20.dp).coerceIn(16.dp, 30.dp)
+        Column(
+            Modifier.fillMaxSize().padding(vertical = 2.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceEvenly
+        ) {
+            PcKnob("HI", d.eqHigh, { d.eqHigh = it }, knob)
+            PcKnob("MID", d.eqMid, { d.eqMid = it }, knob)
+            PcKnob("LO", d.eqLow, { d.eqLow = it }, knob)
+        }
+    }
+}
 
 /** EQ-panel a PC mintajara: HI MID LO | LO MID HI (tukorszimmetrikus). */
 @Composable
@@ -526,40 +561,62 @@ private fun Turntable(d: Deck) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DeckDisplay(d: Deck, compact: Boolean) {
-    val big = if (compact) 13.sp else 15.sp
-    val small = if (compact) 11.sp else 13.sp
+    // Digitalis kijelzo: sotet uveg, halvany pontracs, izzo cian VFD-betuk, szegmenses szamok
+    val vfd = Color(0xFF7DF3E1)
+    val dim = vfd.copy(alpha = 0.10f)
+    val glow = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(vfd.copy(alpha = 0.7f), blurRadius = 10f))
+    val big = if (compact) 12.sp else 14.sp
     val t = d.track
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(Ex.Display)
-            .border(1.dp, Color(0xFF1E2B24), RoundedCornerShape(10.dp))
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .drawBehind {
+                drawRect(Brush.verticalGradient(listOf(Color(0xFF041210), Color(0xFF020807))))
+                val step = 3.dp.toPx()
+                var y = step / 2
+                while (y < size.height) {
+                    var x = step / 2
+                    while (x < size.width) { drawCircle(Color(0x0F7DF3E1), 0.55f * density, Offset(x, y)); x += step }
+                    y += step
+                }
+                drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.06f), Color.Transparent), endY = size.height * 0.45f))
+            }
+            .border(1.dp, Color(0xFF16332D), RoundedCornerShape(8.dp))
+            .padding(horizontal = 10.dp, vertical = 5.dp)
     ) {
-        if (t == null) {
-            Text("Üres deck", color = Ex.Muted, fontFamily = Mono, fontSize = big, maxLines = 1)
-            Text("Tegyél fel egy lemezt a sorból", color = Ex.Muted, fontFamily = Mono, fontSize = 10.sp, maxLines = 1)
-            return
-        }
         Text(
-            listOf(t.artist, t.title).filter { it.isNotBlank() }.joinToString(" – "),
-            color = Ex.Text, fontFamily = Mono, fontSize = big, maxLines = 1,
+            if (t == null) "– ÜRES DECK –" else listOf(t.artist, t.title).filter { it.isNotBlank() }.joinToString(" – ").uppercase(),
+            color = if (t == null) vfd.copy(alpha = 0.45f) else vfd, style = glow,
+            fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = big, letterSpacing = 1.sp, maxLines = 1,
             modifier = Modifier.basicMarquee()
         )
-        val bpm = d.bpmNow?.let { "%.1f".format(it) } ?: "–"
-        val k = d.keyNow
-        Text(
-            buildAnnotatedString {
-                withStyle(SpanStyle(color = Ex.Green)) { append("BPM $bpm") }
-                withStyle(SpanStyle(color = Ex.Text)) { append(" | ") }
-                withStyle(SpanStyle(color = Ex.Blue)) { append(if (k != null) TrackAnalyzer.KEY_NAMES[k] else "–") }
-                withStyle(SpanStyle(color = Ex.Text)) { append(" | ") }
-                withStyle(SpanStyle(color = Ex.Blue)) { append(if (k != null) TrackAnalyzer.CAMELOT[k] else "–") }
-                withStyle(SpanStyle(color = Ex.Text)) { append("  ${fmt(d.positionMs)} / ${fmt(d.durationMs)}") }
-            },
-            fontFamily = Mono, fontSize = small, maxLines = 1, modifier = Modifier.basicMarquee()
-        )
+        Spacer(Modifier.height(3.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val bpm = d.bpmNow?.let { "%.1f".format(java.util.Locale.US, it) }
+            Text("BPM", color = vfd.copy(alpha = 0.6f), fontFamily = Mono, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.width(4.dp))
+            Box(contentAlignment = Alignment.CenterEnd) {
+                Text("888.8", color = dim, fontFamily = Dseg7, fontSize = 12.sp)
+                Text(bpm ?: "", color = Pc.LedGreen, fontFamily = Dseg7, fontSize = 12.sp, style = glow)
+            }
+            Spacer(Modifier.width(8.dp))
+            val k = d.keyNow
+            Text(
+                if (k != null) "${TrackAnalyzer.CAMELOT[k]} ${TrackAnalyzer.KEY_NAMES[k]}" else "-- --",
+                color = if (k != null) Pc.LedBlue else dim, fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 10.sp, maxLines = 1
+            )
+            Spacer(Modifier.weight(1f))
+            Box(contentAlignment = Alignment.CenterEnd) {
+                Text("8:88", color = dim, fontFamily = Dseg7, fontSize = 12.sp)
+                Text(if (t != null) fmt(d.positionMs) else "", color = vfd, fontFamily = Dseg7, fontSize = 12.sp, style = glow)
+            }
+            Text(" / ", color = vfd.copy(alpha = 0.5f), fontFamily = Mono, fontSize = 9.sp)
+            Box(contentAlignment = Alignment.CenterEnd) {
+                Text("8:88", color = dim, fontFamily = Dseg7, fontSize = 12.sp)
+                Text(if (t != null) fmt(d.durationMs) else "", color = vfd.copy(alpha = 0.75f), fontFamily = Dseg7, fontSize = 12.sp)
+            }
+        }
     }
 }
 
