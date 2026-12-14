@@ -298,6 +298,7 @@ fun workTitle(info: WorkInfo) = titleOfWork(info)
 private fun tagValue(info: WorkInfo, prefix: String) =
     info.tags.firstOrNull { it.startsWith(prefix) }?.removePrefix(prefix)
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DownloadsPanel(onClose: () -> Unit) {
     val ctx = LocalContext.current
@@ -395,7 +396,7 @@ fun DownloadsPanel(onClose: () -> Unit) {
                         PillButton("Mégse") { confirmId = null }
                     }
                 } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         when (info.state) {
                             WorkInfo.State.SUCCEEDED -> {
                                 if (uri != null) {
