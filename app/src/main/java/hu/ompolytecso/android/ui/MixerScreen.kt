@@ -349,7 +349,7 @@ private fun TempoRow(d: Deck) {
         PcPushButton("KEY", s.djKeylock, Modifier.width(40.dp)) { Settings.update { it.copy(djKeylock = !s.djKeylock) } }
     }
     val lcd: @Composable () -> Unit = {
-        PcLcd("%+.1f".format(d.tempo), Modifier.width(48.dp).clickable { d.tempo = 0f }, unit = "%", color = Pc.VfdWhite)
+        PcLcd("%+.1f".format(d.tempo), Modifier.width(40.dp).clickable { d.tempo = 0f }, unit = "%", color = Pc.VfdWhite, fontSize = 7.5.sp)
     }
     Row(
         Modifier.fillMaxWidth().pcBox().padding(horizontal = 8.dp, vertical = 3.dp),

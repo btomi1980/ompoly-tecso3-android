@@ -284,7 +284,16 @@ fun PcPushButton(
                 label,
                 color = when { !enabled -> Color(0xFF5D666B); on -> Color(0xFFEAF2F6); else -> Color(0xFF98A2A8) },
                 fontFamily = PcMono, fontSize = 7.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.8.sp,
-                maxLines = 1, softWrap = false
+                maxLines = 1, softWrap = false,
+                // betu-alatti/folotti hely nelkul, hogy a LED-del egy vonalban, a gomb kozepen uljon
+                style = androidx.compose.ui.text.TextStyle(
+                    platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+                    lineHeight = 7.sp,
+                    lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+                        androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
+                        androidx.compose.ui.text.style.LineHeightStyle.Trim.Both
+                    )
+                )
             )
         }
     }
@@ -292,7 +301,7 @@ fun PcPushButton(
 
 /** Fluoreszcens ertekablak, halvany "8"-as szegmens-hatterrel (PC: MASTER 42%, tempo %). */
 @Composable
-fun PcLcd(text: String, modifier: Modifier = Modifier, unit: String = "", color: Color = Color(0xFF6CC7FF), ghost: String = "") {
+fun PcLcd(text: String, modifier: Modifier = Modifier, unit: String = "", color: Color = Color(0xFF6CC7FF), ghost: String = "", fontSize: androidx.compose.ui.unit.TextUnit = 10.sp) {
     Box(
         modifier
             .height(20.dp)
@@ -307,9 +316,9 @@ fun PcLcd(text: String, modifier: Modifier = Modifier, unit: String = "", color:
     ) {
         androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
             Box(contentAlignment = Alignment.CenterEnd) {
-                if (ghost.isNotEmpty()) Text(ghost, color = color.copy(alpha = 0.09f), fontFamily = Dseg7, fontSize = 10.sp, maxLines = 1, softWrap = false)
+                if (ghost.isNotEmpty()) Text(ghost, color = color.copy(alpha = 0.09f), fontFamily = Dseg7, fontSize = fontSize, maxLines = 1, softWrap = false)
                 Text(
-                    text, color = color, fontFamily = Dseg7, fontSize = 10.sp, maxLines = 1, softWrap = false,
+                    text, color = color, fontFamily = Dseg7, fontSize = fontSize, maxLines = 1, softWrap = false,
                     style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(color.copy(alpha = 0.6f), blurRadius = 8f))
                 )
             }
