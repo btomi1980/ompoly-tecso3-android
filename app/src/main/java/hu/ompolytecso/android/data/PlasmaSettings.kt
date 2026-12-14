@@ -31,10 +31,11 @@ object PlasmaSettings {
         Triple("playB", "[B] Indító", listOf("main" to "")),
         Triple("volB", "[B] Hangerő", listOf("main" to "")),
         Triple("tempoB", "[B] Tempó", listOf("negative" to "− irány", "positive" to "+ irány")),
-        Triple("cross", "Crossfader", listOf("left" to "A / bal", "right" to "B / jobb"))
+        Triple("cross", "Crossfader", listOf("left" to "A / bal", "right" to "B / jobb")),
+        Triple("master", "Master", listOf("main" to ""))
     )
 
-    val MASTER = PlasmaProfile(schemes = mapOf("main" to PlasmaScheme(3, listOf("#2bd97c", "#ffe24a", "#ff4a37"))))
+    val MASTER: PlasmaProfile = PlasmaProfile(schemes = mapOf("main" to PlasmaScheme(3, listOf("#2bd97c", "#ffe24a", "#ff4a37"))))
 
     private fun scheme(vararg c: String) = PlasmaScheme(c.size, c.toList() + List(3 - c.size) { c.last() })
 
@@ -45,7 +46,8 @@ object PlasmaSettings {
         "volB" to PlasmaProfile(schemes = mapOf("main" to scheme("#2bd97c", "#44ff9c"))),
         "tempoA" to PlasmaProfile(schemes = mapOf("negative" to scheme("#4da8ff"), "positive" to scheme("#45ff9c"))),
         "tempoB" to PlasmaProfile(schemes = mapOf("negative" to scheme("#4da8ff"), "positive" to scheme("#45ff9c"))),
-        "cross" to PlasmaProfile(schemes = mapOf("left" to scheme("#2bff88"), "right" to scheme("#6ec1ff")))
+        "cross" to PlasmaProfile(schemes = mapOf("left" to scheme("#2bff88"), "right" to scheme("#6ec1ff"))),
+        "master" to MASTER
     )
 
     private lateinit var prefs: SharedPreferences
@@ -69,7 +71,7 @@ object PlasmaSettings {
                 }
                 out[key] = PlasmaProfile(
                     p.optInt("wave", 4), p.optInt("speed", 20), p.optInt("glow", 32),
-                    p.optInt("intensity", 100), p.optInt("thickness", 4), schemes
+                    p.optInt("intensity", 100), p.optInt("thickness", 4), if (key == "master") MASTER.schemes else schemes
                 )
             }
             _state.value = out
@@ -77,7 +79,9 @@ object PlasmaSettings {
     }
 
     fun update(key: String, profile: PlasmaProfile) {
-        val next = _state.value + (key to profile)
+        // a Master szinei fixek: zold - sarga - piros, csak a mozgasa allithato
+        val fixed = if (key == "master") profile.copy(schemes = MASTER.schemes) else profile
+        val next = _state.value + (key to fixed)
         _state.value = next
         if (!::prefs.isInitialized) return
         val o = JSONObject()
@@ -90,5 +94,4 @@ object PlasmaSettings {
         prefs.edit().putString("profiles", o.toString()).apply()
     }
 
-    fun reset(key: String) { DEFAULTS[key]?.let { update(key, it) } }
 }

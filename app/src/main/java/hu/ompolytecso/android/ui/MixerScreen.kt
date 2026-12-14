@@ -274,7 +274,7 @@ private fun MasterPanel(modifier: Modifier) {
         Text("MASTER", color = Pc.Label, fontSize = 8.sp, fontFamily = PcMono, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         PcSlider(
             value = DjEngine.master, onChange = { DjEngine.master = it; DjEngine.applyGains() },
-            look = plasmaLookOf(hu.ompolytecso.android.data.PlasmaSettings.MASTER),
+            look = plasmaLook("master"),
             modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
         )
         PcLcd("${(DjEngine.master * 100).toInt()}", unit = "%", ghost = "888")
