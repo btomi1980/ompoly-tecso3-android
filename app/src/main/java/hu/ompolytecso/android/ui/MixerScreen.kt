@@ -102,6 +102,7 @@ import coil.compose.AsyncImage
 import hu.ompolytecso.android.R
 import hu.ompolytecso.android.data.Settings
 import hu.ompolytecso.android.dj.Deck
+import hu.ompolytecso.android.dj.DeckProcessor
 import hu.ompolytecso.android.dj.DjEngine
 import hu.ompolytecso.android.dj.DjState
 import hu.ompolytecso.android.dj.DjTrack
@@ -428,18 +429,15 @@ private fun TempoRow(d: Deck, compact: Boolean = false) {
 @Composable
 private fun PadBar(d: Deck) {
     var tab by remember { mutableStateOf<String?>(null) }
-    val ctx = LocalContext.current
+    var sliceLen by remember { mutableFloatStateOf(1f) }
+    var fxLen by remember { mutableFloatStateOf(1f) }
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Row(
             Modifier.fillMaxWidth().pcBox().padding(horizontal = 4.dp, vertical = 5.dp),
             horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             for (t in listOf("SLICER", "JUMP", "LOOP", "CUE-HOT", "FX")) {
-                val enabled = t == "JUMP" || t == "LOOP" || t == "CUE-HOT"
-                PcPushButton(t, tab == t, Modifier.weight(1f), enabled = enabled, compact = true) {
-                    if (enabled) tab = if (tab == t) null else t
-                    else android.widget.Toast.makeText(ctx, "$t: hamarosan", android.widget.Toast.LENGTH_SHORT).show()
-                }
+                PcPushButton(t, tab == t, Modifier.weight(1f), compact = true) { tab = if (tab == t) null else t }
             }
         }
         when (tab) {
@@ -451,6 +449,44 @@ private fun PadBar(d: Deck) {
                 (0..3).map { "${it + 1}" }, lit = (0..3).map { d.hotCues[it] != null },
                 onLong = { i -> DjEngine.clearHotCue(d, i) }
             ) { i -> DjEngine.hotCue(d, i) }
+            "SLICER" -> {
+                // 8 szelet nyomva tartva; a szamlalo LED mutatja, hol jar a lejatszas
+                val cur = if (d.playing) DjEngine.slicerCurrentSlot(d) else -1
+                LengthRow(listOf(0.5f to "1/2", 1f to "1", 2f to "2"), sliceLen) { sliceLen = it }
+                HoldGrid((1..8).map { "$it" }, 4, active = { i -> d.slicerSlot == i || (d.slicerSlot < 0 && cur == i) }) { i, down ->
+                    if (down) DjEngine.slicerDown(d, i, sliceLen) else DjEngine.slicerUp(d, i)
+                }
+            }
+            "FX" -> {
+                LengthRow(listOf(0.25f to "1/4", 0.5f to "1/2", 1f to "1", 2f to "2", 4f to "4"), fxLen) { fxLen = it }
+                val fx = DeckProcessor.FX_LIST
+                HoldGrid(fx.map { it.second }, 4, active = { i -> d.fxActive == fx[i].first }) { i, down ->
+                    if (down) DjEngine.fxOn(d, fx[i].first, fxLen) else DjEngine.fxOff(d, fx[i].first)
+                }
+            }
+        }
+    }
+}
+
+/** Hossz-valaszto sor (utemben). */
+@Composable
+private fun LengthRow(options: List<Pair<Float, String>>, value: Float, onSelect: (Float) -> Unit) {
+    Row(Modifier.fillMaxWidth().pcBox().padding(horizontal = 6.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("HOSSZ", color = Pc.Label, fontSize = 7.sp, fontFamily = PcMono, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        for ((v, l) in options) PcPushButton(l, v == value, Modifier.weight(1f), compact = true) { onSelect(v) }
+    }
+}
+
+/** Nyomva tartando padok racsban (FX, SLICER). */
+@Composable
+private fun HoldGrid(labels: List<String>, perRow: Int, active: (Int) -> Boolean, onHold: (Int, Boolean) -> Unit) {
+    Column(Modifier.fillMaxWidth().pcBox().padding(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        labels.indices.chunked(perRow).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                for (i in row) PcPushButton(labels[i], active(i), Modifier.weight(1f), compact = true, onHold = { down -> onHold(i, down) }) {}
+                repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
+            }
         }
     }
 }
@@ -531,7 +567,7 @@ private fun Turntable(d: Deck) {
         var last = 0L
         while (d.playing) {
             withFrameNanos { t ->
-                if (last != 0L) angle = (angle + (t - last) / 1e9f * 200f * d.speed) % 360f
+                if (last != 0L) angle = (angle + (t - last) / 1e9f * 200f * d.speed * (if (d.backspin) -4f else 1f) + 360f) % 360f
                 last = t
             }
         }

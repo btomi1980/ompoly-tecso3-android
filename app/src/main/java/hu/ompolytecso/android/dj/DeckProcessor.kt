@@ -30,6 +30,12 @@ class DeckProcessor : BaseAudioProcessor() {
     @Volatile var highDb = 0f
     @Volatile var gain = 1f
 
+    // ---- cut-effektek (FX ful). fxType: DjFx kod, 0 = nincs; fxPeriod: a valasztott hossz mp-ben
+    @Volatile var fxType = 0
+    @Volatile var fxPeriod = 0.5f
+    /** Az utemracshoz igazitas: az effekt periodusan belul hol jar most a szam (mp). */
+    @Volatile var fxOffset = 0f
+
     // ---- merok (a felulet olvassa); 0..1 linearis RMS
     @Volatile var levelL = 0f
     @Volatile var levelR = 0f
@@ -73,6 +79,123 @@ class DeckProcessor : BaseAudioProcessor() {
         }
     }
 
+    // ---- effekt-allapot
+    private var fxCur = 0            // az eppen szolo (vagy kiuszo) effekt
+    private var fxMix = 0.0          // 0..1 attunes a tiszta es az effektes hang kozott
+    private var fxT = 0L             // az effekt kezdete ota eltelt mintak
+    private val rnd = java.util.Random(7)
+    private var dl = Array(2) { FloatArray(1) }   // kesleltetovonal (echo, flanger)
+    private var dlPos = 0
+    private val combs = Array(2) { c -> intArrayOf(1116, 1188, 1277, 1356).map { Comb(it + c * 23) } }
+    private val aps = Array(2) { c -> intArrayOf(556, 441).map { Allpass(it + c * 23) } }
+    private val svfLow = DoubleArray(2); private val svfBand = DoubleArray(2)
+    private val ph = Array(2) { DoubleArray(4) }; private val phOut = DoubleArray(2)
+    private val hold = DoubleArray(2); private var holdN = 0
+    private val vinLp = DoubleArray(2)
+    private var echoTail = 0L
+
+    private fun ensureDelay() {
+        val need = (rate * 2.6).toInt()
+        if (dl[0].size != need) { dl = Array(2) { FloatArray(need) }; dlPos = 0 }
+    }
+
+    private fun resetFx() {
+        fxT = (fxOffset * rate).toLong().coerceAtLeast(0)
+        dl.forEach { it.fill(0f) }
+        combs.forEach { l -> l.forEach { it.clear() } }; aps.forEach { l -> l.forEach { it.clear() } }
+        svfLow.fill(0.0); svfBand.fill(0.0); ph.forEach { it.fill(0.0) }; phOut.fill(0.0); vinLp.fill(0.0)
+    }
+
+    /** Egy minta az effekten at (c: csatorna, t: mp az effekt eleje ota, p: periodus mp). */
+    private fun fx(type: Int, c: Int, x: Double, t: Double, p: Double): Double {
+        val ph01 = (t / p) % 1.0
+        return when (type) {
+            FX_CHOPPA -> x * gate((t / (p / 4)) % 1.0)
+            FX_CUT -> x * gate(ph01)
+            FX_PAN -> {
+                val a = (0.5 + 0.5 * sin(2 * PI * t / p)) * PI / 2
+                if (channels == 1) x else if (c == 0) x * cos(a) * 1.41 else x * sin(a) * 1.41
+            }
+            FX_PUMPER -> x * (0.12 + 0.88 * sqrt(ph01))
+            FX_ECHO -> x + echo(c, x, p)
+            FX_REVERB -> {
+                var wet = 0.0
+                for (cb in combs[c]) wet += cb.process(x * 0.25)
+                for (ap in aps[c]) wet = ap.process(wet)
+                x * 0.75 + wet * 0.55
+            }
+            FX_FILTER -> {
+                // alulatereszto soepres: nyitva -> 250 Hz -> nyitva, egy periodus alatt
+                val tri = if (ph01 < 0.5) ph01 * 2 else (1 - ph01) * 2
+                val fc = 18000.0 * (250.0 / 18000.0).pow(tri)
+                val f = 2 * sin(PI * (fc / rate).coerceAtMost(0.24))
+                val q = 0.6
+                svfLow[c] += f * svfBand[c]
+                val high = x - svfLow[c] - q * svfBand[c]
+                svfBand[c] += f * high
+                svfLow[c]
+            }
+            FX_FLANGER -> {
+                val d = (0.001 + 0.003 * (0.5 + 0.5 * sin(2 * PI * t / p))) * rate
+                val i = d.toInt(); val fr = d - i
+                val sz = dl[c].size
+                val a = dl[c][(dlPos - i + sz) % sz]; val b = dl[c][(dlPos - i - 1 + sz) % sz]
+                val r = a + (b - a) * fr
+                dl[c][dlPos] = (x + r * 0.55).toFloat()
+                (x + r) * 0.7
+            }
+            FX_PHASER -> {
+                val lfo = 0.5 + 0.5 * sin(2 * PI * t / p)
+                val fc = 300.0 + 2700.0 * lfo
+                val tn = kotlin.math.tan(PI * fc / rate)
+                val a = (tn - 1) / (tn + 1)
+                var y = x + phOut[c] * 0.6
+                for (k in 0 until 4) {
+                    val z = ph[c][k]
+                    val o = a * y + z
+                    ph[c][k] = y - a * o
+                    y = o
+                }
+                phOut[c] = y
+                (x + y) * 0.6
+            }
+            FX_LOFI -> {
+                // minta-tartas (minden 4. minta) es durva kvantalas
+                if (holdN % 4 == 0) hold[c] = x
+                val q = Math.round(hold[c] * 24.0) / 24.0
+                q
+            }
+            FX_NOISE -> x * (1 - 0.3 * ph01) + (rnd.nextGaussian() * 0.09) * ph01
+            FX_MUTE -> 0.0
+            FX_VINYL -> {
+                vinLp[c] += 0.22 * (x - vinLp[c])
+                var y = vinLp[c] * 0.95 + rnd.nextGaussian() * 0.004
+                if (rnd.nextInt(rate / 25) == 0) y += (rnd.nextDouble() - 0.5) * 0.5
+                y
+            }
+            else -> x
+        }
+    }
+
+    /** Utemre igazitott visszhang; a visszaadott ertek csak a visszhang (a tiszta jel nelkul). */
+    private fun echo(c: Int, input: Double, p: Double): Double {
+        val n = (p * rate).toInt().coerceIn(1, dl[c].size - 1)
+        val r = dl[c][(dlPos - n + dl[c].size) % dl[c].size].toDouble()
+        dl[c][dlPos] = (input + r * 0.5).toFloat()
+        return r * 0.6
+    }
+
+    /** Lagy kapu: az ido elso feleben nyitva, 3 ms-os el. */
+    private fun gate(frac: Double): Double {
+        val e = 0.03
+        return when {
+            frac < e -> frac / e
+            frac < 0.5 -> 1.0
+            frac < 0.5 + e -> 1 - (frac - 0.5) / e
+            else -> 0.0
+        }
+    }
+
     override fun queueInput(inputBuffer: ByteBuffer) {
         val bytes = inputBuffer.remaining()
         if (bytes == 0) return
@@ -83,6 +206,16 @@ class DeckProcessor : BaseAudioProcessor() {
         val target = gain
         val start = curGain
         val eqOn = lowDb != 0f || midDb != 0f || highDb != 0f
+        // effekt: uj effektnel tiszta lappal indulunk; kikapcsolaskor 10 ms alatt usztatunk vissza
+        val want = fxType
+        if (want != 0 && want != fxCur) {
+            if (want == FX_ECHO || want == FX_FLANGER) ensureDelay()
+            resetFx(); fxCur = want
+        }
+        // az Echo elengedes utan lecsengeti a visszhangot (2,5 mp)
+        if (want == 0 && fxCur == FX_ECHO && echoTail == 0L) echoTail = (rate * 2.5).toLong()
+        val period = fxPeriod.toDouble().coerceAtLeast(0.02)
+        val mixStep = 1.0 / (rate * 0.01)
         var sumL = 0.0; var sumR = 0.0; var sLo = 0.0; var sMid = 0.0; var sHi = 0.0
         for (f in 0 until frames) {
             // erosites simitasa a pufferen belul (nincs pattogas)
@@ -91,6 +224,12 @@ class DeckProcessor : BaseAudioProcessor() {
             for (c in 0 until channels) {
                 var x = input.short / 32768.0
                 if (eqOn) x = high[c].process(mid[c].process(low[c].process(x)))
+                if (fxCur == FX_ECHO) {
+                    x += echo(c, if (want == FX_ECHO) x else 0.0, period)
+                } else if (fxCur != 0) {
+                    val wet = fx(fxCur, c, x, fxT.toDouble() / rate, period)
+                    x = x + (wet - x) * fxMix
+                }
                 x *= g
                 // lagy limiter 0,9 felett
                 if (abs(x) > 0.9) x = 0.9 * (if (x > 0) 1 else -1) + 0.1 * tanh((abs(x) - 0.9) / 0.1) * (if (x > 0) 1 else -1)
@@ -98,6 +237,15 @@ class DeckProcessor : BaseAudioProcessor() {
                 out.putShort(s.toInt().toShort())
                 if (c == 0) sumL += x * x else sumR += x * x
                 mono += x
+            }
+            if (fxCur != 0) {
+                fxMix = if (want != 0) (fxMix + mixStep).coerceAtMost(1.0) else (fxMix - mixStep).coerceAtLeast(0.0)
+                fxT++; holdN++
+                if (dl[0].size > 1) dlPos = (dlPos + 1) % dl[0].size
+                if (fxCur == FX_ECHO) {
+                    if (want == FX_ECHO) echoTail = 0L
+                    else if (--echoTail <= 0L) { fxCur = 0; echoTail = 0L }
+                } else if (want == 0 && fxMix <= 0.0) fxCur = 0
             }
             if (channels == 1) sumR = sumL
             mono /= channels
@@ -116,6 +264,30 @@ class DeckProcessor : BaseAudioProcessor() {
             bandLow = sqrt(sLo / frames).toFloat()
             bandMid = sqrt(sMid / frames).toFloat()
             bandHigh = sqrt(sHi / frames).toFloat()
+        }
+    }
+
+    /** Freeverb-fele fesus szuro. */
+    private class Comb(size: Int) {
+        private val buf = DoubleArray(size); private var i = 0; private var store = 0.0
+        fun clear() { buf.fill(0.0); store = 0.0 }
+        fun process(x: Double): Double {
+            val o = buf[i]
+            store = o * 0.8 + store * 0.2
+            buf[i] = x + store * 0.84
+            i = (i + 1) % buf.size
+            return o
+        }
+    }
+
+    private class Allpass(size: Int) {
+        private val buf = DoubleArray(size); private var i = 0
+        fun clear() { buf.fill(0.0) }
+        fun process(x: Double): Double {
+            val b = buf[i]
+            buf[i] = x + b * 0.5
+            i = (i + 1) % buf.size
+            return b - x
         }
     }
 
@@ -175,6 +347,17 @@ class DeckProcessor : BaseAudioProcessor() {
     }
 
     companion object {
+        const val FX_CHOPPA = 1; const val FX_CUT = 2; const val FX_PAN = 3; const val FX_PUMPER = 4
+        const val FX_ECHO = 5; const val FX_REVERB = 6; const val FX_FILTER = 7; const val FX_FLANGER = 8
+        const val FX_LOFI = 9; const val FX_PHASER = 10; const val FX_NOISE = 11; const val FX_BACKSPIN = 12
+        const val FX_MUTE = 13; const val FX_VINYL = 14
+        /** A PC-s sorrend es feliratok. */
+        val FX_LIST = listOf(
+            FX_CHOPPA to "CHOPPA", FX_CUT to "CUT", FX_PAN to "PAN", FX_PUMPER to "PUMPER",
+            FX_ECHO to "ECHO", FX_REVERB to "REVERB", FX_FILTER to "FILTER", FX_FLANGER to "FLANGER",
+            FX_LOFI to "LO-FI", FX_PHASER to "PHASER", FX_NOISE to "NOISE", FX_BACKSPIN to "BACKSPIN",
+            FX_MUTE to "MUTE", FX_VINYL to "BAKELIT"
+        )
         fun dbToLin(db: Float) = 10f.pow(db / 20f)
         @Suppress("unused") fun maxOf3(a: Float, b: Float, c: Float) = max(a, max(b, c))
     }

@@ -226,17 +226,20 @@ fun PcPushButton(
     compact: Boolean = false,
     led: Boolean = true,
     onLong: (() -> Unit)? = null,
+    /** Nyomva tartas jelzese (true = lenyomva, false = elengedve); FX es SLICER padokhoz. */
+    onHold: ((Boolean) -> Unit)? = null,
     onClick: () -> Unit
 ) {
     var down by remember { androidx.compose.runtime.mutableStateOf(false) }
     val click by rememberUpdatedState(onClick)
     val long by rememberUpdatedState(onLong)
+    val hold by rememberUpdatedState(onHold)
     Box(
         modifier
             .height(22.dp)
             .pointerInput(Unit) {
                 detectTapGestures(
-                    onPress = { down = true; tryAwaitRelease(); down = false },
+                    onPress = { down = true; hold?.invoke(true); tryAwaitRelease(); down = false; hold?.invoke(false) },
                     onLongPress = { long?.invoke() },
                     onTap = { click() }
                 )

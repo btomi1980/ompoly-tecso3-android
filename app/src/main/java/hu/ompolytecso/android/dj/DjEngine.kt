@@ -116,12 +116,22 @@ class Deck(val name: Char, ctx: Context) {
     var loopBeats by mutableIntStateOf(0)
     val hotCues = androidx.compose.runtime.mutableStateListOf<Long?>(null, null, null, null)
     private var loopMsg: androidx.media3.exoplayer.PlayerMessage? = null
+    /** Az eppen nyomott effekt (DeckProcessor.FX_*), 0 = nincs. */
+    var fxActive by mutableIntStateOf(0)
+    /** Backspin kozben a lemez visszafele porog. */
+    var backspin by mutableStateOf(false)
+    var spinJob: kotlinx.coroutines.Job? = null
+    /** SLICER: a nyomott szelet (0..7), -1 = nincs; es honnan / mikor indult a nyomas. */
+    var slicerSlot by mutableIntStateOf(-1)
+    var slicerFrom: Pair<Long, Long>? = null
+    /** Visszaterites ide (szam-ido, valos ido) a backspin vegen. */
+    var spinFrom: Pair<Long, Long>? = null
 
     /** Hurok be: a lejatszo pontosan a hurok vegen ugrik vissza (sajat uzenettel, nem figyelessel). */
     fun setLoop(start: Long, end: Long, beats: Int) {
         clearLoop()
         loopStart = start; loopEnd = end; loopBeats = beats
-        loopMsg = player.createMessage { _, _ -> if (loopBeats > 0) player.seekTo(loopStart) }
+        loopMsg = player.createMessage { _, _ -> if (loopEnd > 0) player.seekTo(loopStart) }
             .setLooper(android.os.Looper.getMainLooper())
             .setPosition(end)
             .setDeleteAfterDelivery(false)
@@ -181,6 +191,7 @@ class Deck(val name: Char, ctx: Context) {
         record = recordIndex
         armOn = false
         clearLoop()
+        proc.fxType = 0; fxActive = 0; slicerSlot = -1; slicerFrom = null
         for (i in hotCues.indices) hotCues[i] = null
         tempo = 0f; keyShift = 0
         eqLow = 0f; eqMid = 0f; eqHigh = 0f
@@ -383,6 +394,95 @@ object DjEngine {
     }
 
     fun clearHotCue(d: Deck, i: Int) { d.hotCues[i] = null }
+
+    // ---- SLICER (a PC szerint): az aktualis 8 utemes szakasz 8 szelete; nyomva tartva
+    // a szelet ismetlodik, elengedve a szam ott folytatodik, ahol kozben tartana.
+    fun slicerCurrentSlot(d: Deck): Int {
+        val beat = d.beatMs.coerceAtLeast(1L)
+        val origin = d.track?.analysis?.startMs ?: 0L
+        val rel = (d.positionMs - origin).coerceAtLeast(0L)
+        return ((rel / beat) % 8).toInt()
+    }
+
+    fun slicerDown(d: Deck, slot: Int, sliceBeats: Float) {
+        if (d.track == null || !d.playing) return
+        val beat = d.beatMs.coerceAtLeast(1L)
+        val origin = d.track?.analysis?.startMs ?: 0L
+        val pos = d.player.currentPosition
+        val bar = beat * 8
+        val barStart = origin + ((pos - origin).coerceAtLeast(0L) / bar) * bar
+        val start = barStart + slot * beat
+        val len = (beat * sliceBeats).toLong().coerceAtLeast(40L)
+        if (d.slicerFrom == null) d.slicerFrom = pos to android.os.SystemClock.elapsedRealtime()
+        d.slicerSlot = slot
+        d.setLoop(start, start + len, 0)
+        d.player.seekTo(start)
+    }
+
+    fun slicerUp(d: Deck, slot: Int) {
+        if (d.slicerSlot != slot) return
+        val (p0, t0) = d.slicerFrom ?: return
+        d.clearLoop()
+        d.slicerSlot = -1
+        d.slicerFrom = null
+        val back = p0 + ((android.os.SystemClock.elapsedRealtime() - t0) * d.speed).toLong()
+        d.player.seekTo(back.coerceIn(0L, d.durationMs))
+    }
+
+    // ---- FX: nyomva tartva szol; a hossz utemben (1/4 .. 4), az utemracshoz igazitva
+    fun fxOn(d: Deck, type: Int, beats: Float) {
+        if (d.track == null) return
+        if (type == DeckProcessor.FX_BACKSPIN) { startBackspin(d, beats); return }
+        val beat = d.beatMs.coerceAtLeast(1L)
+        val periodMs = (beat * beats).coerceAtLeast(20f)
+        val origin = d.track?.analysis?.startMs ?: 0L
+        val rel = (d.player.currentPosition - origin).coerceAtLeast(0L)
+        d.proc.fxOffset = ((rel % periodMs.toLong().coerceAtLeast(1L)) / 1000f) / d.speed
+        d.proc.fxPeriod = periodMs / 1000f / d.speed
+        d.proc.fxType = type
+        d.fxActive = type
+    }
+
+    fun fxOff(d: Deck, type: Int) {
+        if (type == DeckProcessor.FX_BACKSPIN) { stopBackspin(d); return }
+        if (d.fxActive == type) { d.proc.fxType = 0; d.fxActive = 0 }
+    }
+
+    /** Backspin: a lemez gyorsulva visszapörög (a hang visszafele "szaggat"), a hossz utan elnemul. */
+    private fun startBackspin(d: Deck, beats: Float) {
+        if (!d.playing || d.backspin) return
+        val p0 = d.player.currentPosition
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        d.spinFrom = p0 to t0
+        d.backspin = true
+        d.fxActive = DeckProcessor.FX_BACKSPIN
+        val lenMs = (d.beatMs * beats / d.speed).toLong().coerceAtLeast(150L)
+        d.spinJob = scope.launch {
+            var p = p0.toDouble()
+            var v = 0.6
+            while (true) {
+                delay(35)
+                val el = android.os.SystemClock.elapsedRealtime() - t0
+                if (el >= lenMs) { d.proc.fxType = DeckProcessor.FX_MUTE; break }
+                v = (v * 1.18).coerceAtMost(5.0)
+                p -= 35 * v
+                if (p <= 0) { d.proc.fxType = DeckProcessor.FX_MUTE; break }
+                d.player.seekTo(p.toLong())
+            }
+        }
+    }
+
+    private fun stopBackspin(d: Deck) {
+        if (!d.backspin) return
+        d.spinJob?.cancel(); d.spinJob = null
+        d.backspin = false
+        d.proc.fxType = 0
+        d.fxActive = 0
+        val (p0, t0) = d.spinFrom ?: return
+        d.spinFrom = null
+        val back = p0 + ((android.os.SystemClock.elapsedRealtime() - t0) * d.speed).toLong()
+        d.player.seekTo(back.coerceIn(0L, d.durationMs))
+    }
 
     fun pause(d: Deck) {
         d.player.pause()
