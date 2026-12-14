@@ -603,10 +603,7 @@ class DjService : android.app.Service() {
     }
 
     private fun notification(): android.app.Notification {
-        val open = android.app.PendingIntent.getActivity(
-            this, 0, Intent(this, hu.ompolytecso.android.ui.MainActivity::class.java),
-            android.app.PendingIntent.FLAG_IMMUTABLE
-        )
+        val open = mixerIntent()
         val t = lead().track
         shownTitle = t?.title
         val b = androidx.core.app.NotificationCompat.Builder(this, "dj")
@@ -619,6 +616,27 @@ class DjService : android.app.Service() {
         session?.let { b.setStyle(androidx.media3.session.MediaStyleNotificationHelper.MediaStyle(it)) }
         return b.build()
     }
+
+    /** Koppintasra az alkalmazas a keverovel nyilik (nem a fooldallal). */
+    private fun mixerIntent(): android.app.PendingIntent = android.app.PendingIntent.getActivity(
+        this, 7,
+        Intent(this, hu.ompolytecso.android.ui.MainActivity::class.java)
+            .putExtra(hu.ompolytecso.android.ui.UiNav.EXTRA_OPEN, hu.ompolytecso.android.ui.UiNav.OPEN_MIXER)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+        android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT
+    )
+
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    private fun connectNotificationController(s: androidx.media3.session.MediaSession) {
+        // A rendszer csak az "ertesites-vezerlo" altal engedelyezett egyedi gombokat (X) mutatja;
+        // MediaSessionService nelkul ezt a vezerlot nekunk kell csatlakoztatni.
+        val hints = android.os.Bundle().apply {
+            putBoolean(androidx.media3.session.MediaController.KEY_MEDIA_NOTIFICATION_CONTROLLER_FLAG, true)
+        }
+        val f = androidx.media3.session.MediaController.Builder(this, s.token).setConnectionHints(hints).buildAsync()
+        f.addListener({ notifController = runCatching { f.get() }.getOrNull() }, androidx.core.content.ContextCompat.getMainExecutor(this))
+    }
+    private var notifController: androidx.media3.session.MediaController? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val nm = getSystemService(android.app.NotificationManager::class.java)
@@ -636,6 +654,7 @@ class DjService : android.app.Service() {
                 .build()
             session = androidx.media3.session.MediaSession.Builder(this, forwards.getValue(DjEngine.a))
                 .setId("expert-jam")
+                .setSessionActivity(mixerIntent())
                 .setCustomLayout(com.google.common.collect.ImmutableList.of(closeButton))
                 .setCallback(object : androidx.media3.session.MediaSession.Callback {
                     override fun onConnect(
@@ -658,6 +677,7 @@ class DjService : android.app.Service() {
                     }
                 })
                 .build()
+            session?.let { connectNotificationController(it) }
         }
         androidx.core.app.ServiceCompat.startForeground(
             this, 4711, notification(), android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
@@ -685,6 +705,8 @@ class DjService : android.app.Service() {
     override fun onDestroy() {
         running = false
         handler.removeCallbacksAndMessages(null)
+        notifController?.release()
+        notifController = null
         session?.release()
         session = null
         hu.ompolytecso.android.quiet.QuietMode.set(this, false)

@@ -17,6 +17,13 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.MoreExecutors
 import hu.ompolytecso.android.player.PlaybackService
 
+/** Kulso keres a felulet fele (pl. az Expert Jam mediavezerlojere koppintottak). */
+object UiNav {
+    var openMixer by mutableStateOf(false)
+    const val EXTRA_OPEN = "hu.ompolytecso.OPEN"
+    const val OPEN_MIXER = "mixer"
+}
+
 class MainActivity : ComponentActivity() {
 
     private val vm: MainViewModel by viewModels()
@@ -28,6 +35,7 @@ class MainActivity : ComponentActivity() {
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
             .launch(Manifest.permission.POST_NOTIFICATIONS)
         handleShare(intent)
+        handleOpen(intent)
         setContent {
             OmpolyTheme { MainScreen(vm, controller) }
         }
@@ -36,6 +44,11 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleShare(intent)
+        handleOpen(intent)
+    }
+
+    private fun handleOpen(intent: Intent?) {
+        if (intent?.getStringExtra(UiNav.EXTRA_OPEN) == UiNav.OPEN_MIXER) UiNav.openMixer = true
     }
 
     /** Megosztott YouTube-link: beírjuk a keresőbe és keresünk. */

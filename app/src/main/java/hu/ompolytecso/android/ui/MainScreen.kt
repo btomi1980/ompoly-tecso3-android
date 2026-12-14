@@ -111,6 +111,10 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
     var update by remember { mutableStateOf<UpdateInfo?>(null) }
     var showMixer by remember { mutableStateOf(false) }
     var showCredits by remember { mutableStateOf(false) }
+    // az Expert Jam mediavezerlojerol nyitva egybol a keverore lepunk
+    LaunchedEffect(UiNav.openMixer) {
+        if (UiNav.openMixer) { showMixer = true; showCredits = false; UiNav.openMixer = false }
+    }
     // Elozo osszeomlas hibaja (ha volt)
     val crashCtx = LocalContext.current
     var crash by remember {
