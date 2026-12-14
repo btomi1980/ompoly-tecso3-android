@@ -111,8 +111,8 @@ class PlaybackService : MediaSessionService() {
             override fun isCommandAvailable(command: Int) = command in extra || super.isCommandAvailable(command)
             override fun hasNextMediaItem() = currentUrl()?.let { StreamQueue.neighbour(it, 1) } != null
             override fun hasPreviousMediaItem() = true
-            override fun seekToNext() = step(1)
-            override fun seekToNextMediaItem() = step(1)
+            override fun seekToNext() { step(1) }
+            override fun seekToNextMediaItem() { step(1) }
             override fun seekToPrevious() { if (currentPosition > 3000 || !step(-1, quiet = true)) seekTo(0) }
             override fun seekToPreviousMediaItem() { if (!step(-1, quiet = true)) seekTo(0) }
 
