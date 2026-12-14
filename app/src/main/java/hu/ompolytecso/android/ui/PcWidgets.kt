@@ -224,6 +224,7 @@ fun PcPushButton(
     enabled: Boolean = true,
     ledColor: Color = Pc.LedGreen,
     compact: Boolean = false,
+    led: Boolean = true,
     onLong: (() -> Unit)? = null,
     onClick: () -> Unit
 ) {
@@ -271,7 +272,7 @@ fun PcPushButton(
             Modifier.padding(top = if (on || down) 1.5.dp else 0.dp, start = if (compact) 1.dp else 3.dp, end = if (compact) 1.dp else 3.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Canvas(Modifier.size(5.dp)) {
+            if (led) Canvas(Modifier.size(5.dp)) {
                 if (on) {
                     drawCircle(ledColor.copy(alpha = 0.35f), size.minDimension)
                     drawCircle(ledColor, size.minDimension / 2.4f)
@@ -280,7 +281,7 @@ fun PcPushButton(
                     drawCircle(Color.White.copy(alpha = 0.07f), size.minDimension / 2.4f, style = Stroke(1f))
                 }
             }
-            androidx.compose.foundation.layout.Spacer(Modifier.width(if (compact) 2.dp else 3.dp))
+            if (led) androidx.compose.foundation.layout.Spacer(Modifier.width(if (compact) 2.dp else 3.dp))
             Text(
                 label,
                 color = when { !enabled -> Color(0xFF5D666B); on -> Color(0xFFEAF2F6); else -> Color(0xFF98A2A8) },

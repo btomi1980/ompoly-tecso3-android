@@ -810,30 +810,34 @@ private fun QueueItem(t: DjTrack) {
             }
             Spacer(Modifier.width(6.dp))
             Column(Modifier.weight(1f)) {
+                // elso sor: a cim a teljes szelessegben
                 Text(t.title, color = Ex.Text, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                val a = t.analysis
-                val info = when (t.state) {
-                    DjState.PREPARING -> "${t.stage} ${(t.progress * 100).toInt()}%"
-                    DjState.ERROR -> "Hiba: ${t.error}"
-                    DjState.READY -> if (a != null) "BPM %.1f · %s · %s".format(a.bpm, a.camelot, fmt(a.durationMs)) else "Kész"
+                // masodik sor: adatok, mellettuk A / B / X
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val a = t.analysis
+                    val info = when (t.state) {
+                        DjState.PREPARING -> "${t.stage} ${(t.progress * 100).toInt()}%"
+                        DjState.ERROR -> "Hiba: ${t.error}"
+                        DjState.READY -> if (a != null) "BPM %.1f · %s · %s".format(a.bpm, a.camelot, fmt(a.durationMs)) else "Kész"
+                    }
+                    Text(
+                        listOf(t.artist, info).filter { it.isNotBlank() }.joinToString(" · "),
+                        color = if (t.state == DjState.ERROR) Color(0xFFFF796F) else Ex.Muted, fontSize = 8.sp,
+                        fontFamily = PcMono, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    val ready = t.state == DjState.READY
+                    PcPushButton("A", false, Modifier.width(26.dp), enabled = ready && !DjEngine.a.playing, compact = true, led = false) {
+                        if (ready && !DjEngine.a.playing) DjEngine.loadTo(DjEngine.a, t)
+                    }
+                    Spacer(Modifier.width(3.dp))
+                    PcPushButton("B", false, Modifier.width(26.dp), enabled = ready && !DjEngine.b.playing, compact = true, led = false) {
+                        if (ready && !DjEngine.b.playing) DjEngine.loadTo(DjEngine.b, t)
+                    }
+                    Spacer(Modifier.width(3.dp))
+                    PcPushButton("✕", false, Modifier.width(26.dp), compact = true, led = false) { DjEngine.remove(t) }
                 }
-                Text(
-                    listOf(t.artist, info).filter { it.isNotBlank() }.joinToString(" · "),
-                    color = if (t.state == DjState.ERROR) Color(0xFFFF796F) else Ex.Muted, fontSize = 8.sp,
-                    fontFamily = PcMono, maxLines = 1, overflow = TextOverflow.Ellipsis
-                )
             }
-            Spacer(Modifier.width(4.dp))
-            val ready = t.state == DjState.READY
-            PcPushButton("A", false, Modifier.width(28.dp), enabled = ready && !DjEngine.a.playing, compact = true) {
-                if (ready && !DjEngine.a.playing) DjEngine.loadTo(DjEngine.a, t)
-            }
-            Spacer(Modifier.width(3.dp))
-            PcPushButton("B", false, Modifier.width(28.dp), enabled = ready && !DjEngine.b.playing, compact = true) {
-                if (ready && !DjEngine.b.playing) DjEngine.loadTo(DjEngine.b, t)
-            }
-            Spacer(Modifier.width(3.dp))
-            PcPushButton("✕", false, Modifier.width(28.dp), compact = true) { DjEngine.remove(t) }
         }
         if (t.state == DjState.PREPARING) {
             LinearProgressIndicator(
