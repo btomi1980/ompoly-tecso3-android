@@ -159,6 +159,13 @@ fun MixerScreen(onClose: () -> Unit) {
     var showSettings by remember { mutableStateOf(false) }
     BackHandler { if (showSettings) showSettings = false else onClose() }
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val st by Settings.state.collectAsState()
+    val keepOn = st.djKeepScreen == 2 || (st.djKeepScreen == 1 && (DjEngine.a.playing || DjEngine.b.playing))
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(keepOn) {
+        view.keepScreenOn = keepOn
+        onDispose { view.keepScreenOn = false }
+    }
 
     Box(
         Modifier
@@ -199,7 +206,9 @@ fun MixerScreen(onClose: () -> Unit) {
 
 @Composable
 private fun MixerTopBar(onClose: () -> Unit, onSettings: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    Box(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+    Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
         Icon(
             Icons.AutoMirrored.Filled.ArrowBack, "Vissza", tint = Ex.Text,
             modifier = Modifier.size(34.dp).clip(CircleShape).clickable(onClick = onClose).padding(6.dp)
@@ -209,16 +218,18 @@ private fun MixerTopBar(onClose: () -> Unit, onSettings: () -> Unit) {
             buildAnnotatedString {
                 withStyle(SpanStyle(color = Ex.Orange, fontSize = 13.sp)) { append("e") }
                 withStyle(SpanStyle(color = Ex.GoldSolid, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)) { append("X") }
-                withStyle(SpanStyle(color = Ex.Orange, fontSize = 13.sp)) { append("pert mi") }
-                withStyle(SpanStyle(color = Ex.GoldSolid, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)) { append("X") }
-                withStyle(SpanStyle(color = Ex.Orange, fontSize = 13.sp)) { append("er") }
+                withStyle(SpanStyle(color = Ex.Orange, fontSize = 13.sp)) { append("pert ") }
+                withStyle(SpanStyle(color = Ex.GoldSolid, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)) { append("J") }
+                withStyle(SpanStyle(color = Ex.Orange, fontSize = 13.sp)) { append("am") }
             },
             fontFamily = Inter, fontWeight = FontWeight.SemiBold
         )
-        Spacer(Modifier.weight(1f))
-        // MASTER a PC szerint: zold panel, felirat, zold->sarga plazma, kek szegmenses %
+    }
+        // MASTER a PC szerint (fekvo nezetben a fejlec kozepen): zold panel, felirat, zold->sarga plazma, kek szegmenses %
         Row(
-            Modifier.pcPanel(10.dp, green = true).padding(horizontal = 8.dp, vertical = 1.dp),
+            Modifier.align(if (landscape) Alignment.Center else Alignment.CenterEnd)
+                .padding(end = if (landscape) 0.dp else 40.dp)
+                .pcPanel(10.dp, green = true).padding(horizontal = 8.dp, vertical = 1.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("MASTER", color = Pc.Label, fontSize = 8.sp, fontFamily = PcMono, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
@@ -229,10 +240,9 @@ private fun MixerTopBar(onClose: () -> Unit, onSettings: () -> Unit) {
             )
             PcLcd("${(DjEngine.master * 100).toInt()}", Modifier.width(40.dp), unit = "%", ghost = "88")
         }
-        Spacer(Modifier.width(4.dp))
         Icon(
             Icons.Filled.Tune, "Mixer beállításai", tint = Ex.GoldSolid,
-            modifier = Modifier.size(34.dp).clip(CircleShape).clickable(onClick = onSettings).padding(6.dp)
+            modifier = Modifier.align(Alignment.CenterEnd).size(34.dp).clip(CircleShape).clickable(onClick = onSettings).padding(6.dp)
         )
     }
 }
@@ -269,7 +279,7 @@ private fun FaderColumn(d: Deck) {
             modifier = Modifier.weight(1f)
         )
         Spacer(Modifier.height(2.dp))
-        Text("VOL", color = Pc.Label, fontSize = 7.sp, fontFamily = PcMono, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Text("FADER", color = Pc.Label, fontSize = 7.sp, fontFamily = PcMono, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
     }
 }
 
@@ -329,7 +339,7 @@ private fun TempoRow(d: Deck) {
         PcSlider(
             value = d.tempo, onChange = { d.tempo = it },
             range = -s.djPitchRange.toFloat()..s.djPitchRange.toFloat(),
-            colors = listOf(Pc.PlasmaBlue), scale = PcScale.Tempo, centered = true,
+            colors = listOf(Pc.PlasmaBlue), scale = PcScale.Tempo, centered = true, thumb = PcThumb.Solid,
             modifier = Modifier.weight(1f)
         )
         if (d.name == 'A') lcd() else key()
@@ -411,18 +421,18 @@ private fun CrossfaderPanel() {
         Text("A", color = Pc.Label, fontWeight = FontWeight.Bold, fontSize = 10.sp, fontFamily = PcMono)
         PcSlider(
             value = DjEngine.crossfader, onChange = { DjEngine.setCrossfaderManual(it) },
-            colors = listOf(Pc.Copper), scale = PcScale.Center, centered = true,
+            colors = listOf(Pc.Copper), scale = PcScale.Center, centered = true, thumb = PcThumb.Solid,
             modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
         )
         Text("B", color = Pc.Label, fontWeight = FontWeight.Bold, fontSize = 10.sp, fontFamily = PcMono)
     }
 }
 
-/** A lemez sugara az 1419 px szeles alapkepen: kisebb a tanyernal, igy korbe latszik az aranytalca. */
-private const val RECORD_R = 420f
-/** Kar szogei: kulso es belso barazda (a PC 12,5° / 38,5°-a erre a lemezmeretre szamolva). */
-private const val ARM_OUTER = 20.25f
-private const val ARM_INNER = 42.1f
+/** A lemez sugara az 1419 px szeles alapkepen, mint a PC-n (71,05%): teljesen takarja az aranytanyert. */
+private const val RECORD_R = 504f
+/** Kar szogei a PC szerint: kulso barazda 12,5°, belso 38,5°. */
+private const val ARM_OUTER = 12.5f
+private const val ARM_INNER = 38.5f
 
 /** A PC-s V2 lemezjatszo: alap + forgo eXpert-lemez + studiofeny + a kar. */
 @Composable
@@ -667,9 +677,11 @@ private fun displayName(ctx: android.content.Context, uri: Uri): String =
 @Composable
 private fun ColumnScope.MixerSettings(onClose: () -> Unit) {
     val s by Settings.state.collectAsState()
-    PanelHeader("eXpert miXer – BEÁLLÍTÁSOK", onClose)
+    PanelHeader("Expert Jam – BEÁLLÍTÁSOK", onClose)
     Spacer(Modifier.height(10.dp))
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Option("Képernyő ébren tartása", "A zene lezárt képernyővel is szól; ez csak azt dönti el, hogy a mixer látható maradjon-e.",
+            listOf(1 to "Lejátszás közben", 2 to "Mindig", 0 to "Soha"), s.djKeepScreen) { v -> Settings.update { it.copy(djKeepScreen = v) } }
         VinylPicker(s.djVinyl) { v -> Settings.update { it.copy(djVinyl = v) } }
         Option("Bakelit stúdiófény", "Álló fény a forgó lemezen, a PC-s eXpert miXer fényei.",
             listOf("" to "Nincs") + LIGHTS.map { it.first to it.second }, s.djLight) { v -> Settings.update { it.copy(djLight = v) } }

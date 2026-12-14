@@ -49,7 +49,9 @@ data class AppSettings(
     /** Lemez a tanyeron: -1 = veletlen, kulonben a lemezlista indexe. */
     val djVinyl: Int = -1,
     /** Bakelit studiofeny: "" = nincs, kulonben a feny azonositoja. */
-    val djLight: String = "shadow1"
+    val djLight: String = "shadow1",
+    /** Kepernyo ebren tartasa a mixerben: 0 = soha, 1 = lejatszas kozben, 2 = mindig. */
+    val djKeepScreen: Int = 1
 )
 
 /** Egyszeru, SharedPreferences-alapu beallitastar. */
@@ -85,7 +87,8 @@ object Settings {
             djAfterTransitionEject = prefs.getBoolean("djAfterTransitionEject", true),
             djAutoLoad = prefs.getBoolean("djAutoLoad", true),
             djVinyl = prefs.getInt("djVinyl", -1),
-            djLight = prefs.getString("djLight", "shadow1")!!
+            djLight = prefs.getString("djLight", "shadow1")!!,
+            djKeepScreen = prefs.getInt("djKeepScreen", 1)
         )
     }
 
@@ -117,6 +120,7 @@ object Settings {
             .putBoolean("djAutoLoad", s.djAutoLoad)
             .putInt("djVinyl", s.djVinyl)
             .putString("djLight", s.djLight)
+            .putInt("djKeepScreen", s.djKeepScreen)
             .apply()
     }
 

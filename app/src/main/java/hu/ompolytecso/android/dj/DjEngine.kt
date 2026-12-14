@@ -545,7 +545,7 @@ class DjService : android.app.Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val nm = getSystemService(android.app.NotificationManager::class.java)
         nm.createNotificationChannel(
-            android.app.NotificationChannel("dj", "eXpert miXer", android.app.NotificationManager.IMPORTANCE_LOW)
+            android.app.NotificationChannel("dj", "Expert Jam", android.app.NotificationManager.IMPORTANCE_LOW)
         )
         val open = android.app.PendingIntent.getActivity(
             this, 0, Intent(this, hu.ompolytecso.android.ui.MainActivity::class.java),
@@ -553,7 +553,7 @@ class DjService : android.app.Service() {
         )
         val n = androidx.core.app.NotificationCompat.Builder(this, "dj")
             .setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle("eXpert miXer")
+            .setContentTitle("Expert Jam")
             .setContentText("A mixer szól")
             .setContentIntent(open)
             .setOngoing(true)

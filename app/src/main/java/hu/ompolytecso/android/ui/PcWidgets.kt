@@ -434,6 +434,8 @@ private fun plasmaTime(active: Boolean): androidx.compose.runtime.State<Float> {
     return t
 }
 
+enum class PcThumb { Ring, Solid }
+
 enum class PcScale { Quarters, Tempo, Center }
 
 /**
@@ -455,6 +457,7 @@ fun PcSlider(
     loop: Pair<Float, Float>? = null,
     enabled: Boolean = true,
     vertical: Boolean = false,
+    thumb: PcThumb = PcThumb.Ring,
     onFinished: () -> Unit = {}
 ) {
     val cur by rememberUpdatedState(value)
@@ -472,14 +475,14 @@ fun PcSlider(
     Canvas(
         modifier
             .then(if (vertical) Modifier.width(26.dp) else Modifier.height(26.dp))
-            .pointerInput(vertical) {
-                val th = (if (vertical) 12.dp else 16.dp).toPx()
+            .pointerInput(vertical, thumb) {
+                val th = (if (thumb == PcThumb.Ring) 22.dp else 20.dp).toPx()
                 detectTapGestures(onTap = { o ->
                     if (en) { change(toValue(if (vertical) o.y else o.x, (if (vertical) size.height else size.width).toFloat(), th)); finished() }
                 })
             }
-            .pointerInput(vertical) {
-                val th = (if (vertical) 12.dp else 16.dp).toPx()
+            .pointerInput(vertical, thumb) {
+                val th = (if (thumb == PcThumb.Ring) 22.dp else 20.dp).toPx()
                 detectDragGestures(
                     onDragEnd = { if (en) finished() },
                     onDragCancel = { if (en) finished() }
@@ -492,7 +495,7 @@ fun PcSlider(
         val w = if (vertical) size.height else size.width
         val h = if (vertical) size.width else size.height
         val draw: DrawScope.() -> Unit = {
-            val thumbW = (if (vertical) 12.dp else 16.dp).toPx()
+            val thumbW = (if (thumb == PcThumb.Ring) 22.dp else 20.dp).toPx()
             val thumbH = 22.dp.toPx()
             val y = h / 2
             val trackH = 8.dp.toPx()
@@ -557,30 +560,57 @@ fun PcSlider(
                 val x = xFrac(it)
                 drawRoundRect(Color(0xFFFFE7A0), Offset(x - 1.dp.toPx(), y - 6.dp.toPx()), Size(2.dp.toPx(), 12.dp.toPx()), CornerRadius(2.dp.toPx()))
             }
-            // sapka: sotet fem keret, kozepen a plazma szinevel izzo mag, feher kozepvonal
-            val core = if (en) colors.last() else Color(0xFF3A4044)
+            // sapka a PC szerint
             val l = tx - thumbW / 2
             val t = y - thumbH / 2
             val ccr = CornerRadius(3.dp.toPx())
-            drawRoundRect(Color.Black.copy(alpha = 0.6f), Offset(l, t + 2.dp.toPx()), Size(thumbW, thumbH), ccr)
-            drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF5A6065), Color(0xFF2F3337), Color(0xFF1D2023)), startY = t, endY = t + thumbH),
-                Offset(l, t), Size(thumbW, thumbH), ccr)
-            // kefeles a sapkan
-            var sx = l + 1.dp.toPx()
-            while (sx < l + thumbW - 1.dp.toPx()) {
-                drawLine(Color.Black.copy(alpha = 0.3f), Offset(sx, t + 1f), Offset(sx, t + thumbH - 1f), 1f)
-                sx += 3.dp.toPx()
+            drawRoundRect(Color.Black.copy(alpha = 0.55f), Offset(l, t + 3.dp.toPx()), Size(thumbW, thumbH), ccr)
+            if (thumb == PcThumb.Ring) {
+                // Ureges negyzetgyuru: 5px-es fem perem, a 12px-es nyilason at latszik a plazma vege.
+                val rim = 5.dp.toPx()
+                val ring = Path().apply {
+                    fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+                    addRoundRect(RoundRect(l, t, l + thumbW, t + thumbH, ccr))
+                    addRect(androidx.compose.ui.geometry.Rect(l + rim, t + rim, l + thumbW - rim, t + thumbH - rim))
+                }
+                clipPath(ring) {
+                    // felso / also perem: fuggoleges atmenet, bal / jobb: vizszintes
+                    drawRect(Brush.verticalGradient(0f to Color(0xFF50565B), .25f to Color(0xFF34393D), .68f to Color(0xFF202427), 1f to Color(0xFF111416),
+                        startY = t, endY = t + rim), Offset(l, t), Size(thumbW, rim))
+                    drawRect(Brush.verticalGradient(0f to Color(0xFF34393D), .48f to Color(0xFF202427), 1f to Color(0xFF101315),
+                        startY = t + thumbH - rim, endY = t + thumbH), Offset(l, t + thumbH - rim), Size(thumbW, rim))
+                    drawRect(Brush.horizontalGradient(0f to Color(0xFF454B50), .55f to Color(0xFF292E32), 1f to Color(0xFF171A1D),
+                        startX = l, endX = l + rim), Offset(l, t + rim), Size(rim, thumbH - 2 * rim))
+                    drawRect(Brush.horizontalGradient(0f to Color(0xFF171A1D), .45f to Color(0xFF292E32), 1f to Color(0xFF454B50),
+                        startX = l + thumbW - rim, endX = l + thumbW), Offset(l + thumbW - rim, t + rim), Size(rim, thumbH - 2 * rim))
+                    // mely nyilas: sotet belso el
+                    val k = Color.Black.copy(alpha = 0.72f)
+                    drawRect(k, Offset(l + rim, t + rim - 1.dp.toPx()), Size(thumbW - 2 * rim, 1.dp.toPx()))
+                    drawRect(k, Offset(l + rim, t + thumbH - rim), Size(thumbW - 2 * rim, 1.dp.toPx()))
+                    drawRect(k, Offset(l + rim - 1.dp.toPx(), t + rim), Size(1.dp.toPx(), thumbH - 2 * rim))
+                    drawRect(k, Offset(l + thumbW - rim, t + rim), Size(1.dp.toPx(), thumbH - 2 * rim))
+                    drawLine(Color.White.copy(alpha = 0.2f), Offset(l + 2f, t + 0.5f), Offset(l + thumbW - 2f, t + 0.5f), 1f)
+                }
+                drawRoundRect(Color(0xFF0B0E10), Offset(l, t), Size(thumbW, thumbH), ccr, style = Stroke(1f))
+                // feher mutato csak a felso es also szaron
+                val pw = 2.dp.toPx()
+                drawRect(Brush.verticalGradient(listOf(Color.White, Color(0xFFCFD6DA)), startY = t, endY = t + rim),
+                    Offset(tx - pw / 2, t), Size(pw, rim))
+                drawRect(Brush.verticalGradient(listOf(Color(0xFFCFD6DA), Color.White), startY = t + thumbH - rim, endY = t + thumbH),
+                    Offset(tx - pw / 2, t + thumbH - rim), Size(pw, rim))
+            } else {
+                // Tomor sapka (tempo, crossfader): femes atmenet, finom bordazat, feher kozepvonal a kozepso 70%-ban
+                drawRoundRect(Brush.verticalGradient(0f to Color(0xFF444D53), .44f to Color(0xFF2A3135), .56f to Color(0xFF171C1F), 1f to Color(0xFF333A3F),
+                    startY = t, endY = t + thumbH), Offset(l, t), Size(thumbW, thumbH), ccr)
+                var sx = l
+                while (sx < l + thumbW) {
+                    drawLine(Color.White.copy(alpha = 0.07f), Offset(sx + 0.5f, t + 1f), Offset(sx + 0.5f, t + thumbH - 1f), 1f)
+                    sx += 3.dp.toPx()
+                }
+                drawLine(Color.White.copy(alpha = 0.28f), Offset(l + 2f, t + 0.5f), Offset(l + thumbW - 2f, t + 0.5f), 1f)
+                drawRoundRect(Color.Black.copy(alpha = 0.75f), Offset(l, t), Size(thumbW, thumbH), ccr, style = Stroke(1f))
+                drawLine(Color.White.copy(alpha = 0.9f), Offset(tx, t + thumbH * 0.15f), Offset(tx, t + thumbH * 0.85f), 2.dp.toPx())
             }
-            drawLine(Color.White.copy(alpha = 0.35f), Offset(l + 2f, t + 0.5f), Offset(l + thumbW - 2f, t + 0.5f), 1f)
-            // belso ablak a maggal
-            val iw = thumbW * 0.55f
-            val ih = thumbH * 0.42f
-            drawRoundRect(Color(0xFF0E1012), Offset(tx - iw / 2 - 1f, y - ih / 2 - 1f), Size(iw + 2f, ih + 2f), CornerRadius(1.5.dp.toPx()))
-            drawRoundRect(Brush.radialGradient(listOf(lerp(core, Color.White, 0.25f), core.copy(alpha = 0.75f), core.copy(alpha = 0.35f)),
-                center = Offset(tx, y), radius = iw), Offset(tx - iw / 2, y - ih / 2), Size(iw, ih), CornerRadius(1.dp.toPx()))
-            // feher kozepvonal fent es lent
-            drawLine(Color.White.copy(alpha = 0.92f), Offset(tx, t + 1.5.dp.toPx()), Offset(tx, y - ih / 2 - 1.5f), 1.5.dp.toPx())
-            drawLine(Color.White.copy(alpha = 0.92f), Offset(tx, y + ih / 2 + 1.5f), Offset(tx, t + thumbH - 1.5.dp.toPx()), 1.5.dp.toPx())
         }
         if (vertical) {
             // 90 fokkal elforgatva: a vizszintes x tengely lefele mutat, a "fent = 1" miatt tukrozve

@@ -318,7 +318,7 @@ private fun TopBar(onMixerClick: () -> Unit, onDownloadsClick: () -> Unit, onSet
                 .clickable(onClick = onMixerClick),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Filled.Album, "eXpert miXer", tint = Color(0xFF6E9BFF), modifier = Modifier.size(22.dp))
+            Icon(Icons.Filled.Album, "Expert Jam", tint = Color(0xFF6E9BFF), modifier = Modifier.size(22.dp))
         }
         Spacer(Modifier.width(8.dp))
         Box(Modifier.clip(CircleShape).clickable(onClick = onDownloadsClick)) {
