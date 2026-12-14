@@ -127,7 +127,10 @@ fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun <T> Option(title: String, hint: String?, options: List<Pair<T, String>>, value: T, onSelect: (T) -> Unit) {
+fun <T> Option(
+    title: String, hint: String?, options: List<Pair<T, String>>, value: T,
+    trailing: (@Composable () -> Unit)? = null, onSelect: (T) -> Unit
+) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -141,6 +144,7 @@ fun <T> Option(title: String, hint: String?, options: List<Pair<T, String>>, val
         Spacer(Modifier.height(8.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             options.forEach { (v, label) -> Chip(label, v == value) { onSelect(v) } }
+            trailing?.invoke()
         }
     }
 }

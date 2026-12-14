@@ -400,7 +400,7 @@ object DjEngine {
         if (!automix) return
         val other = if (d === a) b else a
         if (transitionFrom == null && other.track != null && !other.playing) startTransition(d, other, 1500)
-        afterOutgoing(d)
+        afterOutgoing(d, ended = true)
     }
 
     // ------------------------------------------------------------ automix
@@ -434,8 +434,8 @@ object DjEngine {
             crossfader = xfFrom + (xfTo - xfFrom) * t
             if (t >= 1f) {
                 transitionFrom = null
-                from.player.pause()
-                afterOutgoing(from)
+                if (Settings.current.djAfterTransition != 2) from.player.pause()
+                afterOutgoing(from, ended = false)
                 val to = if (from === a) b else a
                 startTempoReturn(to, now)
             }
@@ -504,8 +504,12 @@ object DjEngine {
     }
 
     /** A kimeno deck sorsa az atvezetes utan; utana a kovetkezo szam felkerulhet. */
-    private fun afterOutgoing(d: Deck) {
-        if (Settings.current.djAfterTransitionEject) d.eject()
+    private fun afterOutgoing(d: Deck, ended: Boolean) {
+        when (Settings.current.djAfterTransition) {
+            0 -> d.eject()
+            // a nemán tovabb porgo lemez a vegen lekerul, hogy jöhessen a kovetkezo szam
+            2 -> if (ended) d.eject()
+        }
     }
 
     /** Legkisebb felhang-eltolas (-2..+2), amivel a ket hangnem Camelot szerint osszeillik. */

@@ -368,6 +368,7 @@ private fun TempoRow(d: Deck) {
             value = d.tempo, onChange = { d.tempo = it },
             range = -s.djPitchRange.toFloat()..s.djPitchRange.toFloat(),
             colors = listOf(Pc.PlasmaBlue), scale = PcScale.Tempo, centered = true,
+            onDoubleTap = { d.tempo = 0f },
             modifier = Modifier.weight(1f)
         )
         if (d.name == 'A') lcd() else key()
@@ -826,15 +827,17 @@ private fun CacheSettings(limitMb: Int) {
     Option(
         "DJ-gyorsítótár mérete",
         "A „+ DJ” gombbal letöltött hangsávok helye. Ha betelik, a legrégebben használt számok törlődnek; a deckeken és a sorban lévők nem. Most foglalt: ${mb(used)}",
-        listOf(250 to "250 MB", 500 to "500 MB", 1024 to "1 GB", 2048 to "2 GB"), limitMb
-    ) { v -> Settings.update { it.copy(djCacheMb = v) } }
-    PillButton("Gyorsítótár ürítése") {
-        scope.launch {
-            val freed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { hu.ompolytecso.android.dj.DjCache.clear(ctx) }
-            android.widget.Toast.makeText(ctx, "Felszabadult: ${mb(freed)}", android.widget.Toast.LENGTH_SHORT).show()
-            stamp++
+        listOf(250 to "250 MB", 500 to "500 MB", 1024 to "1 GB", 2048 to "2 GB"), limitMb,
+        trailing = {
+            PillButton("Gyorsítótár ürítése") {
+                scope.launch {
+                    val freed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { hu.ompolytecso.android.dj.DjCache.clear(ctx) }
+                    android.widget.Toast.makeText(ctx, "Felszabadult: ${mb(freed)}", android.widget.Toast.LENGTH_SHORT).show()
+                    stamp++
+                }
+            }
         }
-    }
+    ) { v -> Settings.update { it.copy(djCacheMb = v) } }
 }
 
 @Composable
@@ -848,7 +851,7 @@ private fun ColumnScope.MixerSettings(onClose: () -> Unit) {
         CacheSettings(s.djCacheMb)
         VinylPicker(s.djVinyl) { v -> Settings.update { it.copy(djVinyl = v) } }
         Option("Bakelit stúdiófény", "Álló fény a forgó lemezen, a PC-s eXpert miXer fényei.",
-            listOf("" to "Nincs") + LIGHTS.map { it.first to it.second }, s.djLight) { v -> Settings.update { it.copy(djLight = v) } }
+            LIGHTS.map { it.first to it.second }, s.djLight) { v -> Settings.update { it.copy(djLight = v) } }
         Option("Automix", "A sorból a számok maguktól követik egymást, átvezetéssel.",
             listOf(true to "Be", false to "Ki"), s.djAutomix) { v -> Settings.update { it.copy(djAutomix = v) } }
         Option("Átvezetés hossza", null,
@@ -866,7 +869,7 @@ private fun ColumnScope.MixerSettings(onClose: () -> Unit) {
         Option("Auto Gain (hangerő-kiegyenlítés)", "Minden szám ugyanolyan hangosan szól. A PC-s alapérték -9 LUFS.",
             listOf(0 to "Ki", -14 to "-14 LUFS", -11 to "-11 LUFS", -9 to "-9 LUFS"), s.djAutoGain) { v -> Settings.update { it.copy(djAutoGain = v) } }
         Option("Átvezetés után a kimenő lemez", null,
-            listOf(true to "Lekerül", false to "Megáll"), s.djAfterTransitionEject) { v -> Settings.update { it.copy(djAfterTransitionEject = v) } }
+            listOf(0 to "Lekerül", 1 to "Megáll", 2 to "Pöröghet tovább"), s.djAfterTransition) { v -> Settings.update { it.copy(djAfterTransition = v) } }
         Option("A következő szám felrakása", null,
             listOf(true to "Automatikusan", false to "Kézzel"), s.djAutoLoad) { v -> Settings.update { it.copy(djAutoLoad = v) } }
         Spacer(Modifier.height(8.dp))

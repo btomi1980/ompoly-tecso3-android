@@ -468,6 +468,7 @@ fun PcSlider(
     enabled: Boolean = true,
     vertical: Boolean = false,
     thumb: PcThumb = PcThumb.Ring,
+    onDoubleTap: (() -> Unit)? = null,
     onFinished: () -> Unit = {}
 ) {
     val cur by rememberUpdatedState(value)
@@ -475,6 +476,7 @@ fun PcSlider(
     val finished by rememberUpdatedState(onFinished)
     val en by rememberUpdatedState(enabled)
     val rng by rememberUpdatedState(range)
+    val dbl by rememberUpdatedState(onDoubleTap)
     val plasma = rememberPlasma()
     val time = plasmaTime(enabled)
     fun toValue(pos: Float, len: Float, thumb: Float): Float {
@@ -487,7 +489,7 @@ fun PcSlider(
             .then(if (vertical) Modifier.width(26.dp) else Modifier.height(26.dp))
             .pointerInput(vertical, thumb) {
                 val th = (if (thumb == PcThumb.Ring) 22.dp else 20.dp).toPx()
-                detectTapGestures(onTap = { o ->
+                detectTapGestures(onDoubleTap = if (dbl == null) null else { _ -> if (en) { dbl?.invoke(); finished() } }, onTap = { o ->
                     if (en) { change(toValue(if (vertical) o.y else o.x, (if (vertical) size.height else size.width).toFloat(), th)); finished() }
                 })
             }

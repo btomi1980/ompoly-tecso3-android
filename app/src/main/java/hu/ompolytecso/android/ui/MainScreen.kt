@@ -208,7 +208,13 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
                 when (panel) {
                     Panel.SEARCH -> SearchContent(vm, controller, now)
                     Panel.DOWNLOADS -> DownloadsPanel { panel = Panel.SEARCH }
-                    Panel.SETTINGS -> SettingsPanel(onClose = { panel = Panel.SEARCH }, onUpdateFound = { update = it })
+                    Panel.SETTINGS -> {
+                        // 25%-kal kisebb leptek, mint az Expert Jam beallitasainal
+                        val dens = androidx.compose.ui.platform.LocalDensity.current
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(dens.density * 0.75f, dens.fontScale)
+                        ) { SettingsPanel(onClose = { panel = Panel.SEARCH }, onUpdateFound = { update = it }) }
+                    }
                 }
             }
             Spacer(Modifier.height(8.dp))
