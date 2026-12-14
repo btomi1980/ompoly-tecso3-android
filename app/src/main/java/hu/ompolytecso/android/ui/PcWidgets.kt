@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -671,5 +672,51 @@ fun PcKnob(label: String, value: Float, onChange: (Float) -> Unit, knob: Dp = 30
             drawLine(m, Offset(c.x + r + 3.dp.toPx(), yy - 2.dp.toPx()), Offset(c.x + r + 3.dp.toPx(), yy + 2.dp.toPx()), 1.2f)
         }
         Text(label, color = Color(0xFFE6ECEE), fontSize = 8.sp, fontFamily = PcMono, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp)
+    }
+}
+
+val Dseg14 = FontFamily(Font(R.font.dseg14_bold, FontWeight.Bold))
+
+/**
+ * EQ-gomb egyetlen rajzfeluleten, a kapott helyet kitoltve: felul a nulla-potty, kozepen a
+ * gomb, mellette alul "−" / "+", legalul a felirat. Igy keskeny, alacsony oszlopban sem csuszik szet.
+ */
+@Composable
+fun PcKnobCell(label: String, value: Float, onChange: (Float) -> Unit, modifier: Modifier = Modifier) {
+    val cur by rememberUpdatedState(value)
+    val change by rememberUpdatedState(onChange)
+    val tm = androidx.compose.ui.text.rememberTextMeasurer()
+    Canvas(
+        modifier
+            .pointerInput(Unit) { detectDragGestures { _, d -> change((cur + (d.x - d.y) / 6f).coerceIn(-24f, 6f)) } }
+            .pointerInput(Unit) { detectTapGestures(onDoubleTap = { change(0f) }) }
+    ) {
+        val lbl = tm.measure(label, androidx.compose.ui.text.TextStyle(
+            color = Color(0xFFE6ECEE), fontSize = 8.sp, fontFamily = PcMono, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp))
+        val labelH = lbl.size.height.toFloat()
+        val dotGap = 4.dp.toPx()
+        val avail = size.height - labelH - dotGap - 2.dp.toPx()
+        val r = minOf(avail / 2, size.width / 2 - 7.dp.toPx(), 15.dp.toPx()).coerceAtLeast(4.dp.toPx())
+        val c = Offset(size.width / 2, dotGap + (avail - 2 * r) / 2 + r)
+        drawCircle(Color(0xFFDDE3E6), 1.2.dp.toPx(), Offset(c.x, c.y - r - 2.5.dp.toPx()))
+        drawCircle(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.7f), Color.Transparent),
+            center = c + Offset(0f, 2.dp.toPx()), radius = r * 1.25f), r * 1.25f, c + Offset(0f, 2.dp.toPx()))
+        drawCircle(Color(0xFF0A0B0C), r, c)
+        drawCircle(Brush.radialGradient(
+            0f to Color(0xFF7A8084), 0.35f to Color(0xFF3B4044), 0.75f to Color(0xFF1C1F22), 1f to Color(0xFF111315),
+            center = Offset(c.x - r * 0.3f, c.y - r * 0.4f), radius = r * 1.3f
+        ), r * 0.94f, c)
+        drawArc(Color.White.copy(alpha = 0.25f), 200f, 120f, false, c - Offset(r * 0.9f, r * 0.9f), Size(r * 1.8f, r * 1.8f), style = Stroke(1f))
+        val v = cur
+        val a = if (v <= 0f) -90f - (v / -24f) * 135f else -90f + (v / 6f) * 135f
+        val rad = Math.toRadians(a.toDouble())
+        drawLine(Color.White, c + Offset((r * 0.2f * cos(rad)).toFloat(), (r * 0.2f * sin(rad)).toFloat()),
+            c + Offset((r * 0.72f * cos(rad)).toFloat(), (r * 0.72f * sin(rad)).toFloat()), 2.dp.toPx(), cap = StrokeCap.Round)
+        val yy = c.y + r * 0.85f
+        val m = Color(0xFFB9C2C6)
+        drawLine(m, Offset(c.x - r - 5.dp.toPx(), yy), Offset(c.x - r - 2.dp.toPx(), yy), 1.2f)
+        drawLine(m, Offset(c.x + r + 2.dp.toPx(), yy), Offset(c.x + r + 5.dp.toPx(), yy), 1.2f)
+        drawLine(m, Offset(c.x + r + 3.5.dp.toPx(), yy - 1.5.dp.toPx()), Offset(c.x + r + 3.5.dp.toPx(), yy + 1.5.dp.toPx()), 1.2f)
+        drawText(lbl, topLeft = Offset((size.width - lbl.size.width) / 2, size.height - labelH))
     }
 }

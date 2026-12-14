@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -262,7 +263,7 @@ private fun MasterPanel(modifier: Modifier) {
             colors = listOf(Color(0xFF2BD97C), Color(0xFF44FF9C), Color(0xFFE6F25A)),
             modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
         )
-        PcLcd("${(DjEngine.master * 100).toInt()}", Modifier.width(58.dp), unit = "%", ghost = "888")
+        PcLcd("${(DjEngine.master * 100).toInt()}", unit = "%", ghost = "888")
     }
 }
 
@@ -413,18 +414,10 @@ private fun PadRow(
 /** A deck sajat EQ-oszlopa a fader mellett: HI / MID / LO egymas alatt, a hely szerint meretezve. */
 @Composable
 private fun DeckEq(d: Deck) {
-    BoxWithConstraints(Modifier.fillMaxHeight().width(52.dp).pcBox()) {
-        val h = maxHeight
-        val knob = ((h - 8.dp) / 3 - 20.dp).coerceIn(16.dp, 30.dp)
-        Column(
-            Modifier.fillMaxSize().padding(vertical = 2.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceEvenly
-        ) {
-            PcKnob("HI", d.eqHigh, { d.eqHigh = it }, knob)
-            PcKnob("MID", d.eqMid, { d.eqMid = it }, knob)
-            PcKnob("LO", d.eqLow, { d.eqLow = it }, knob)
-        }
+    Column(Modifier.fillMaxHeight().width(48.dp).pcBox().padding(vertical = 4.dp)) {
+        PcKnobCell("HI", d.eqHigh, { d.eqHigh = it }, Modifier.weight(1f).fillMaxWidth())
+        PcKnobCell("MID", d.eqMid, { d.eqMid = it }, Modifier.weight(1f).fillMaxWidth())
+        PcKnobCell("LO", d.eqLow, { d.eqLow = it }, Modifier.weight(1f).fillMaxWidth())
     }
 }
 
@@ -585,12 +578,18 @@ private fun DeckDisplay(d: Deck, compact: Boolean) {
             .border(1.dp, Color(0xFF16332D), RoundedCornerShape(8.dp))
             .padding(horizontal = 10.dp, vertical = 5.dp)
     ) {
-        Text(
-            if (t == null) "– ÜRES DECK –" else listOf(t.artist, t.title).filter { it.isNotBlank() }.joinToString(" – ").uppercase(),
-            color = if (t == null) vfd.copy(alpha = 0.45f) else vfd, style = glow,
-            fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = big, letterSpacing = 1.sp, maxLines = 1,
-            modifier = Modifier.basicMarquee()
-        )
+        // 14 szegmenses alfanumerikus kijelzo; az ekezetes betuket, mint a hardveres kijelzok, alapbetuvel irjuk
+        val raw = if (t == null) "URES DECK" else listOf(t.artist, t.title).filter { it.isNotBlank() }.joinToString(" - ")
+        val txt = java.text.Normalizer.normalize(raw, java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{Mn}+"), "").uppercase()
+        Box(Modifier.fillMaxWidth().clipToBounds()) {
+            Text("~".repeat(40), color = dim, fontFamily = Dseg14, fontSize = big, maxLines = 1, softWrap = false)
+            Text(
+                txt, color = if (t == null) vfd.copy(alpha = 0.55f) else vfd, style = glow,
+                fontFamily = Dseg14, fontSize = big, maxLines = 1, softWrap = false,
+                modifier = Modifier.basicMarquee()
+            )
+        }
         Spacer(Modifier.height(3.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             val bpm = d.bpmNow?.let { "%.1f".format(java.util.Locale.US, it) }
