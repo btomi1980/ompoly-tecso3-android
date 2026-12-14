@@ -762,92 +762,85 @@ private fun QueueBlock(modifier: Modifier, lazy: Boolean) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris: List<Uri> ->
         uris.forEach { u -> DjEngine.addLocal(u, displayName(ctx, u)) }
     }
-    Column(modifier.fillMaxWidth().exPanel().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier.fillMaxWidth().pcBox().padding(8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("SOR", color = Ex.GoldSolid, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
+            Text("SOR", color = Pc.Label, fontSize = 9.sp, fontFamily = PcMono, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            Spacer(Modifier.width(8.dp))
+            Text("${DjEngine.queue.size} SZÁM", color = Ex.Muted, fontSize = 8.sp, fontFamily = PcMono, letterSpacing = 1.sp)
             Spacer(Modifier.weight(1f))
-            PillButton("+ Zene a telefonról", Ex.Green) { picker.launch("audio/*") }
+            PcPushButton("SHUFFLE", false, Modifier.width(58.dp), compact = true) { DjEngine.shuffle() }
+            Spacer(Modifier.width(4.dp))
+            PcPushButton("TÖRLÉS", false, Modifier.width(52.dp), compact = true) { DjEngine.clearQueue() }
+            Spacer(Modifier.width(4.dp))
+            PcPushButton("+ TELEFONRÓL", false, Modifier.width(84.dp), compact = true) { picker.launch("audio/*") }
         }
         if (DjEngine.queue.isEmpty()) {
             Text(
                 "A sor üres. Tegyél bele számot a keresési találatok „+ DJ” gombjával, a Letöltések / Zene fülről, vagy a telefonról.",
-                color = Ex.Muted, fontSize = 12.sp, lineHeight = 17.sp
+                color = Ex.Muted, fontSize = 10.sp, lineHeight = 14.sp
             )
         }
         if (lazy) {
             androidx.compose.foundation.lazy.LazyColumn(
                 Modifier.weight(1f, fill = true),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) { items(DjEngine.queue.toList(), key = { it.id }) { t -> QueueItem(t) } }
         } else {
             DjEngine.queue.toList().forEach { t -> QueueItem(t) }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("${DjEngine.queue.size} SZÁM A SORBAN", color = Ex.Muted, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
-            Spacer(Modifier.weight(1f))
-            Icon(Icons.Filled.Shuffle, "Keverés", tint = Ex.Text, modifier = Modifier.size(32.dp).clip(CircleShape).clickable { DjEngine.shuffle() }.padding(6.dp))
-            Icon(Icons.Filled.Delete, "Sor törlése", tint = Ex.Text, modifier = Modifier.size(32.dp).clip(CircleShape).clickable { DjEngine.clearQueue() }.padding(6.dp))
-        }
     }
 }
 
+/** Egy szam a sorban, a pult elemeinek mereteben: borito, cim, adatok, A / B / X egy sorban. */
 @Composable
 private fun QueueItem(t: DjTrack) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(Color(0xFF111614))
-            .border(BorderStroke(1.dp, Ex.Gold), RoundedCornerShape(10.dp))
-            .padding(8.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF151A18), Color(0xFF0B0F0D))))
+            .border(BorderStroke(1.dp, Ex.Gold.copy(alpha = 0.55f)), RoundedCornerShape(8.dp))
+            .padding(horizontal = 6.dp, vertical = 5.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF2A302E)), contentAlignment = Alignment.Center) {
-                if (t.thumbnail != null) AsyncImage(t.thumbnail, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                else Text("♫", color = Ex.GoldSolid, fontSize = 18.sp)
+            Box(Modifier.size(32.dp).clip(RoundedCornerShape(5.dp)).background(Color(0xFF2A302E)), contentAlignment = Alignment.Center) {
+                val th = t.thumbnail
+                if (th != null) AsyncImage(th, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                else Text("♫", color = Ex.GoldSolid, fontSize = 14.sp)
             }
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(6.dp))
             Column(Modifier.weight(1f)) {
-                Text(t.title, color = Ex.Text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(t.title, color = Ex.Text, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val a = t.analysis
                 val info = when (t.state) {
                     DjState.PREPARING -> "${t.stage} ${(t.progress * 100).toInt()}%"
                     DjState.ERROR -> "Hiba: ${t.error}"
-                    DjState.READY -> if (a != null) "BPM %.1f · %s · %s · %s".format(a.bpm, a.keyName, a.camelot, fmt(a.durationMs)) else "Kész"
+                    DjState.READY -> if (a != null) "BPM %.1f · %s · %s".format(a.bpm, a.camelot, fmt(a.durationMs)) else "Kész"
                 }
                 Text(
                     listOf(t.artist, info).filter { it.isNotBlank() }.joinToString(" · "),
-                    color = if (t.state == DjState.ERROR) Color(0xFFFF796F) else Ex.Muted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                    color = if (t.state == DjState.ERROR) Color(0xFFFF796F) else Ex.Muted, fontSize = 8.sp,
+                    fontFamily = PcMono, maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
             }
+            Spacer(Modifier.width(4.dp))
+            val ready = t.state == DjState.READY
+            PcPushButton("A", false, Modifier.width(28.dp), enabled = ready && !DjEngine.a.playing, compact = true) {
+                if (ready && !DjEngine.a.playing) DjEngine.loadTo(DjEngine.a, t)
+            }
+            Spacer(Modifier.width(3.dp))
+            PcPushButton("B", false, Modifier.width(28.dp), enabled = ready && !DjEngine.b.playing, compact = true) {
+                if (ready && !DjEngine.b.playing) DjEngine.loadTo(DjEngine.b, t)
+            }
+            Spacer(Modifier.width(3.dp))
+            PcPushButton("✕", false, Modifier.width(28.dp), compact = true) { DjEngine.remove(t) }
         }
         if (t.state == DjState.PREPARING) {
             LinearProgressIndicator(
                 progress = { t.progress }, color = Ex.Green, trackColor = Color(0xFF2E3432),
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(3.dp)
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp).height(2.dp)
             )
         }
-        Spacer(Modifier.height(6.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            val ready = t.state == DjState.READY
-            QBtn("A", ready && !DjEngine.a.playing, Modifier.weight(1f)) { DjEngine.loadTo(DjEngine.a, t) }
-            QBtn("B", ready && !DjEngine.b.playing, Modifier.weight(1f)) { DjEngine.loadTo(DjEngine.b, t) }
-            QBtn("✕", true, Modifier.weight(1f)) { DjEngine.remove(t) }
-        }
-    }
-}
-
-@Composable
-private fun QBtn(label: String, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Box(
-        modifier
-            .height(28.dp)
-            .clip(RoundedCornerShape(6.dp))
-            .border(1.dp, if (enabled) Ex.Gold else Color(0xFF2E3432), RoundedCornerShape(6.dp))
-            .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(label, color = if (enabled) Ex.Text else Ex.Muted, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
     }
 }
 
