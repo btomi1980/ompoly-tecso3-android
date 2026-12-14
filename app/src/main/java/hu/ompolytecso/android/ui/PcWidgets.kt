@@ -223,6 +223,7 @@ fun PcPushButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     ledColor: Color = Pc.LedGreen,
+    compact: Boolean = false,
     onLong: (() -> Unit)? = null,
     onClick: () -> Unit
 ) {
@@ -267,7 +268,7 @@ fun PcPushButton(
         contentAlignment = Alignment.Center
     ) {
         androidx.compose.foundation.layout.Row(
-            Modifier.padding(top = if (on || down) 1.5.dp else 0.dp, start = 3.dp, end = 3.dp),
+            Modifier.padding(top = if (on || down) 1.5.dp else 0.dp, start = if (compact) 1.dp else 3.dp, end = if (compact) 1.dp else 3.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Canvas(Modifier.size(5.dp)) {
@@ -279,11 +280,12 @@ fun PcPushButton(
                     drawCircle(Color.White.copy(alpha = 0.07f), size.minDimension / 2.4f, style = Stroke(1f))
                 }
             }
-            androidx.compose.foundation.layout.Spacer(Modifier.width(3.dp))
+            androidx.compose.foundation.layout.Spacer(Modifier.width(if (compact) 2.dp else 3.dp))
             Text(
                 label,
                 color = when { !enabled -> Color(0xFF5D666B); on -> Color(0xFFEAF2F6); else -> Color(0xFF98A2A8) },
-                fontFamily = PcMono, fontSize = 7.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.8.sp,
+                fontFamily = PcMono, fontSize = if (compact) 6.sp else 7.sp, fontWeight = FontWeight.Medium,
+                letterSpacing = if (compact) 0.1.sp else 0.8.sp,
                 maxLines = 1, softWrap = false,
                 // betu-alatti/folotti hely nelkul, hogy a LED-del egy vonalban, a gomb kozepen uljon
                 style = androidx.compose.ui.text.TextStyle(

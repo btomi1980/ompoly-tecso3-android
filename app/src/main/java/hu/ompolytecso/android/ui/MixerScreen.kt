@@ -202,12 +202,16 @@ fun MixerScreen(onClose: () -> Unit) {
                     DeckBlock(DjEngine.b, Modifier.weight(1f).fillMaxHeight(), compact = true)
                 }
             } else {
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DeckBlock(DjEngine.a, Modifier.fillMaxWidth(), compact = false)
+                // Allo: a ket lejatszo egymas mellett (faderrel, EQ-val), alattuk soronkent
+                // A | B: kijelzo, lejatszas, tempo; teljes soron a crossfader; A | B pad-sor; a sor.
+                Column(Modifier.fillMaxSize().padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    side { PortraitDeckTop(DjEngine.a, it) } and { PortraitDeckTop(DjEngine.b, it) }
+                    side { m -> Box(m) { DeckDisplay(DjEngine.a, true) } } and { m -> Box(m) { DeckDisplay(DjEngine.b, true) } }
+                    side { m -> Box(m) { TransportPanel(DjEngine.a, compact = true) } } and { m -> Box(m) { TransportPanel(DjEngine.b, compact = true) } }
+                    side { m -> Box(m) { TempoRow(DjEngine.a, compact = true) } } and { m -> Box(m) { TempoRow(DjEngine.b, compact = true) } }
                     CrossfaderPanel()
-                    DeckBlock(DjEngine.b, Modifier.fillMaxWidth(), compact = false)
-                    QueueBlock(Modifier, lazy = false)
-                    Spacer(Modifier.height(8.dp))
+                    side { m -> Box(m) { PadBar(DjEngine.a) } } and { m -> Box(m) { PadBar(DjEngine.b) } }
+                    QueueBlock(Modifier.weight(1f), lazy = true)
                 }
             }
         }
@@ -279,6 +283,42 @@ private fun MasterPanel(modifier: Modifier) {
 
 // ---------------------------------------------------------------- deck
 
+/** Ket egyforma szelessegu oszlop egy sorban (allo nezet: A | B). */
+private class PairRow(val left: @Composable (Modifier) -> Unit)
+
+private fun side(left: @Composable (Modifier) -> Unit) = PairRow(left)
+
+@Composable
+private infix fun PairRow.and(right: @Composable (Modifier) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
+        left(Modifier.weight(1f))
+        right(Modifier.weight(1f))
+    }
+}
+
+/** Allo nezet: lemezjatszo + fader egy sorban (B-nel tukrozve), alatta a HI / MID / LO. */
+@Composable
+private fun PortraitDeckTop(d: Deck, modifier: Modifier) {
+    Column(modifier.exPanel().padding(5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val faderW = 30.dp
+            val ttW = maxWidth - faderW - 4.dp
+            val h = ttW / (852f / 666f)
+            Row(Modifier.fillMaxWidth().height(h), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (d.name == 'A') { Turntable(d); FaderColumn(d, faderW) } else { FaderColumn(d, faderW); Turntable(d) }
+            }
+        }
+        Row(Modifier.fillMaxWidth().height(46.dp).pcBox().padding(horizontal = 2.dp, vertical = 2.dp)) {
+            val knobs = listOf<Triple<String, Float, (Float) -> Unit>>(
+                Triple("HI", d.eqHigh) { v -> d.eqHigh = v },
+                Triple("MID", d.eqMid) { v -> d.eqMid = v },
+                Triple("LO", d.eqLow) { v -> d.eqLow = v }
+            ).let { if (d.name == 'A') it else it.reversed() }
+            for ((l, v, f) in knobs) PcKnobCell(l, v, f, Modifier.weight(1f).fillMaxHeight())
+        }
+    }
+}
+
 @Composable
 private fun DeckBlock(d: Deck, modifier: Modifier, compact: Boolean) {
     Column(modifier.exPanel().padding(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -298,9 +338,9 @@ private fun DeckBlock(d: Deck, modifier: Modifier, compact: Boolean) {
 }
 
 @Composable
-private fun FaderColumn(d: Deck) {
+private fun FaderColumn(d: Deck, width: androidx.compose.ui.unit.Dp = 34.dp) {
     Column(
-        Modifier.fillMaxHeight().width(34.dp).pcBox().padding(vertical = 6.dp),
+        Modifier.fillMaxHeight().width(width).pcBox().padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         PcSlider(
@@ -313,16 +353,17 @@ private fun FaderColumn(d: Deck) {
 
 /** A PC-s transport-sor: ▶ / ■ / ⏏ kerek gombok + pozicio-fader plazmaval (B-nel tukrozve). */
 @Composable
-private fun TransportPanel(d: Deck) {
+private fun TransportPanel(d: Deck, compact: Boolean = false) {
+    val bs = if (compact) 25.dp else 30.dp
     var seeking by remember { mutableStateOf<Float?>(null) }
     val dur = d.durationMs.coerceAtLeast(1L).toFloat()
     val has = d.track != null
     val buttons: @Composable () -> Unit = {
-        PcRoundButton(PcGlyph.Play, if (d.playing) Pc.LedGreen else Pc.GlyphWhite, pressed = d.playing, enabled = has) {
+        PcRoundButton(PcGlyph.Play, if (d.playing) Pc.LedGreen else Pc.GlyphWhite, pressed = d.playing, enabled = has, size = bs) {
             if (d.playing) DjEngine.pause(d) else DjEngine.play(d)
         }
-        PcRoundButton(PcGlyph.Stop, if (has && !d.playing && !d.armOn) Pc.LedRed else Pc.GlyphWhite, enabled = has) { DjEngine.stop(d) }
-        PcRoundButton(PcGlyph.Eject, if (has && !d.playing) Pc.GlyphWhite else Color(0xFF6B7378), enabled = has) { DjEngine.eject(d) }
+        PcRoundButton(PcGlyph.Stop, if (has && !d.playing && !d.armOn) Pc.LedRed else Pc.GlyphWhite, enabled = has, size = bs) { DjEngine.stop(d) }
+        PcRoundButton(PcGlyph.Eject, if (has && !d.playing) Pc.GlyphWhite else Color(0xFF6B7378), enabled = has, size = bs) { DjEngine.eject(d) }
     }
     val slider: @Composable RowScope.() -> Unit = {
         PcSlider(
@@ -340,9 +381,9 @@ private fun TransportPanel(d: Deck) {
         )
     }
     Row(
-        Modifier.fillMaxWidth().pcBox().padding(horizontal = 8.dp, vertical = 4.dp),
+        Modifier.fillMaxWidth().pcBox().padding(horizontal = if (compact) 5.dp else 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp)
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 7.dp)
     ) {
         if (d.name == 'A') { buttons(); slider() } else { slider(); buttons() }
     }
@@ -350,18 +391,18 @@ private fun TransportPanel(d: Deck) {
 
 /** KEY nyomogomb + tempo-fader (8%-os hosszu, 4%-os rovid osztas, rez nulla) + szegmenses %. */
 @Composable
-private fun TempoRow(d: Deck) {
+private fun TempoRow(d: Deck, compact: Boolean = false) {
     val s by Settings.state.collectAsState()
     val key: @Composable () -> Unit = {
-        PcPushButton("KEY", s.djKeylock, Modifier.width(40.dp)) { Settings.update { it.copy(djKeylock = !s.djKeylock) } }
+        PcPushButton("KEY", s.djKeylock, Modifier.width(if (compact) 34.dp else 40.dp), compact = compact) { Settings.update { it.copy(djKeylock = !s.djKeylock) } }
     }
     val lcd: @Composable () -> Unit = {
-        PcLcd("%+.1f".format(d.tempo), Modifier.width(40.dp).clickable { d.tempo = 0f }, unit = "%", color = Pc.VfdWhite, fontSize = 7.5.sp)
+        PcLcd("%+.1f".format(d.tempo), Modifier.width(if (compact) 36.dp else 40.dp).clickable { d.tempo = 0f }, unit = "%", color = Pc.VfdWhite, fontSize = 7.5.sp)
     }
     Row(
-        Modifier.fillMaxWidth().pcBox().padding(horizontal = 8.dp, vertical = 3.dp),
+        Modifier.fillMaxWidth().pcBox().padding(horizontal = if (compact) 5.dp else 8.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 6.dp)
     ) {
         if (d.name == 'A') key() else lcd()
         PcSlider(
@@ -382,12 +423,12 @@ private fun PadBar(d: Deck) {
     val ctx = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Row(
-            Modifier.fillMaxWidth().pcBox().padding(horizontal = 6.dp, vertical = 5.dp),
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+            Modifier.fillMaxWidth().pcBox().padding(horizontal = 4.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             for (t in listOf("SLICER", "JUMP", "LOOP", "CUE-HOT", "FX")) {
                 val enabled = t == "JUMP" || t == "LOOP" || t == "CUE-HOT"
-                PcPushButton(t, tab == t, Modifier.weight(1f), enabled = enabled) {
+                PcPushButton(t, tab == t, Modifier.weight(1f), enabled = enabled, compact = true) {
                     if (enabled) tab = if (tab == t) null else t
                     else android.widget.Toast.makeText(ctx, "$t: hamarosan", android.widget.Toast.LENGTH_SHORT).show()
                 }
@@ -607,7 +648,7 @@ private fun DeckDisplay(d: Deck, compact: Boolean) {
         val statusLen = statusCols.sumOf { it.size }
         // A pontosztast az also sor szabja meg: BPM | Camelot es az ido egyszerre kiferjen.
         val need = if (t != null) statusLen + 6 + DotFont.columns(timeMax).size else statusLen
-        val pitchDp = (innerW / need.coerceAtLeast(1)).coerceIn(1.3.dp, if (compact) 2.2.dp else 2.6.dp)
+        val pitchDp = (innerW / need.coerceAtLeast(1)).coerceIn(1.0.dp, if (compact) 2.2.dp else 2.6.dp)
         val columns = (innerW / pitchDp).toInt().coerceAtLeast(10)
         val timeStart = if (timeCols.isNotEmpty()) (columns - timeCols.size).coerceAtLeast(0) else columns
         val statusWidth = if (timeCols.isNotEmpty()) (timeStart - 6).coerceAtLeast(0) else columns
