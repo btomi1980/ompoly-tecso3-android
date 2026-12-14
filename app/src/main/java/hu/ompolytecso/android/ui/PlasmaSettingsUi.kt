@@ -78,7 +78,6 @@ fun PlasmaSettingsSection() {
     val prof = all[target] ?: PlasmaSettings.DEFAULTS.getValue(target)
     val scheme = prof.schemes[dir] ?: prof.schemes.values.first()
     var editColor by remember { mutableStateOf<Int?>(null) }
-    val isMaster = target == "master"
 
     fun save(p: PlasmaProfile) = PlasmaSettings.update(target, p)
     fun saveScheme(sc: PlasmaScheme) = save(prof.copy(schemes = prof.schemes + (dir to sc)))
@@ -92,8 +91,7 @@ fun PlasmaSettingsSection() {
         Column {
             Text("Plazma csúszkafény", color = OmpolyColors.Text, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
             Text(
-                if (isMaster) "A Master színei fixek: zöld – sárga – piros. A mozgása állítható."
-                else "Válaszd ki a sávot, majd állítsd be a mozgását és legfeljebb háromszínű plazmáját.",
+                "Válaszd ki a sávot, majd állítsd be a mozgását és legfeljebb háromszínű plazmáját.",
                 color = OmpolyColors.Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp)
             )
         }
@@ -127,7 +125,7 @@ fun PlasmaSettingsSection() {
         FxSlider("Színintenzitás", prof.intensity, 0, 100, "%") { save(prof.copy(intensity = it)) }
         FxSlider("Vastagság", prof.thickness, 1, 8) { save(prof.copy(thickness = it)) }
 
-        if (!isMaster) {
+        run {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("Egyszínű", "Kétszínű", "Háromszínű").forEachIndexed { i, l -> Chip(l, scheme.mode == i + 1) { saveScheme(scheme.copy(mode = i + 1)) } }
             }

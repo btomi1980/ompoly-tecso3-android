@@ -11,7 +11,7 @@ import org.json.JSONObject
  * A plazma-csuszkak fenye savonkent (PC: dj-settings-v2.js, plasma.profiles).
  * Minden savnak sajat hullam / sebesseg / feny / szinintenzitas / vastagsag erteke van,
  * es iranyonkent (main, tempon negative / positive, crossfaderen left / right) 1-3 szine.
- * A Master nem allithato: mindig zold - sarga - piros.
+ * A Master alapbol zold - sarga - piros, de ez is atallithato.
  */
 data class PlasmaScheme(val mode: Int, val colors: List<String>) {
     fun active(): List<String> = colors.take(mode.coerceIn(1, 3))
@@ -71,7 +71,7 @@ object PlasmaSettings {
                 }
                 out[key] = PlasmaProfile(
                     p.optInt("wave", 4), p.optInt("speed", 20), p.optInt("glow", 32),
-                    p.optInt("intensity", 100), p.optInt("thickness", 4), if (key == "master") MASTER.schemes else schemes
+                    p.optInt("intensity", 100), p.optInt("thickness", 4), schemes
                 )
             }
             _state.value = out
@@ -79,9 +79,7 @@ object PlasmaSettings {
     }
 
     fun update(key: String, profile: PlasmaProfile) {
-        // a Master szinei fixek: zold - sarga - piros, csak a mozgasa allithato
-        val fixed = if (key == "master") profile.copy(schemes = MASTER.schemes) else profile
-        val next = _state.value + (key to fixed)
+        val next = _state.value + (key to profile)
         _state.value = next
         if (!::prefs.isInitialized) return
         val o = JSONObject()
