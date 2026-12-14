@@ -50,10 +50,13 @@ enum class DjState { PREPARING, READY, ERROR }
 class DjTrack(
     val id: String,
     val title: String,
-    val artist: String,
-    val thumbnail: String?,
+    artist: String,
+    thumbnail: String?,
     val source: DjSource
 ) {
+    /** Borito: YouTube-nal a video kepe, helyi fajlnal a beagyazott (ID3) kep, ha van. */
+    var thumbnail by mutableStateOf(thumbnail)
+    var artist by mutableStateOf(artist)
     var state by mutableStateOf(DjState.PREPARING)
     var progress by mutableFloatStateOf(0f)
     var stage by mutableStateOf("Várakozik")
@@ -275,7 +278,23 @@ object DjEngine {
 
     fun addLocal(uri: Uri, title: String, artist: String = "") {
         if (queue.any { it.source == DjSource.Local(uri) }) return
-        enqueue(DjTrack("loc-${uri.hashCode()}-${System.nanoTime()}", title, artist, null, DjSource.Local(uri)))
+        val t = DjTrack("loc-${uri.hashCode()}-${System.nanoTime()}", title, artist, null, DjSource.Local(uri))
+        enqueue(t)
+        // a fajlba agyazott borito (az MP3-letoltesek is tartalmazzak) es eloado kiolvasasa
+        scope.launch(Dispatchers.IO) {
+            val r = android.media.MediaMetadataRetriever()
+            try {
+                r.setDataSource(app, uri)
+                if (t.artist.isBlank()) r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ARTIST)?.let {
+                    withContext(Dispatchers.Main) { t.artist = it }
+                }
+                val pic = r.embeddedPicture ?: return@launch
+                val f = java.io.File(DjCache.dir(app), "cover_${uri.toString().hashCode()}.jpg")
+                if (!f.exists()) f.writeBytes(pic)
+                withContext(Dispatchers.Main) { t.thumbnail = android.net.Uri.fromFile(f).toString() }
+            } catch (_: Exception) {
+            } finally { runCatching { r.release() } }
+        }
     }
 
     private fun enqueue(t: DjTrack) {
