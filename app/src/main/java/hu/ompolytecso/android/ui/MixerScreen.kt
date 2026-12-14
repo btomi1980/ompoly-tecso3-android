@@ -255,11 +255,11 @@ private fun MixerTopBar(onClose: () -> Unit, onSettings: () -> Unit) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { settings() }
         }
     } else {
-        Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                title(); Spacer(Modifier.weight(1f)); settings()
-            }
-            MasterPanel(Modifier.fillMaxWidth())
+        // allo: a MASTER a fejlecben, a cim es a beallitasok gomb kozott
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            title()
+            MasterPanel(Modifier.weight(1f).padding(horizontal = 8.dp))
+            settings()
         }
     }
 }
@@ -308,13 +308,13 @@ private fun PortraitDeckTop(d: Deck, modifier: Modifier) {
                 if (d.name == 'A') { Turntable(d); FaderColumn(d, faderW) } else { FaderColumn(d, faderW); Turntable(d) }
             }
         }
-        Row(Modifier.fillMaxWidth().height(46.dp).pcBox().padding(horizontal = 2.dp, vertical = 2.dp)) {
+        Row(Modifier.fillMaxWidth().height(34.dp).pcBox().padding(horizontal = 2.dp, vertical = 1.dp)) {
             val knobs = listOf<Triple<String, Float, (Float) -> Unit>>(
                 Triple("HI", d.eqHigh) { v -> d.eqHigh = v },
                 Triple("MID", d.eqMid) { v -> d.eqMid = v },
                 Triple("LO", d.eqLow) { v -> d.eqLow = v }
             ).let { if (d.name == 'A') it else it.reversed() }
-            for ((l, v, f) in knobs) PcKnobCell(l, v, f, Modifier.weight(1f).fillMaxHeight())
+            for ((l, v, f) in knobs) PcKnobCell(l, v, f, Modifier.weight(1f).fillMaxHeight(), inline = true)
         }
     }
 }

@@ -695,7 +695,7 @@ val Dseg14 = FontFamily(Font(R.font.dseg14_bold, FontWeight.Bold))
  * gomb, mellette alul "−" / "+", legalul a felirat. Igy keskeny, alacsony oszlopban sem csuszik szet.
  */
 @Composable
-fun PcKnobCell(label: String, value: Float, onChange: (Float) -> Unit, modifier: Modifier = Modifier) {
+fun PcKnobCell(label: String, value: Float, onChange: (Float) -> Unit, modifier: Modifier = Modifier, inline: Boolean = false) {
     val cur by rememberUpdatedState(value)
     val change by rememberUpdatedState(onChange)
     val tm = androidx.compose.ui.text.rememberTextMeasurer()
@@ -708,9 +708,20 @@ fun PcKnobCell(label: String, value: Float, onChange: (Float) -> Unit, modifier:
             color = Color(0xFFE6ECEE), fontSize = 8.sp, fontFamily = PcMono, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp))
         val labelH = lbl.size.height.toFloat()
         val dotGap = 4.dp.toPx()
-        val avail = size.height - labelH - dotGap - 2.dp.toPx()
-        val r = minOf(avail / 2, size.width / 2 - 7.dp.toPx(), 15.dp.toPx()).coerceAtLeast(4.dp.toPx())
-        val c = Offset(size.width / 2, dotGap + (avail - 2 * r) / 2 + r)
+        val r: Float
+        val c: Offset
+        if (inline) {
+            // alacsony sav: felirat balra, gomb mellette (a nulla-potty fole fer)
+            val avail = size.height - dotGap - 1.dp.toPx()
+            r = minOf(avail / 2, (size.width - lbl.size.width - 14.dp.toPx()) / 2, 15.dp.toPx()).coerceAtLeast(4.dp.toPx())
+            val total = lbl.size.width + 4.dp.toPx() + 2 * r + 6.dp.toPx()
+            val x0 = (size.width - total) / 2
+            c = Offset(x0 + lbl.size.width + 4.dp.toPx() + 6.dp.toPx() / 2 + r, dotGap + (avail - 2 * r) / 2 + r)
+        } else {
+            val avail = size.height - labelH - dotGap - 2.dp.toPx()
+            r = minOf(avail / 2, size.width / 2 - 7.dp.toPx(), 15.dp.toPx()).coerceAtLeast(4.dp.toPx())
+            c = Offset(size.width / 2, dotGap + (avail - 2 * r) / 2 + r)
+        }
         drawCircle(Color(0xFFDDE3E6), 1.2.dp.toPx(), Offset(c.x, c.y - r - 2.5.dp.toPx()))
         drawCircle(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.7f), Color.Transparent),
             center = c + Offset(0f, 2.dp.toPx()), radius = r * 1.25f), r * 1.25f, c + Offset(0f, 2.dp.toPx()))
@@ -730,6 +741,7 @@ fun PcKnobCell(label: String, value: Float, onChange: (Float) -> Unit, modifier:
         drawLine(m, Offset(c.x - r - 5.dp.toPx(), yy), Offset(c.x - r - 2.dp.toPx(), yy), 1.2f)
         drawLine(m, Offset(c.x + r + 2.dp.toPx(), yy), Offset(c.x + r + 5.dp.toPx(), yy), 1.2f)
         drawLine(m, Offset(c.x + r + 3.5.dp.toPx(), yy - 1.5.dp.toPx()), Offset(c.x + r + 3.5.dp.toPx(), yy + 1.5.dp.toPx()), 1.2f)
-        drawText(lbl, topLeft = Offset((size.width - lbl.size.width) / 2, size.height - labelH))
+        if (inline) drawText(lbl, topLeft = Offset(c.x - r - 7.dp.toPx() - lbl.size.width, c.y - labelH / 2))
+        else drawText(lbl, topLeft = Offset((size.width - lbl.size.width) / 2, size.height - labelH))
     }
 }
