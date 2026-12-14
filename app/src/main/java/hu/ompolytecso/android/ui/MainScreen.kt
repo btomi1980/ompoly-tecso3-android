@@ -110,6 +110,7 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
     var now by remember { mutableStateOf(NowPlaying(null, false, "", false)) }
     var update by remember { mutableStateOf<UpdateInfo?>(null) }
     var showMixer by remember { mutableStateOf(false) }
+    var showCredits by remember { mutableStateOf(false) }
     // Elozo osszeomlas hibaja (ha volt)
     val crashCtx = LocalContext.current
     var crash by remember {
@@ -213,7 +214,7 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
                         val dens = androidx.compose.ui.platform.LocalDensity.current
                         androidx.compose.runtime.CompositionLocalProvider(
                             androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(dens.density * 0.75f, dens.fontScale)
-                        ) { SettingsPanel(onClose = { panel = Panel.SEARCH }, onUpdateFound = { update = it }) }
+                        ) { SettingsPanel(onClose = { panel = Panel.SEARCH }, onUpdateFound = { update = it }, onCredits = { showCredits = true }) }
                     }
                 }
             }
@@ -233,6 +234,7 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
             }
         }
         if (showMixer) MixerScreen(onClose = { showMixer = false })
+        if (showCredits) CreditsScreen(onClose = { showCredits = false })
         update?.let { UpdateDialog(it) { update = null } }
         crash?.let { text ->
             CrashDialog(text) {

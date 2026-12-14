@@ -152,7 +152,7 @@ fun <T> Option(
 // ---------------------------------------------------------------- Beallitasok
 
 @Composable
-fun SettingsPanel(onClose: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
+fun SettingsPanel(onClose: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit, onCredits: () -> Unit = {}) {
     val s by Settings.state.collectAsState()
     val scope = rememberCoroutineScope()
     var updateMsg by remember { mutableStateOf<String?>(null) }
@@ -273,6 +273,10 @@ fun SettingsPanel(onClose: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
                 Spacer(Modifier.width(10.dp))
                 updateMsg?.let { Text(it, color = OmpolyColors.Muted, fontSize = 11.sp) }
             }
+        }
+        Spacer(Modifier.height(4.dp))
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            PillButton("Credits", color = OmpolyColors.Accent, onClick = onCredits)
         }
         Spacer(Modifier.height(8.dp))
     }

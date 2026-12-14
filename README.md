@@ -24,4 +24,6 @@ GNU General Public License v3.0 – lásd a [LICENSE](LICENSE) fájlt.
 
 - Inter betűtípus – SIL Open Font License 1.1 (rsms.me/inter)
 - DSEG7 és DSEG14 szegmenses betűtípusok (Keshikan) – SIL Open Font License 1.1
+- Day Of The Tentacle betűtípus (Jenny Barck, 1997) – a Credits címsoraihoz
+- A Credits zenéje: The Secret of Monkey Island – The Carnival (Michael Z. Land, © 1990 LucasArts), GM-átirat: Quest Studios, a GeneralUser GS hangtárral (S. Christian Collins) kikeverve
 - LAME 3.100 MP3-kódoló – GNU LGPL (lame.sourceforge.net)
