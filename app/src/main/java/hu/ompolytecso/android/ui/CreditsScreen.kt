@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -94,9 +95,25 @@ private data class CreditItem(
 private data class CreditSection(val title: String, val items: List<CreditItem>)
 
 private val SECTIONS = listOf(
+    CreditSection("Az androidos változat", listOf(
+        CreditItem("Ompoly-Tecső 3 Android", by = "Boros Tamás ötlete, terve és ellenőrzése alapján",
+            note = "A PC-s program főoldala és az eXpert miXer bakelit-része, telefonra átültetve"),
+        CreditItem("Kód és átültetés", by = "Claude (Anthropic)", note = "Boros Tamás irányításával, közös munkában")
+    )),
+    CreditSection("Főoldal – Lombkorona", listOf(
+        CreditItem("YouTube-kereső és stream", note = "Videó és hang együtt, darabolt letöltéssel, hogy ne akadjon"),
+        CreditItem("MP3 és MP4 letöltés", note = "MP3 128–320 kbps, borítóval és címkékkel · MP4 akár 4K-ig"),
+        CreditItem("Csendes mód és frissítések", note = "Lejátszás alatt nem pittyegnek más alkalmazások · új változat az alkalmazásból")
+    )),
+    CreditSection("Expert Jam", listOf(
+        CreditItem("Két bakelit-deck automixszel", note = "BPM- és hangnem-illesztés, hangerő-kiegyenlítés, átvezetés"),
+        CreditItem("Bakelitek, lemezjátszó, stúdiófények", by = "Ompoly-Tecső 3 (PC) · eXpert miXer"),
+        CreditItem("Plazmafény és pontmátrix-kijelző", by = "Ompoly-Tecső 3 (PC) · eXpert miXer",
+            note = "A PC-s fényeffekt és betűkészlet androidra átírva")
+    )),
     CreditSection("A Credits zenéje", listOf(
         CreditItem("The Secret of Monkey Island – The Carnival", by = "Michael Z. Land · © 1990 LucasArts",
-            note = "General MIDI átirat: Quest Studios · a GeneralUser GS hangtárral kikeverve")
+            note = "General MIDI átirat: Quest Studios")
     )),
     CreditSection("Hangtár és kikeverés", listOf(
         CreditItem("GeneralUser GS", "https://github.com/mrbumpy409/GeneralUser-GS", "S. Christian Collins", "GeneralUser GS License v2.0"),
@@ -107,11 +124,11 @@ private val SECTIONS = listOf(
         CreditItem("NewPipe Extractor", "https://github.com/TeamNewPipe/NewPipeExtractor", "Team NewPipe", "GPLv3"),
         CreditItem("OkHttp", "https://square.github.io/okhttp/", "Square, Inc.", "Apache-2.0"),
         CreditItem("LAME 3.100", "https://lame.sourceforge.io", "The LAME Project", "LGPL",
-            note = "MP3-kódolás · Androidra fordítva huzongyao/AndroidLameEncoder alapján")
+            note = "MP3-kódolás · androidra fordítva a huzongyao/AndroidLameEncoder alapján")
     )),
     CreditSection("Lejátszás és átalakítás", listOf(
         CreditItem("AndroidX Media3 · ExoPlayer", "https://developer.android.com/media/media3", "Google", "Apache-2.0"),
-        CreditItem("Media3 Transformer · Muxer", "https://developer.android.com/media/media3/transformer", "Google", "Apache-2.0"),
+        CreditItem("Media3 Session · Transformer · Muxer", "https://developer.android.com/media/media3", "Google", "Apache-2.0"),
         CreditItem("WorkManager", "https://developer.android.com/topic/libraries/architecture/workmanager", "Google", "Apache-2.0")
     )),
     CreditSection("Felület", listOf(
@@ -123,9 +140,9 @@ private val SECTIONS = listOf(
         CreditItem("DSEG", "https://www.keshikan.net/fonts-e.html", "keshikan", "SIL Open Font License 1.1"),
         CreditItem("Day Of The Tentacle betűtípus", by = "Jenny Barck (1997)", note = "A Credits címsorainak betűje")
     )),
-    CreditSection("Expert Jam", listOf(
-        CreditItem("Bakelitek, lemezjátszó, stúdiófények", by = "Ompoly-Tecső 3 (PC) · eXpert miXer",
-            note = "A plazma, a pontmátrixos kijelző és a betűkészlete a PC-s mixerből átvéve")
+    CreditSection("Fordítás és kiadás", listOf(
+        CreditItem("GitHub Actions", "https://github.com/features/actions", "GitHub", note = "Minden változat itt fordul és innen frissül"),
+        CreditItem("Gradle · Android NDK · CMake", "https://developer.android.com/ndk", "Gradle Inc. · Google · Kitware", "Apache-2.0 · BSD")
     ))
 )
 
@@ -211,6 +228,8 @@ fun CreditsScreen(onClose: () -> Unit) {
             Column(
                 Modifier
                     .fillMaxWidth()
+                    // a felirat sokkal hosszabb a kepernyonel: ne vagja le a doboz magassaga
+                    .wrapContentHeight(Alignment.Top, unbounded = true)
                     .graphicsLayer { translationY = if (offset.isNaN()) 10000f else offset }
                     .onSizeChanged { trackH = it.height }
                     .padding(horizontal = 24.dp),
