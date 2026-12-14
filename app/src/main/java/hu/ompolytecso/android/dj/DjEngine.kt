@@ -112,6 +112,25 @@ class Deck(val name: Char, ctx: Context) {
     var loopEnd by mutableLongStateOf(-1L)
     var loopBeats by mutableIntStateOf(0)
     val hotCues = androidx.compose.runtime.mutableStateListOf<Long?>(null, null, null, null)
+    private var loopMsg: androidx.media3.exoplayer.PlayerMessage? = null
+
+    /** Hurok be: a lejatszo pontosan a hurok vegen ugrik vissza (sajat uzenettel, nem figyelessel). */
+    fun setLoop(start: Long, end: Long, beats: Int) {
+        clearLoop()
+        loopStart = start; loopEnd = end; loopBeats = beats
+        loopMsg = player.createMessage { _, _ -> if (loopBeats > 0) player.seekTo(loopStart) }
+            .setLooper(android.os.Looper.getMainLooper())
+            .setPosition(end)
+            .setDeleteAfterDelivery(false)
+            .send()
+        if (player.currentPosition !in start..end) player.seekTo(start)
+    }
+
+    fun clearLoop() {
+        loopMsg?.cancel()
+        loopMsg = null
+        loopStart = -1L; loopEnd = -1L; loopBeats = 0
+    }
     private var lastSpeed = -1f
     private var lastPitch = -1f
 
@@ -158,7 +177,7 @@ class Deck(val name: Char, ctx: Context) {
         track = t
         record = recordIndex
         armOn = false
-        loopStart = -1L; loopEnd = -1L; loopBeats = 0
+        clearLoop()
         for (i in hotCues.indices) hotCues[i] = null
         tempo = 0f; keyShift = 0
         eqLow = 0f; eqMid = 0f; eqHigh = 0f
@@ -172,7 +191,7 @@ class Deck(val name: Char, ctx: Context) {
 
     fun eject() {
         armOn = false
-        loopStart = -1L; loopEnd = -1L; loopBeats = 0
+        clearLoop()
         player.stop()
         player.clearMediaItems()
         track = null
@@ -318,13 +337,15 @@ object DjEngine {
         d.player.seekTo(to)
     }
 
+    /** Utemre igazitott hurok (a szam elejetol szamolt utemracshoz); ujra megnyomva kikapcsol. */
     fun loop(d: Deck, beats: Int) {
         if (d.track == null) return
-        if (d.loopBeats == beats) { d.loopStart = -1L; d.loopEnd = -1L; d.loopBeats = 0; return }
-        val start = d.player.currentPosition
-        d.loopStart = start
-        d.loopEnd = start + beats * d.beatMs
-        d.loopBeats = beats
+        if (d.loopBeats == beats) { d.clearLoop(); return }
+        val origin = d.track?.analysis?.startMs ?: 0L
+        val beat = d.beatMs.coerceAtLeast(1L)
+        val pos = d.player.currentPosition
+        val start = origin + ((pos - origin).coerceAtLeast(0L) / beat) * beat
+        d.setLoop(start, start + beats * beat, beats)
     }
 
     fun hotCue(d: Deck, i: Int) {
@@ -345,10 +366,31 @@ object DjEngine {
         d.eject()
     }
 
+    /**
+     * Hangerok: a FADER, a crossfader es a MASTER a lejatszo hangerejen hat (azonnal szol),
+     * az Auto Gain a hangfeldolgozoban (szamonkent allando, akar +12 dB is lehet).
+     */
+    fun applyGains() {
+        if (!initialized) return
+        val m = master * master
+        for (d in decks) {
+            d.player.volume = (d.fader * d.fader * xGain(d) * m).coerceIn(0f, 1f)
+            d.proc.gain = autoGain(d)
+        }
+    }
+
+    /** Stop: megall es a szam elejere all (a kar a lemezen marad). */
+    fun stop(d: Deck) {
+        d.player.pause()
+        d.player.seekTo(d.track?.analysis?.startMs ?: 0L)
+        if (transitionFrom === d) transitionFrom = null
+    }
+
     /** Kezi crossfader-mozgatas: a folyamatban levo automatikus atvezetest atveszi. */
     fun setCrossfaderManual(v: Float) {
         transitionFrom = null
         crossfader = v.coerceIn(0f, 1f)
+        applyGains()
     }
 
     fun onDeckEnded(d: Deck) {
@@ -381,13 +423,9 @@ object DjEngine {
 
         for (d in decks) {
             if (d.track != null) d.positionMs = d.player.currentPosition
-            // hurok
-            if (d.loopEnd > 0 && d.positionMs >= d.loopEnd) d.player.seekTo(d.loopStart)
             d.applyParams()
-            val fader = d.fader * d.fader
-            val m = master * master
-            d.proc.gain = autoGain(d) * fader * xGain(d) * m
         }
+        applyGains()
 
         // folyamatban levo atvezetes
         transitionFrom?.let { from ->

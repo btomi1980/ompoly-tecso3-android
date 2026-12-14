@@ -50,6 +50,7 @@ import androidx.compose.material.icons.filled.Eject
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -144,9 +145,15 @@ private val LIGHTS = listOf(
 )
 
 private fun Modifier.exPanel() = this
-    .clip(RoundedCornerShape(14.dp))
+    .clip(RoundedCornerShape(12.dp))
     .background(Brush.verticalGradient(listOf(Ex.PanelHi, Ex.Panel)))
-    .border(1.dp, Ex.Gold, RoundedCornerShape(14.dp))
+    .border(1.dp, Ex.Gold, RoundedCornerShape(12.dp))
+
+/** A PC-s keretes "doboz" (sotet, vekony arany szegely), pl. MASTER, lejatszas, EQ. */
+private fun Modifier.pcBox() = this
+    .clip(RoundedCornerShape(10.dp))
+    .background(Brush.verticalGradient(listOf(Color(0xFF151A18), Color(0xFF0B0F0D))))
+    .border(1.dp, Ex.Gold, RoundedCornerShape(10.dp))
 
 @Composable
 fun MixerScreen(onClose: () -> Unit) {
@@ -167,26 +174,24 @@ fun MixerScreen(onClose: () -> Unit) {
             if (showSettings) {
                 Column(Modifier.fillMaxSize().exPanel().padding(12.dp)) { MixerSettings { showSettings = false } }
             } else if (landscape) {
-                // Fekvo: minden egy kepernyon; a lemezjatszo a magassaghoz igazodik, csak a sor gorget
+                // Fekvo: egy kepernyo, tukorszimmetrikus: A | kozep | B
                 Row(Modifier.fillMaxSize().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DeckBlock(DjEngine.a, Modifier.weight(1f).fillMaxHeight(), compact = true)
-                    Column(Modifier.weight(1f).fillMaxHeight()) {
-                        CenterBlock()
-                        Spacer(Modifier.height(6.dp))
+                    Column(Modifier.weight(0.9f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        EqPanel()
+                        CrossfaderPanel()
                         QueueBlock(Modifier.weight(1f), lazy = true)
                     }
                     DeckBlock(DjEngine.b, Modifier.weight(1f).fillMaxHeight(), compact = true)
                 }
             } else {
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     DeckBlock(DjEngine.a, Modifier.fillMaxWidth(), compact = false)
-                    Spacer(Modifier.height(8.dp))
-                    CenterBlock()
-                    Spacer(Modifier.height(8.dp))
+                    EqPanel()
+                    CrossfaderPanel()
                     DeckBlock(DjEngine.b, Modifier.fillMaxWidth(), compact = false)
-                    Spacer(Modifier.height(8.dp))
                     QueueBlock(Modifier, lazy = false)
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(8.dp))
                 }
             }
         }
@@ -195,16 +200,12 @@ fun MixerScreen(onClose: () -> Unit) {
 
 @Composable
 private fun MixerTopBar(onClose: () -> Unit, onSettings: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(
             Icons.AutoMirrored.Filled.ArrowBack, "Vissza", tint = Ex.Text,
             modifier = Modifier.size(34.dp).clip(CircleShape).clickable(onClick = onClose).padding(6.dp)
         )
         Spacer(Modifier.width(6.dp))
-        // "eXpert miXer" logo, a PC-s fejlec mintajara
         Text(
             buildAnnotatedString {
                 withStyle(SpanStyle(color = Ex.Orange, fontSize = 13.sp)) { append("e") }
@@ -216,12 +217,19 @@ private fun MixerTopBar(onClose: () -> Unit, onSettings: () -> Unit) {
             fontFamily = Inter, fontWeight = FontWeight.SemiBold
         )
         Spacer(Modifier.weight(1f))
-        Text("MASTER", color = Ex.Muted, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
-        ExSlider(
-            value = DjEngine.master, onChange = { DjEngine.master = it },
-            accent = Ex.Green, modifier = Modifier.width(110.dp).padding(horizontal = 6.dp)
-        )
-        Text("${(DjEngine.master * 100).toInt()}%", color = Ex.Blue, fontSize = 11.sp, fontFamily = Mono, modifier = Modifier.width(36.dp))
+        // MASTER, a PC-s doboz mintajara: felirat, zold plazma-csuszka, kek LCD-szazalek
+        Row(
+            Modifier.pcBox().padding(horizontal = 8.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("MASTER", color = Ex.GoldSolid.copy(alpha = 0.85f), fontSize = 8.sp, fontFamily = Mono, fontWeight = FontWeight.Bold)
+            PlasmaSlider(
+                value = DjEngine.master, onChange = { DjEngine.master = it; DjEngine.applyGains() },
+                color = Ex.Green, modifier = Modifier.width(120.dp).padding(horizontal = 6.dp)
+            )
+            Lcd("${(DjEngine.master * 100).toInt()}%", Modifier.width(40.dp))
+        }
+        Spacer(Modifier.width(4.dp))
         Icon(
             Icons.Filled.Tune, "Mixer beállításai", tint = Ex.GoldSolid,
             modifier = Modifier.size(34.dp).clip(CircleShape).clickable(onClick = onSettings).padding(6.dp)
@@ -229,65 +237,168 @@ private fun MixerTopBar(onClose: () -> Unit, onSettings: () -> Unit) {
     }
 }
 
+/** Kek, LCD-szeru ertekkijelzo (MASTER %, tempo %). */
 @Composable
-private fun sliderColors(c: Color) = SliderDefaults.colors(
-    thumbColor = Color(0xFFDADFDC), activeTrackColor = c, inactiveTrackColor = Color(0xFF2E3432)
-)
+private fun Lcd(text: String, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .height(20.dp)
+            .clip(RoundedCornerShape(4.dp))
+            .background(Color(0xFF050A0E))
+            .border(1.dp, Color(0xFF1E2A33), RoundedCornerShape(4.dp))
+            .padding(horizontal = 4.dp),
+        contentAlignment = Alignment.CenterEnd
+    ) {
+        Text(text, color = Ex.Blue, fontFamily = Mono, fontSize = 10.sp, maxLines = 1, softWrap = false)
+    }
+}
+
+// ---------------------------------------------------------------- plazma-csuszka
 
 /**
- * Karcsu csuszka a PC-s pult stilusaban: 4 dp-es sav, fem fader-sapka.
- * Koppintasra is ugrik; centered = kozeprol (0) induló kitoltes (tempo).
+ * A PC-s plazma-csuszka: sullyesztett sav osztasokkal, a kitoltes izzo, enyhen hullamzo
+ * plazmavonal, a sapka fem, arany kozepcsikkal. Opcionalisan hot cue-jelek es hurok-sav.
  */
 @Composable
-private fun ExSlider(
+private fun PlasmaSlider(
     value: Float,
     onChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
     range: ClosedFloatingPointRange<Float> = 0f..1f,
-    accent: Color = Ex.Green,
+    color: Color = Ex.Green,
     centered: Boolean = false,
-    wideThumb: Boolean = false,
+    marks: List<Float> = emptyList(),
+    loop: Pair<Float, Float>? = null,
+    enabled: Boolean = true,
     onFinished: () -> Unit = {}
 ) {
     val cur by androidx.compose.runtime.rememberUpdatedState(value)
     val change by androidx.compose.runtime.rememberUpdatedState(onChange)
     val finished by androidx.compose.runtime.rememberUpdatedState(onFinished)
+    val en by androidx.compose.runtime.rememberUpdatedState(enabled)
+    val phase by androidx.compose.animation.core.rememberInfiniteTransition(label = "plasma").animateFloat(
+        0f, (2 * PI).toFloat(),
+        androidx.compose.animation.core.infiniteRepeatable(tween(1400, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "plasmaPhase"
+    )
     fun toValue(x: Float, w: Float) = range.start + (x / w).coerceIn(0f, 1f) * (range.endInclusive - range.start)
     Canvas(
         modifier
-            .height(28.dp)
+            .height(24.dp)
             .pointerInput(range) {
-                detectTapGestures(onTap = { o -> change(toValue(o.x, size.width.toFloat())); finished() })
+                detectTapGestures(onTap = { o -> if (en) { change(toValue(o.x, size.width.toFloat())); finished() } })
             }
             .pointerInput(range) {
                 detectHorizontalDragGestures(
-                    onDragEnd = { finished() },
-                    onHorizontalDrag = { ch, _ -> change(toValue(ch.position.x, size.width.toFloat())) }
+                    onDragEnd = { if (en) finished() },
+                    onHorizontalDrag = { ch, _ -> if (en) change(toValue(ch.position.x, size.width.toFloat())) }
                 )
             }
     ) {
-        val frac = ((cur - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
+        val w = size.width
         val y = size.height / 2
-        val tw = if (wideThumb) 26.dp.toPx() else 12.dp.toPx()
-        val usable = size.width
-        if (usable < tw + 2f) return@Canvas   // meg nincs vegleges merete
-        val x = (usable * frac).coerceIn(tw / 2, usable - tw / 2)
-        // sav
-        drawRoundRect(Color(0xFF2E3432), Offset(0f, y - 2.dp.toPx()), androidx.compose.ui.geometry.Size(usable, 4.dp.toPx()),
-            androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()))
-        if (accent != Color.Transparent) {
-            val from = if (centered) usable / 2 else 0f
-            drawRect(accent, Offset(minOf(from, x), y - 2.dp.toPx()), androidx.compose.ui.geometry.Size(kotlin.math.abs(x - from), 4.dp.toPx()))
+        val tw = 10.dp.toPx()
+        if (w < tw * 2) return@Canvas
+        // sullyesztett sav
+        val tr = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx())
+        drawRoundRect(Color(0xFF05080A), Offset(0f, y - 3.dp.toPx()), androidx.compose.ui.geometry.Size(w, 6.dp.toPx()), tr)
+        drawRoundRect(Color(0xFF263030), Offset(0f, y - 3.dp.toPx()), androidx.compose.ui.geometry.Size(w, 6.dp.toPx()), tr,
+            style = androidx.compose.ui.graphics.drawscope.Stroke(1f))
+        // osztasok
+        for (i in 1..9) {
+            val x = w * i / 10f
+            drawLine(Color(0xFF3A4442), Offset(x, y + 5.dp.toPx()), Offset(x, y + 8.dp.toPx()), 1f)
         }
-        if (centered) drawLine(Color(0xFF6A716D), Offset(usable / 2, y - 7.dp.toPx()), Offset(usable / 2, y + 7.dp.toPx()), 1.5f)
-        // fem fader-sapka
-        val th = 22.dp.toPx()
+        if (centered) drawLine(Color(0xFF8A938F), Offset(w / 2, y - 8.dp.toPx()), Offset(w / 2, y + 8.dp.toPx()), 1.2f)
+        // hurok-sav
+        loop?.let { (a, b) ->
+            drawRect(Ex.Green.copy(alpha = 0.22f), Offset(w * a, y - 5.dp.toPx()), androidx.compose.ui.geometry.Size(w * (b - a), 10.dp.toPx()))
+        }
+        val frac = ((cur - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
+        val x = (w * frac).coerceIn(tw / 2, w - tw / 2)
+        // plazma (izzo, hullamzo vonal a kitoltott reszen)
+        val from = if (centered) w / 2 else 0f
+        val x0 = minOf(from, x); val x1 = maxOf(from, x)
+        if (enabled && x1 - x0 > 2f) {
+            val path = androidx.compose.ui.graphics.Path()
+            var px = x0
+            path.moveTo(px, y)
+            while (px < x1) {
+                px = minOf(px + 3f, x1)
+                val amp = 1.4.dp.toPx()
+                val dy = (sin(px * 0.11f + phase) * 0.6f + sin(px * 0.037f - phase * 1.7f) * 0.4f) * amp
+                path.lineTo(px, y + dy)
+            }
+            for ((wd, al) in listOf(7.dp.toPx() to 0.10f, 4.dp.toPx() to 0.22f, 2.dp.toPx() to 0.55f)) {
+                drawPath(path, color.copy(alpha = al), style = androidx.compose.ui.graphics.drawscope.Stroke(wd, cap = StrokeCap.Round))
+            }
+            drawPath(path, androidx.compose.ui.graphics.lerp(color, Color.White, 0.55f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx(), cap = StrokeCap.Round))
+        }
+        // hot cue-jelek
+        for (m in marks) {
+            val mx = w * m.coerceIn(0f, 1f)
+            drawLine(Ex.Orange, Offset(mx, y - 9.dp.toPx()), Offset(mx, y + 3.dp.toPx()), 2.dp.toPx())
+            drawCircle(Ex.Orange, 2.5.dp.toPx(), Offset(mx, y - 9.dp.toPx()))
+        }
+        // fem sapka arany kozepcsikkal
+        val th = 20.dp.toPx()
         drawRoundRect(
-            Brush.verticalGradient(listOf(Color(0xFFF2F4F3), Color(0xFF9EA6A2), Color(0xFFDCE0DE)), startY = y - th / 2, endY = y + th / 2),
-            Offset(x - tw / 2, y - th / 2), androidx.compose.ui.geometry.Size(tw, th),
-            androidx.compose.ui.geometry.CornerRadius(2.dp.toPx())
+            Brush.verticalGradient(listOf(Color(0xFFE9ECEA), Color(0xFF8E9692), Color(0xFFCDD2CF)), startY = y - th / 2, endY = y + th / 2),
+            Offset(x - tw / 2, y - th / 2), androidx.compose.ui.geometry.Size(tw, th), androidx.compose.ui.geometry.CornerRadius(2.dp.toPx())
         )
-        drawLine(Color(0xFF2A2F2D), Offset(x, y - th / 2 + 3.dp.toPx()), Offset(x, y + th / 2 - 3.dp.toPx()), 2f)
+        drawRect(Color(0xFFE6C76A), Offset(x - 1.dp.toPx(), y - th / 2 + 3.dp.toPx()), androidx.compose.ui.geometry.Size(2.dp.toPx(), th - 6.dp.toPx()))
+    }
+}
+
+/** Fuggoleges csatorna-fader ugyanabban a plazma-stilusban (fent = hangos). */
+@Composable
+private fun VFader(value: Float, onChange: (Float) -> Unit, modifier: Modifier) {
+    val cur by androidx.compose.runtime.rememberUpdatedState(value)
+    val change by androidx.compose.runtime.rememberUpdatedState(onChange)
+    val phase by androidx.compose.animation.core.rememberInfiniteTransition(label = "vplasma").animateFloat(
+        0f, (2 * PI).toFloat(),
+        androidx.compose.animation.core.infiniteRepeatable(tween(1400, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "vphase"
+    )
+    Canvas(
+        modifier
+            .pointerInput(Unit) { detectTapGestures { o -> change(1f - (o.y / size.height).coerceIn(0f, 1f)) } }
+            .pointerInput(Unit) { detectVerticalDragGestures { ch, _ -> change(1f - (ch.position.y / size.height).coerceIn(0f, 1f)) } }
+    ) {
+        val h = size.height
+        val cx = size.width / 2
+        val th = 10.dp.toPx()
+        if (h < th * 2) return@Canvas
+        val tr = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx())
+        drawRoundRect(Color(0xFF05080A), Offset(cx - 3.dp.toPx(), 0f), androidx.compose.ui.geometry.Size(6.dp.toPx(), h), tr)
+        drawRoundRect(Color(0xFF263030), Offset(cx - 3.dp.toPx(), 0f), androidx.compose.ui.geometry.Size(6.dp.toPx(), h), tr,
+            style = androidx.compose.ui.graphics.drawscope.Stroke(1f))
+        for (i in 1..9) {
+            val yy = h * i / 10f
+            drawLine(Color(0xFF3A4442), Offset(cx + 5.dp.toPx(), yy), Offset(cx + 8.dp.toPx(), yy), 1f)
+        }
+        val y = (h * (1f - cur.coerceIn(0f, 1f))).coerceIn(th / 2, h - th / 2)
+        if (h - y > 2f) {
+            val path = androidx.compose.ui.graphics.Path()
+            var py = h
+            path.moveTo(cx, py)
+            while (py > y) {
+                py = maxOf(py - 3f, y)
+                path.lineTo(cx + (sin(py * 0.11f + phase) * 0.6f + sin(py * 0.037f - phase * 1.7f) * 0.4f) * 1.4.dp.toPx(), py)
+            }
+            for ((wd, al) in listOf(7.dp.toPx() to 0.10f, 4.dp.toPx() to 0.22f, 2.dp.toPx() to 0.55f)) {
+                drawPath(path, Ex.Green.copy(alpha = al), style = androidx.compose.ui.graphics.drawscope.Stroke(wd, cap = StrokeCap.Round))
+            }
+            drawPath(path, androidx.compose.ui.graphics.lerp(Ex.Green, Color.White, 0.55f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx(), cap = StrokeCap.Round))
+        }
+        val tw = size.width.coerceAtMost(26.dp.toPx())
+        drawRoundRect(
+            Brush.horizontalGradient(listOf(Color(0xFFE9ECEA), Color(0xFF8E9692), Color(0xFFCDD2CF)), startX = cx - tw / 2, endX = cx + tw / 2),
+            Offset(cx - tw / 2, y - th / 2), androidx.compose.ui.geometry.Size(tw, th), androidx.compose.ui.geometry.CornerRadius(2.dp.toPx())
+        )
+        drawRect(Color(0xFFE6C76A), Offset(cx - tw / 2 + 3.dp.toPx(), y - 1.dp.toPx()), androidx.compose.ui.geometry.Size(tw - 6.dp.toPx(), 2.dp.toPx()))
     }
 }
 
@@ -296,24 +407,259 @@ private fun ExSlider(
 @Composable
 private fun DeckBlock(d: Deck, modifier: Modifier, compact: Boolean) {
     Column(modifier.exPanel().padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        // Fo elem: a lemezjatszo; kozvetlenul mellette (a kulso oldalon) HI/MID/LO es a FADER
+        // Lemezjatszo + a belso oldalon a csatorna-fader (tukorszimmetrikus: A-nal jobbra, B-nel balra)
         Row(
-            (if (compact) Modifier.weight(1f) else Modifier.height(250.dp)).fillMaxWidth(),
+            (if (compact) Modifier.weight(1f) else Modifier.height(240.dp)).fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp, if (d.name == 'A') Alignment.End else Alignment.Start)
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
         ) {
-            if (d.name == 'A') {
-                ChannelColumn(d)
-                Turntable(d)
-            } else {
-                Turntable(d)
-                ChannelColumn(d)
-            }
+            if (d.name == 'A') { Turntable(d); FaderColumn(d) } else { FaderColumn(d); Turntable(d) }
         }
         DeckDisplay(d, compact)
-        Transport(d, compact)
-        TempoRow(d, compact)
+        TransportPanel(d)
+        TempoRow(d)
         PadBar(d, compact)
+    }
+}
+
+@Composable
+private fun FaderColumn(d: Deck) {
+    Column(
+        Modifier.fillMaxHeight().width(30.dp).pcBox().padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        VFader(d.fader, { d.fader = it; DjEngine.applyGains() }, Modifier.weight(1f).width(26.dp))
+        Spacer(Modifier.height(3.dp))
+        Text("VOL", color = Ex.GoldSolid.copy(alpha = 0.8f), fontSize = 7.sp, fontFamily = Mono, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** PC-s kerek gomb (sotet, vilagos ikonnal). */
+@Composable
+private fun PcButton(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String, tint: Color = Color(0xFFCFD5D2), onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(28.dp)
+            .clip(CircleShape)
+            .background(Brush.radialGradient(listOf(Color(0xFF3A403E), Color(0xFF15191A))))
+            .border(1.dp, Color(0xFF454D4A), CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) { Icon(icon, desc, tint = tint, modifier = Modifier.size(15.dp)) }
+}
+
+/** Lejatszas / stop / kiadas + beletekeres (cian plazma, hot cue-jelek, hurok-sav). */
+@Composable
+private fun TransportPanel(d: Deck) {
+    var seeking by remember { mutableStateOf<Float?>(null) }
+    val dur = d.durationMs.coerceAtLeast(1L).toFloat()
+    Row(
+        Modifier.fillMaxWidth().pcBox().padding(horizontal = 6.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        PcButton(if (d.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, "Lejátszás / szünet",
+            if (d.playing) Ex.Green else Color(0xFFCFD5D2)) { if (d.playing) DjEngine.pause(d) else DjEngine.play(d) }
+        PcButton(Icons.Filled.Stop, "Stop") { DjEngine.stop(d) }
+        PcButton(Icons.Filled.Eject, "Lemez levétele") { DjEngine.eject(d) }
+        PlasmaSlider(
+            value = seeking ?: (d.positionMs / dur),
+            onChange = { seeking = it },
+            onFinished = {
+                seeking?.let { d.player.seekTo((it * d.durationMs).toLong()) }
+                seeking = null
+            },
+            color = Color(0xFF4FE3F0),
+            marks = d.hotCues.filterNotNull().map { it / dur },
+            loop = if (d.loopBeats > 0) (d.loopStart / dur) to (d.loopEnd / dur) else null,
+            enabled = d.track != null,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+/** KEY (keylock) + tempo plazma-csuszka + LCD %, a fulsor gombjainak magassagaban. */
+@Composable
+private fun TempoRow(d: Deck) {
+    val s by Settings.state.collectAsState()
+    Row(
+        Modifier.fillMaxWidth().pcBox().padding(horizontal = 6.dp, vertical = 1.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        SmallToggle("KEY", s.djKeylock) { v -> Settings.update { it.copy(djKeylock = v) } }
+        PlasmaSlider(
+            value = d.tempo, onChange = { d.tempo = it },
+            range = -s.djPitchRange.toFloat()..s.djPitchRange.toFloat(),
+            color = Ex.Blue, centered = true, modifier = Modifier.weight(1f)
+        )
+        Lcd("%+.1f%%".format(d.tempo), Modifier.width(46.dp).clickable { d.tempo = 0f })
+    }
+}
+
+/** Kis, fulsor-meretu kapcsolo LED-del. */
+@Composable
+private fun SmallToggle(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .height(20.dp)
+            .clip(RoundedCornerShape(5.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF2C3230), Color(0xFF181C1B))))
+            .border(1.dp, if (on) Ex.Green.copy(alpha = 0.5f) else Color(0xFF353B39), RoundedCornerShape(5.dp))
+            .clickable { onChange(!on) }
+            .padding(horizontal = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(4.dp).clip(CircleShape).background(if (on) Ex.Green else Color(0xFF3A403E)))
+        Spacer(Modifier.width(3.dp))
+        Text(label, color = Ex.Text, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Inter, maxLines = 1, softWrap = false)
+    }
+}
+
+/** SLICER / JUMP / LOOP / CUE-HOT / FX fulsor, alatta a kivalasztott pad-sor. */
+@Composable
+private fun PadBar(d: Deck, compact: Boolean) {
+    var tab by remember { mutableStateOf<String?>(null) }
+    val ctx = LocalContext.current
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            Modifier.fillMaxWidth().pcBox().padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            for (t in listOf("SLICER", "JUMP", "LOOP", "CUE-HOT", "FX")) {
+                val enabled = t == "JUMP" || t == "LOOP" || t == "CUE-HOT"
+                val on = tab == t
+                Row(
+                    Modifier
+                        .weight(1f)
+                        .height(20.dp)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xFF2C3230), Color(0xFF181C1B))))
+                        .border(1.dp, if (on) Ex.Green.copy(alpha = 0.5f) else Color(0xFF353B39), RoundedCornerShape(5.dp))
+                        .clickable {
+                            if (enabled) tab = if (on) null else t
+                            else android.widget.Toast.makeText(ctx, "$t: hamarosan", android.widget.Toast.LENGTH_SHORT).show()
+                        },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Box(Modifier.size(4.dp).clip(CircleShape).background(if (on) Ex.Green else Color(0xFF3A403E)))
+                    Spacer(Modifier.width(2.dp))
+                    Text(t, color = if (enabled) Ex.Text else Ex.Muted, fontSize = 7.sp, fontFamily = Inter,
+                        fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                }
+            }
+        }
+        when (tab) {
+            "JUMP" -> PadRow(listOf("−8", "−4", "+4", "+8")) { i -> DjEngine.jump(d, listOf(-8, -4, 4, 8)[i]) }
+            "LOOP" -> PadRow(listOf("1", "2", "4", "8"), active = listOf(1, 2, 4, 8).indexOf(d.loopBeats)) { i ->
+                DjEngine.loop(d, listOf(1, 2, 4, 8)[i])
+            }
+            "CUE-HOT" -> PadRow(
+                (0..3).map { "${it + 1}" }, lit = (0..3).map { d.hotCues[it] != null },
+                onLong = { i -> DjEngine.clearHotCue(d, i) }
+            ) { i -> DjEngine.hotCue(d, i) }
+        }
+    }
+}
+
+@Composable
+private fun PadRow(
+    labels: List<String>, active: Int = -1, lit: List<Boolean> = emptyList(),
+    onLong: (Int) -> Unit = {}, onTap: (Int) -> Unit
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        labels.forEachIndexed { i, l ->
+            val on = i == active || lit.getOrElse(i) { false }
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(26.dp)
+                    .clip(RoundedCornerShape(5.dp))
+                    .background(if (on) Ex.Green.copy(alpha = 0.22f) else Color(0xFF15191A))
+                    .border(1.dp, if (on) Ex.Green else Color(0xFF353B39), RoundedCornerShape(5.dp))
+                    .pointerInput(i) { detectTapGestures(onTap = { onTap(i) }, onLongPress = { onLong(i) }) },
+                contentAlignment = Alignment.Center
+            ) { Text(l, color = Ex.Text, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Mono) }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- kozep: EQ, crossfader
+
+/** EQ-panel a PC mintajara: HI MID LO | LO MID HI (tukorszimmetrikus). */
+@Composable
+private fun EqPanel() {
+    val a = DjEngine.a; val b = DjEngine.b
+    Row(
+        Modifier.fillMaxWidth().pcBox().padding(horizontal = 6.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceEvenly
+    ) {
+        PcKnob("HI", a.eqHigh) { a.eqHigh = it }
+        PcKnob("MID", a.eqMid) { a.eqMid = it }
+        PcKnob("LO", a.eqLow) { a.eqLow = it }
+        Box(Modifier.width(1.dp).height(40.dp).background(Color(0xFF3A403E)))
+        PcKnob("LO", b.eqLow) { b.eqLow = it }
+        PcKnob("MID", b.eqMid) { b.eqMid = it }
+        PcKnob("HI", b.eqHigh) { b.eqHigh = it }
+    }
+}
+
+/**
+ * Forgatogomb a PC-s EQ-gombok mintajara: sotet, recezett fem, feher mutato, alul "−" es "+".
+ * Fel-le huzassal allithato (-24..+6 dB), dupla koppintasra kozepre all.
+ */
+@Composable
+private fun PcKnob(label: String, value: Float, onChange: (Float) -> Unit) {
+    val cur by androidx.compose.runtime.rememberUpdatedState(value)
+    val change by androidx.compose.runtime.rememberUpdatedState(onChange)
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Canvas(
+            Modifier
+                .size(34.dp)
+                .pointerInput(Unit) { detectVerticalDragGestures { _, dy -> change((cur - dy / 6f).coerceIn(-24f, 6f)) } }
+                .pointerInput(Unit) { detectTapGestures(onDoubleTap = { change(0f) }) }
+        ) {
+            val r = size.minDimension / 2 * 0.78f
+            val c = Offset(size.width / 2, size.height / 2 - 2.dp.toPx())
+            // arnyek es recezes
+            drawCircle(Color(0x66000000), r * 1.08f, c + Offset(0f, 1.5.dp.toPx()))
+            for (i in 0 until 24) {
+                val a = 2 * PI * i / 24
+                drawLine(Color(0xFF0B0D0C), c + Offset((r * cos(a)).toFloat(), (r * sin(a)).toFloat()),
+                    c + Offset((r * 0.9f * cos(a)).toFloat(), (r * 0.9f * sin(a)).toFloat()), 1.2f)
+            }
+            drawCircle(Brush.radialGradient(listOf(Color(0xFF4A504E), Color(0xFF1A1E1D), Color(0xFF0E1110)), c, r), r * 0.9f, c)
+            drawCircle(Brush.verticalGradient(listOf(Color(0x40FFFFFF), Color.Transparent), startY = c.y - r, endY = c.y), r * 0.86f, c)
+            // mutato: -24..+6 dB -> -135..+135 fok (0 dB fent kozepen ~ +45 fok jobbra... a skala aranyosan)
+            val frac = (cur + 24f) / 30f
+            val ang = Math.toRadians((-225 + 270 * frac).toDouble())
+            drawLine(Color.White, c + Offset((r * 0.25f * cos(ang)).toFloat(), (r * 0.25f * sin(ang)).toFloat()),
+                c + Offset((r * 0.82f * cos(ang)).toFloat(), (r * 0.82f * sin(ang)).toFloat()), 2.dp.toPx(), cap = StrokeCap.Round)
+            // − es + jelek alul
+            val yy = c.y + r + 3.dp.toPx()
+            drawLine(Ex.Muted, Offset(c.x - r - 2.dp.toPx(), yy), Offset(c.x - r + 2.dp.toPx(), yy), 1.2f)
+            drawLine(Ex.Muted, Offset(c.x + r - 2.dp.toPx(), yy), Offset(c.x + r + 2.dp.toPx(), yy), 1.2f)
+            drawLine(Ex.Muted, Offset(c.x + r, yy - 2.dp.toPx()), Offset(c.x + r, yy + 2.dp.toPx()), 1.2f)
+        }
+        Text(label, color = Ex.Text.copy(alpha = 0.8f), fontSize = 8.sp, fontFamily = Mono, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun CrossfaderPanel() {
+    Row(
+        Modifier.fillMaxWidth().pcBox().padding(horizontal = 8.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("A", color = Ex.GoldSolid, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, fontFamily = Mono)
+        PlasmaSlider(
+            value = DjEngine.crossfader, onChange = { DjEngine.setCrossfaderManual(it) },
+            color = Color(0xFFE6C76A), centered = true,
+            modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
+        )
+        Text("B", color = Ex.GoldSolid, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, fontFamily = Mono)
     }
 }
 
@@ -388,12 +734,8 @@ private fun Turntable(d: Deck) {
             )
         }
         Text(
-            d.name.toString(), color = Color(0xFF1B1408), fontWeight = FontWeight.ExtraBold, fontSize = 10.sp,
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .clip(RoundedCornerShape(bottomEnd = 6.dp))
-                .background(Ex.GoldSolid)
-                .padding(horizontal = 6.dp, vertical = 1.dp)
+            d.name.toString(), color = Color.White.copy(alpha = 0.42f), fontWeight = FontWeight.SemiBold, fontSize = 10.sp,
+            fontFamily = Inter, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 7.dp, bottom = 4.dp)
         )
     }
 }
@@ -441,266 +783,6 @@ private fun DeckDisplay(d: Deck, compact: Boolean) {
 private fun fmt(ms: Long): String {
     val s = (ms / 1000).coerceAtLeast(0)
     return "%d:%02d".format(s / 60, s % 60)
-}
-
-@Composable
-private fun RoundBtn(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String, tint: Color, size: androidx.compose.ui.unit.Dp = 38.dp, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(Brush.verticalGradient(listOf(Color(0xFF3A403E), Color(0xFF1C201F))))
-            .border(1.dp, Color(0xFF4A524F), CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) { Icon(icon, desc, tint = tint, modifier = Modifier.size(20.dp)) }
-}
-
-@Composable
-private fun Transport(d: Deck, compact: Boolean) {
-    var seeking by remember { mutableStateOf<Float?>(null) }
-    val bs = if (compact) 30.dp else 38.dp
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        RoundBtn(Icons.Filled.PlayArrow, "Lejátszás", Ex.Green, bs) { DjEngine.play(d) }
-        RoundBtn(Icons.Filled.Pause, "Szünet", Ex.Text, bs) { DjEngine.pause(d) }
-        RoundBtn(Icons.Filled.Eject, "Lemez levétele", Ex.Text, bs) { DjEngine.eject(d) }
-        val prog = if (d.durationMs > 0) d.positionMs.toFloat() / d.durationMs else 0f
-        ExSlider(
-            value = seeking ?: prog,
-            onChange = { if (d.track != null) seeking = it },
-            onFinished = {
-                seeking?.let { d.player.seekTo((it * d.durationMs).toLong()) }
-                seeking = null
-            },
-            accent = Color(0xFFE6D26A),
-            modifier = Modifier.weight(1f)
-        )
-    }
-}
-
-@Composable
-private fun TempoRow(d: Deck, compact: Boolean) {
-    val s by Settings.state.collectAsState()
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        ToggleChip("KEY", s.djKeylock) { v -> Settings.update { it.copy(djKeylock = v) } }
-        ExSlider(
-            value = d.tempo,
-            onChange = { d.tempo = it },
-            range = -s.djPitchRange.toFloat()..s.djPitchRange.toFloat(),
-            accent = Ex.Blue,
-            centered = true,
-            modifier = Modifier.weight(1f)
-        )
-        Text(
-            "%+.1f%%".format(d.tempo), color = Ex.Text, fontFamily = Mono, fontSize = 12.sp,
-            modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
-                .background(Ex.Display)
-                .clickable { d.tempo = 0f }
-                .padding(horizontal = 6.dp, vertical = 4.dp)
-        )
-    }
-}
-
-@Composable
-private fun ToggleChip(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xFF353B39), Color(0xFF1C201F))))
-            .border(1.dp, if (on) Ex.Green.copy(alpha = 0.6f) else Color(0xFF4A524F), RoundedCornerShape(8.dp))
-            .clickable { onChange(!on) }
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(Modifier.size(6.dp).clip(CircleShape).background(if (on) Ex.Green else Color(0xFF3A403E)))
-        Spacer(Modifier.width(5.dp))
-        Text(label, color = Ex.Text, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.6.sp)
-    }
-}
-
-@Composable
-private fun ChannelColumn(d: Deck) {
-    // A rendelkezesre allo magassaghoz igazodik: a gombok merete a hely harmadaból jon
-    BoxWithConstraints(Modifier.fillMaxHeight().width(70.dp)) {
-        val ks = ((maxHeight - 30.dp) / 3 - 12.dp).coerceIn(22.dp, 34.dp)
-        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-            Column(
-                Modifier.fillMaxHeight(),
-                verticalArrangement = Arrangement.SpaceEvenly,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Knob("HI", d.eqHigh, ks) { d.eqHigh = it }
-                Knob("MID", d.eqMid, ks) { d.eqMid = it }
-                Knob("LO", d.eqLow, ks) { d.eqLow = it }
-            }
-            Spacer(Modifier.width(4.dp))
-            Column(Modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                ExVSlider(d.fader, { d.fader = it }, Modifier.weight(1f).width(26.dp))
-                Text("FADER", color = Ex.Muted, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
-            }
-        }
-    }
-}
-
-/** Fuggoleges fader a PC-s pult stilusaban (fent = hangos). */
-@Composable
-private fun ExVSlider(value: Float, onChange: (Float) -> Unit, modifier: Modifier) {
-    val cur by androidx.compose.runtime.rememberUpdatedState(value)
-    val change by androidx.compose.runtime.rememberUpdatedState(onChange)
-    Canvas(
-        modifier
-            .pointerInput(Unit) { detectTapGestures { o -> change(1f - (o.y / size.height).coerceIn(0f, 1f)) } }
-            .pointerInput(Unit) { detectVerticalDragGestures { ch, _ -> change(1f - (ch.position.y / size.height).coerceIn(0f, 1f)) } }
-    ) {
-        val th = 12.dp.toPx()
-        val tw = size.width
-        if (size.height < th + 2f) return@Canvas
-        val x = size.width / 2
-        drawRoundRect(Color(0xFF2E3432), Offset(x - 2.dp.toPx(), 0f), androidx.compose.ui.geometry.Size(4.dp.toPx(), size.height),
-            androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()))
-        val y = (size.height * (1f - cur.coerceIn(0f, 1f))).coerceIn(th / 2, size.height - th / 2)
-        drawRect(Ex.Green, Offset(x - 2.dp.toPx(), y), androidx.compose.ui.geometry.Size(4.dp.toPx(), size.height - y))
-        drawRoundRect(
-            Brush.horizontalGradient(listOf(Color(0xFFF2F4F3), Color(0xFF9EA6A2), Color(0xFFDCE0DE))),
-            Offset(0f, y - th / 2), androidx.compose.ui.geometry.Size(tw, th),
-            androidx.compose.ui.geometry.CornerRadius(2.dp.toPx())
-        )
-        drawLine(Color(0xFF2A2F2D), Offset(3.dp.toPx(), y), Offset(tw - 3.dp.toPx(), y), 2f)
-    }
-}
-
-/** SLICER / JUMP / LOOP / CUE-HOT / FX fulsor, alatta a kivalasztott pad-sor. */
-@Composable
-private fun PadBar(d: Deck, compact: Boolean) {
-    var tab by remember { mutableStateOf<String?>(null) }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
-                .background(Color(0xFF101413))
-                .border(1.dp, Ex.Gold, RoundedCornerShape(10.dp))
-                .padding(3.dp),
-            horizontalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            for (t in listOf("SLICER", "JUMP", "LOOP", "CUE-HOT", "FX")) {
-                val enabled = t == "JUMP" || t == "LOOP" || t == "CUE-HOT"
-                // SLICER es FX: kesobbi kor; addig koppintasra jelzi, hogy keszul
-                val ctx = LocalContext.current
-                val on = tab == t
-                Row(
-                    Modifier
-                        .weight(1f)
-                        .height(if (compact) 24.dp else 28.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(Brush.verticalGradient(listOf(Color(0xFF2C3230), Color(0xFF181C1B))))
-                        .border(1.dp, if (on) Ex.Green.copy(alpha = 0.5f) else Color(0xFF353B39), RoundedCornerShape(6.dp))
-                        .clickable {
-                            if (enabled) tab = if (on) null else t
-                            else android.widget.Toast.makeText(ctx, "$t: hamarosan", android.widget.Toast.LENGTH_SHORT).show()
-                        },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Box(Modifier.size(4.dp).clip(CircleShape).background(if (on) Ex.Green else Color(0xFF3A403E)))
-                    Spacer(Modifier.width(2.dp))
-                    Text(t, color = if (enabled) Ex.Text else Ex.Muted, fontSize = 7.sp, fontFamily = Inter,
-                        fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false, letterSpacing = 0.sp)
-                }
-            }
-        }
-        when (tab) {
-            "JUMP" -> PadRow(listOf("−8", "−4", "+4", "+8")) { i -> DjEngine.jump(d, listOf(-8, -4, 4, 8)[i]) }
-            "LOOP" -> PadRow(listOf("1", "2", "4", "8"), active = listOf(1, 2, 4, 8).indexOf(d.loopBeats)) { i ->
-                DjEngine.loop(d, listOf(1, 2, 4, 8)[i])
-            }
-            "CUE-HOT" -> PadRow(
-                (0..3).map { "${it + 1}" }, lit = (0..3).map { d.hotCues[it] != null },
-                onLong = { i -> DjEngine.clearHotCue(d, i) }
-            ) { i -> DjEngine.hotCue(d, i) }
-        }
-    }
-}
-
-@Composable
-private fun PadRow(
-    labels: List<String>, active: Int = -1, lit: List<Boolean> = emptyList(),
-    onLong: (Int) -> Unit = {}, onTap: (Int) -> Unit
-) {
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        labels.forEachIndexed { i, l ->
-            val on = i == active || lit.getOrElse(i) { false }
-            Box(
-                Modifier
-                    .weight(1f)
-                    .height(30.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(if (on) Ex.Green.copy(alpha = 0.25f) else Color(0xFF1C201F))
-                    .border(1.dp, if (on) Ex.Green else Color(0xFF3A403E), RoundedCornerShape(6.dp))
-                    .pointerInput(i) { detectTapGestures(onTap = { onTap(i) }, onLongPress = { onLong(i) }) },
-                contentAlignment = Alignment.Center
-            ) { Text(l, color = Ex.Text, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Mono) }
-        }
-    }
-}
-
-/** Forgatogomb: fel-le huzassal allithato (-24..+6 dB), dupla koppintasra kozepre all. */
-@Composable
-private fun Knob(label: String, value: Float, knobSize: androidx.compose.ui.unit.Dp, onChange: (Float) -> Unit) {
-    val cur by androidx.compose.runtime.rememberUpdatedState(value)
-    val change by androidx.compose.runtime.rememberUpdatedState(onChange)
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Canvas(
-            Modifier
-                .size(knobSize)
-                .pointerInput(Unit) {
-                    detectVerticalDragGestures { _, dy -> change((cur - dy / 6f).coerceIn(-24f, 6f)) }
-                }
-                .pointerInput(Unit) { detectTapGestures(onDoubleTap = { change(0f) }) }
-        ) {
-            val r = size.minDimension / 2
-            drawCircle(Brush.radialGradient(listOf(Color(0xFF4A504D), Color(0xFF15191A))), r)
-            drawCircle(Color(0xFF6A716D), r, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f))
-            // -24..+6 dB -> -135..+135 fok
-            val frac = (value + 24f) / 30f
-            val a = Math.toRadians((-225 + 270 * frac).toDouble())
-            drawLine(
-                if (value == 0f) Color.White else Ex.Orange,
-                center, Offset(center.x + (r * 0.8f * cos(a)).toFloat(), center.y + (r * 0.8f * sin(a)).toFloat()),
-                strokeWidth = 3f, cap = StrokeCap.Round
-            )
-        }
-        Text(label, color = Ex.Muted, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
-    }
-}
-
-
-// ---------------------------------------------------------------- kozep: crossfader, automatikak
-
-@Composable
-private fun CenterBlock() {
-    val s by Settings.state.collectAsState()
-    Column(Modifier.fillMaxWidth().exPanel().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ToggleChip("AUTOMIX", s.djAutomix) { v -> Settings.update { it.copy(djAutomix = v) } }
-            ToggleChip("BPM", s.djBpmSync) { v -> Settings.update { it.copy(djBpmSync = v) } }
-            ToggleChip("KEY SYNC", s.djKeySync) { v -> Settings.update { it.copy(djKeySync = v) } }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("A", color = Ex.GoldSolid, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
-            ExSlider(
-                value = DjEngine.crossfader, onChange = { DjEngine.setCrossfaderManual(it) },
-                accent = Color.Transparent, wideThumb = true,
-                modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
-            )
-            Text("B", color = Ex.GoldSolid, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
-        }
-    }
 }
 
 // ---------------------------------------------------------------- sor
