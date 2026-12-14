@@ -279,7 +279,7 @@ private fun FaderColumn(d: Deck) {
             modifier = Modifier.weight(1f)
         )
         Spacer(Modifier.height(2.dp))
-        Text("FADER", color = Pc.Label, fontSize = 7.sp, fontFamily = PcMono, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Text("VOL", color = Pc.Label, fontSize = 7.sp, fontFamily = PcMono, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
     }
 }
 
@@ -339,7 +339,7 @@ private fun TempoRow(d: Deck) {
         PcSlider(
             value = d.tempo, onChange = { d.tempo = it },
             range = -s.djPitchRange.toFloat()..s.djPitchRange.toFloat(),
-            colors = listOf(Pc.PlasmaBlue), scale = PcScale.Tempo, centered = true, thumb = PcThumb.Solid,
+            colors = listOf(Pc.PlasmaBlue), scale = PcScale.Tempo, centered = true,
             modifier = Modifier.weight(1f)
         )
         if (d.name == 'A') lcd() else key()
@@ -421,7 +421,7 @@ private fun CrossfaderPanel() {
         Text("A", color = Pc.Label, fontWeight = FontWeight.Bold, fontSize = 10.sp, fontFamily = PcMono)
         PcSlider(
             value = DjEngine.crossfader, onChange = { DjEngine.setCrossfaderManual(it) },
-            colors = listOf(Pc.Copper), scale = PcScale.Center, centered = true, thumb = PcThumb.Solid,
+            colors = listOf(Pc.Copper), scale = PcScale.Center, centered = true,
             modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
         )
         Text("B", color = Pc.Label, fontWeight = FontWeight.Bold, fontSize = 10.sp, fontFamily = PcMono)
