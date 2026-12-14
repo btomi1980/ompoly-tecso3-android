@@ -341,7 +341,7 @@ private fun TopBar(onMixerClick: () -> Unit, onDownloadsClick: () -> Unit, onSet
                 .clickable(onClick = onMixerClick),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Filled.Album, "Expert Jam", tint = Color(0xFF6E9BFF), modifier = Modifier.size(22.dp))
+            ExpertJamIcon(Modifier.size(38.dp))
         }
         Spacer(Modifier.width(8.dp))
         Box(
@@ -677,5 +677,24 @@ private fun CrashDialog(text: String, onClose: () -> Unit) {
                 PillButton("Bezárás", onClick = onClose)
             }
         }
+    }
+}
+
+
+/** Az Expert Jam ikonja: ket deck es alattuk a crossfader (64-es racson rajzolva). */
+@Composable
+private fun ExpertJamIcon(modifier: Modifier) {
+    val c = Color(0xFF6E9BFF)
+    androidx.compose.foundation.Canvas(modifier) {
+        val u = size.minDimension / 64f
+        val w = 2.5f * u
+        for (x in listOf(21f, 43f)) {
+            drawCircle(c, 9f * u, androidx.compose.ui.geometry.Offset(x * u, 28f * u), style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+            drawCircle(c, 2.5f * u, androidx.compose.ui.geometry.Offset(x * u, 28f * u))
+        }
+        drawLine(c, androidx.compose.ui.geometry.Offset(20f * u, 45f * u), androidx.compose.ui.geometry.Offset(44f * u, 45f * u), w,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawRoundRect(c, androidx.compose.ui.geometry.Offset(29f * u, 41f * u), androidx.compose.ui.geometry.Size(6f * u, 8f * u),
+            androidx.compose.ui.geometry.CornerRadius(1.5f * u))
     }
 }
