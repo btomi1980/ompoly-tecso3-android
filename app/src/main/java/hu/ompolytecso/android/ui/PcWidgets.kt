@@ -388,7 +388,7 @@ private class PlasmaShader {
 /** A PC-s plazmasugar egy vizszintes savon, start..end kozott (px, a vaszon koordinataiban). */
 private fun DrawScope.plasmaBeam(
     holder: Any?, start: Float, end: Float, fullEnd: Float, y: Float, bandH: Float, time: Float,
-    colors: List<Color>, glow: Float = 32f, thickness: Float = 4f, wave: Float = 4f, speed: Float = 20f
+    colors: List<Color>, glow: Float = 32f, thickness: Float = 4f, wave: Float = 4f, speed: Float = 20f, intensity: Float = 100f
 ) {
     if (kotlin.math.abs(end - start) < 1f) return
     // A PC CSS-pixelben szamolt (1..2-es DPR mellett): itt is abba a leptekbe valtunk.
@@ -403,7 +403,7 @@ private fun DrawScope.plasmaBeam(
         s.setFloatUniform("uWave", wave)
         s.setFloatUniform("uSpeed", speed)
         s.setFloatUniform("uGlow", glow)
-        s.setFloatUniform("uIntensity", 100f)
+        s.setFloatUniform("uIntensity", intensity)
         s.setFloatUniform("uThickness", thickness)
         s.setFloatUniform("uColorCount", colors.size.coerceAtMost(3).toFloat())
         s.setFloatUniform("uScale", scale)
@@ -448,6 +448,20 @@ private fun plasmaTime(active: Boolean): androidx.compose.runtime.State<Float> {
 
 enum class PcThumb { Ring, Solid }
 
+/** A plazma mozgasa (PC: hullam, sebesseg, feny, szinintenzitas, vastagsag). */
+data class PlasmaFx(val wave: Float = 4f, val speed: Float = 20f, val glow: Float = 32f, val intensity: Float = 100f, val thickness: Float = 4f)
+
+/** Egy sav teljes kinezete a beallitasokbol: fo szinek, a kozep alatti (− / bal) szinek, mozgas. */
+data class PlasmaLook(val colors: List<Color>, val alt: List<Color>? = null, val fx: PlasmaFx = PlasmaFx())
+
+fun plasmaLookOf(p: hu.ompolytecso.android.data.PlasmaProfile, mainDir: String = "main", altDir: String? = null): PlasmaLook {
+    fun cols(dir: String) = (p.schemes[dir] ?: p.schemes.values.first()).active().map {
+        runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrDefault(Pc.PlasmaCyan)
+    }
+    return PlasmaLook(cols(mainDir), altDir?.let { cols(it) },
+        PlasmaFx(p.wave.toFloat(), p.speed.toFloat(), p.glow.toFloat(), p.intensity.toFloat(), p.thickness.toFloat()))
+}
+
 enum class PcScale { Quarters, Tempo, Center }
 
 /**
@@ -462,6 +476,7 @@ fun PcSlider(
     modifier: Modifier = Modifier,
     range: ClosedFloatingPointRange<Float> = 0f..1f,
     colors: List<Color> = listOf(Pc.PlasmaCyan),
+    look: PlasmaLook? = null,
     scale: PcScale = PcScale.Quarters,
     centered: Boolean = false,
     marks: List<Float> = emptyList(),
@@ -562,7 +577,12 @@ fun PcSlider(
             if (en) {
                 val from = if (centered) xFrac(0.5f) else x0
                 val full = if (centered) (if (tx >= from) x0 + len else x0) else x0 + len
-                clipRect(0f, 0f, w, h) { plasmaBeam(plasma, from, tx, full, y, h, time.value, colors) }
+                clipRect(0f, 0f, w, h) {
+                    val below = centered && tx < from
+                    val cs = look?.let { if (below) (it.alt ?: it.colors) else it.colors } ?: colors
+                    val fx = look?.fx ?: PlasmaFx()
+                    plasmaBeam(plasma, from, tx, full, y, h, time.value, cs, fx.glow, fx.thickness, fx.wave, fx.speed, fx.intensity)
+                }
             }
             // hot cue-jelek
             for (m in marks) {

@@ -21,6 +21,7 @@ class OmpolyApp : Application() {
             previous?.uncaughtException(t, e)
         }
         Settings.init(this)
+        hu.ompolytecso.android.data.PlasmaSettings.init(this)
         // Ha az app elozoleg varatlanul allt le zene kozben, a nemitast feloldjuk
         hu.ompolytecso.android.quiet.QuietMode.set(this, false)
         // eXpert miXer motor (ket deck)

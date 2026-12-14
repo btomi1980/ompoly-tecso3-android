@@ -274,7 +274,7 @@ private fun MasterPanel(modifier: Modifier) {
         Text("MASTER", color = Pc.Label, fontSize = 8.sp, fontFamily = PcMono, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         PcSlider(
             value = DjEngine.master, onChange = { DjEngine.master = it; DjEngine.applyGains() },
-            colors = listOf(Color(0xFF2BD97C), Color(0xFF44FF9C), Color(0xFFE6F25A)),
+            look = plasmaLookOf(hu.ompolytecso.android.data.PlasmaSettings.MASTER),
             modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
         )
         PcLcd("${(DjEngine.master * 100).toInt()}", unit = "%", ghost = "888")
@@ -282,6 +282,14 @@ private fun MasterPanel(modifier: Modifier) {
 }
 
 // ---------------------------------------------------------------- deck
+
+/** Egy plazmasav kinezete a beallitasokbol. */
+@Composable
+private fun plasmaLook(key: String, mainDir: String = "main", altDir: String? = null): PlasmaLook {
+    val all by hu.ompolytecso.android.data.PlasmaSettings.state.collectAsState()
+    val p = all[key] ?: hu.ompolytecso.android.data.PlasmaSettings.DEFAULTS.getValue(key)
+    return remember(p, mainDir, altDir) { plasmaLookOf(p, mainDir, altDir) }
+}
 
 /** Ket egyforma szelessegu oszlop egy sorban (allo nezet: A | B). */
 private class PairRow(val left: @Composable (Modifier) -> Unit)
@@ -345,7 +353,7 @@ private fun FaderColumn(d: Deck, width: androidx.compose.ui.unit.Dp = 34.dp) {
     ) {
         PcSlider(
             value = d.fader, onChange = { d.fader = it; DjEngine.applyGains() },
-            colors = listOf(Color(0xFF2BD97C), Color(0xFF44FF9C)), vertical = true,
+            look = plasmaLook("vol${d.name}"), vertical = true,
             modifier = Modifier.weight(1f)
         )
     }
@@ -373,7 +381,7 @@ private fun TransportPanel(d: Deck, compact: Boolean = false) {
                 seeking?.let { d.player.seekTo((it * d.durationMs).toLong()) }
                 seeking = null
             },
-            colors = listOf(Pc.PlasmaCyan),
+            look = plasmaLook("play${d.name}"),
             marks = d.hotCues.filterNotNull().map { it / dur },
             loop = if (d.loopBeats > 0) (d.loopStart / dur) to (d.loopEnd / dur) else null,
             enabled = has,
@@ -408,7 +416,7 @@ private fun TempoRow(d: Deck, compact: Boolean = false) {
         PcSlider(
             value = d.tempo, onChange = { d.tempo = it },
             range = -s.djPitchRange.toFloat()..s.djPitchRange.toFloat(),
-            colors = listOf(Pc.PlasmaBlue), scale = PcScale.Tempo, centered = true,
+            look = plasmaLook("tempo${d.name}", "positive", "negative"), scale = PcScale.Tempo, centered = true,
             onDoubleTap = { d.tempo = 0f },
             modifier = Modifier.weight(1f)
         )
@@ -501,7 +509,7 @@ private fun CrossfaderPanel() {
         Text("A", color = Pc.Label, fontWeight = FontWeight.Bold, fontSize = 10.sp, fontFamily = PcMono)
         PcSlider(
             value = DjEngine.crossfader, onChange = { DjEngine.setCrossfaderManual(it) },
-            colors = listOf(Pc.Copper), scale = PcScale.Center, centered = true,
+            look = plasmaLook("cross", "right", "left"), scale = PcScale.Center, centered = true,
             modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
         )
         Text("B", color = Pc.Label, fontWeight = FontWeight.Bold, fontSize = 10.sp, fontFamily = PcMono)
@@ -893,6 +901,7 @@ private fun ColumnScope.MixerSettings(onClose: () -> Unit) {
         VinylPicker(s.djVinyl) { v -> Settings.update { it.copy(djVinyl = v) } }
         Option("Bakelit stúdiófény", "Álló fény a forgó lemezen, a PC-s eXpert miXer fényei.",
             LIGHTS.map { it.first to it.second }, s.djLight) { v -> Settings.update { it.copy(djLight = v) } }
+        PlasmaSettingsSection()
         Option("Automix", "A sorból a számok maguktól követik egymást, átvezetéssel.",
             listOf(true to "Be", false to "Ki"), s.djAutomix) { v -> Settings.update { it.copy(djAutomix = v) } }
         Option("Átvezetés hossza", null,
