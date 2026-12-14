@@ -26,6 +26,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.geometry.Size
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.layout.RowScope
@@ -554,69 +557,135 @@ private fun Turntable(d: Deck) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DeckDisplay(d: Deck, compact: Boolean) {
-    // Digitalis kijelzo: sotet uveg, halvany pontracs, izzo cian VFD-betuk, szegmenses szamok
-    val vfd = Color(0xFF7DF3E1)
-    val dim = vfd.copy(alpha = 0.10f)
-    val glow = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(vfd.copy(alpha = 0.7f), blurRadius = 10f))
-    val big = if (compact) 12.sp else 14.sp
+    // A PC-s pontmatrixos kijelzo (drawDeckDisplay): egyetlen pontracs, 2 x 9 pontsor + 1 elvalaszto.
+    // Felul a cim (ha nem fer ki: 1,4 mp all, atfut, all, visszafut), alul balra az allapot / BPM |
+    // hangnem | Camelot, jobbra az ido. Ures decken nincs ido, az allapotsor kapja a helyet.
     val t = d.track
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .drawBehind {
-                drawRect(Brush.verticalGradient(listOf(Color(0xFF041210), Color(0xFF020807))))
-                val step = 3.dp.toPx()
-                var y = step / 2
-                while (y < size.height) {
-                    var x = step / 2
-                    while (x < size.width) { drawCircle(Color(0x0F7DF3E1), 0.55f * density, Offset(x, y)); x += step }
-                    y += step
-                }
-                drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.06f), Color.Transparent), endY = size.height * 0.45f))
+    val other = if (d.name == 'A') DjEngine.b else DjEngine.a
+    val title = if (t == null) "Üres deck" else listOf(t.artist, t.title).filter { it.isNotBlank() }.joinToString(" - ")
+    val k = d.keyNow
+    val ok = other.keyNow
+    val harmony = k != null && ok != null && other.track != null && camelotCompatible(k, ok)
+    data class Seg(val text: String, val color: Color)
+    val status: List<Seg> = when {
+        t == null -> listOf(Seg("Tegyél fel egy Bakelitet", DotDim))
+        else -> {
+            val bpm = d.bpmNow
+            val list = mutableListOf(Seg(if (bpm != null && bpm > 0) "BPM %.1f".format(java.util.Locale.US, bpm) else "BPM —", DotGreen))
+            if (k != null) {
+                val kc = if (harmony) DotYellow else DotBlue
+                list += Seg(DotFont.SEPARATOR, DotOn); list += Seg(TrackAnalyzer.KEY_NAMES[k], kc)
+                list += Seg(DotFont.SEPARATOR, DotOn); list += Seg(TrackAnalyzer.CAMELOT[k], kc)
             }
-            .border(1.dp, Color(0xFF16332D), RoundedCornerShape(8.dp))
-            .padding(horizontal = 10.dp, vertical = 5.dp)
-    ) {
-        // 14 szegmenses alfanumerikus kijelzo; az ekezetes betuket, mint a hardveres kijelzok, alapbetuvel irjuk
-        val raw = if (t == null) "URES DECK" else listOf(t.artist, t.title).filter { it.isNotBlank() }.joinToString(" - ")
-        val txt = java.text.Normalizer.normalize(raw, java.text.Normalizer.Form.NFD)
-            .replace(Regex("\\p{Mn}+"), "").uppercase()
-        Box(Modifier.fillMaxWidth().clipToBounds()) {
-            Text("~".repeat(40), color = dim, fontFamily = Dseg14, fontSize = big, maxLines = 1, softWrap = false)
-            Text(
-                txt, color = if (t == null) vfd.copy(alpha = 0.55f) else vfd, style = glow,
-                fontFamily = Dseg14, fontSize = big, maxLines = 1, softWrap = false,
-                modifier = Modifier.basicMarquee()
-            )
-        }
-        Spacer(Modifier.height(3.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            val bpm = d.bpmNow?.let { "%.1f".format(java.util.Locale.US, it) }
-            Text("BPM", color = vfd.copy(alpha = 0.6f), fontFamily = Mono, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.width(4.dp))
-            Box(contentAlignment = Alignment.CenterEnd) {
-                Text("888.8", color = dim, fontFamily = Dseg7, fontSize = 12.sp)
-                Text(bpm ?: "", color = Pc.LedGreen, fontFamily = Dseg7, fontSize = 12.sp, style = glow)
-            }
-            Spacer(Modifier.width(8.dp))
-            val k = d.keyNow
-            Text(
-                if (k != null) "${TrackAnalyzer.CAMELOT[k]} ${TrackAnalyzer.KEY_NAMES[k]}" else "-- --",
-                color = if (k != null) Pc.LedBlue else dim, fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 10.sp, maxLines = 1
-            )
-            Spacer(Modifier.weight(1f))
-            Box(contentAlignment = Alignment.CenterEnd) {
-                Text("8:88", color = dim, fontFamily = Dseg7, fontSize = 12.sp)
-                Text(if (t != null) fmt(d.positionMs) else "", color = vfd, fontFamily = Dseg7, fontSize = 12.sp, style = glow)
-            }
-            Text(" / ", color = vfd.copy(alpha = 0.5f), fontFamily = Mono, fontSize = 9.sp)
-            Box(contentAlignment = Alignment.CenterEnd) {
-                Text("8:88", color = dim, fontFamily = Dseg7, fontSize = 12.sp)
-                Text(if (t != null) fmt(d.durationMs) else "", color = vfd.copy(alpha = 0.75f), fontFamily = Dseg7, fontSize = 12.sp)
-            }
+            list
         }
     }
+    val time = if (t != null) "${fmt(d.positionMs)} / ${fmt(d.durationMs)}" else ""
+
+    val titleCols = remember(title) { DotFont.columns(title) }
+    val statusCols = remember(status) { status.map { DotFont.columns(it.text) } }
+    val timeCols = remember(time) { DotFont.columns(time) }
+
+    BoxWithConstraints(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(Brush.verticalGradient(0f to Color(0xFF060A0C), 0.55f to Color(0xFF03070A), 1f to Color(0xFF05090B)))
+            .border(1.dp, Color(0x1A8CC8DC), RoundedCornerShape(10.dp))
+    ) {
+        val pitchDp = if (compact) 2.5.dp else 2.8.dp
+        val innerW = maxWidth - 24.dp
+        val columns = (innerW / pitchDp).toInt().coerceAtLeast(10)
+        val statusLen = statusCols.sumOf { it.size }
+        val timeStart = if (timeCols.isNotEmpty()) (columns - timeCols.size).coerceAtLeast(0) else columns
+        val statusWidth = if (timeCols.isNotEmpty()) (timeStart - 6).coerceAtLeast(0) else columns
+        val moving = titleCols.size > columns || statusLen > statusWidth
+        var now by remember { mutableLongStateOf(0L) }
+        LaunchedEffect(moving) {
+            if (!moving) return@LaunchedEffect
+            while (true) withFrameMillis { now = it }
+        }
+        val rows = DotFont.ROWS * 2 + 1
+        Canvas(
+            Modifier
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .width(pitchDp * columns)
+                .height(pitchDp * rows)
+        ) {
+            val pitch = pitchDp.toPx()
+            val r = maxOf(0.7f, pitch * 0.38f)
+            fun shift(len: Int, avail: Int): Int {
+                val over = len - avail
+                if (over <= 0) return 0
+                val travel = over / 16f * 1000f
+                val cycle = travel * 2 + 1400f * 2
+                val n = (now % cycle.toLong()).toFloat()
+                return when {
+                    n < 1400f -> 0
+                    n < 1400f + travel -> Math.round(over * (n - 1400f) / travel)
+                    n < 2800f + travel -> over
+                    else -> Math.round(over * (1 - (n - 2800f - travel) / travel))
+                }
+            }
+            val lit = HashMap<Color, ArrayList<Offset>>()
+            fun line(cols: IntArray, row: Int, start: Int, width: Int, sh: Int, colorAt: (Int) -> Color) {
+                for (o in 0 until width) {
+                    val sc = start + o
+                    if (sc < 0 || sc >= columns) continue
+                    val src = o + sh
+                    if (src < 0 || src >= cols.size) continue
+                    val byte = cols[src]
+                    if (byte == 0) continue
+                    val list = lit.getOrPut(colorAt(src)) { ArrayList() }
+                    for (y in 0 until DotFont.ROWS) if ((byte shr y) and 1 == 1)
+                        list.add(Offset(sc * pitch + pitch / 2, (row + y) * pitch + pitch / 2))
+                }
+            }
+            // oltott foszforracs
+            val off = ArrayList<Offset>(columns * rows)
+            for (c in 0 until columns) for (y in 0 until rows) off.add(Offset(c * pitch + pitch / 2, y * pitch + pitch / 2))
+            drawPoints(off, androidx.compose.ui.graphics.PointMode.Points, Color(0x1A7EC4DE), strokeWidth = r * 2, cap = StrokeCap.Round)
+            // cim
+            line(titleCols, 0, 0, columns, shift(titleCols.size, columns)) { if (t == null) DotOn else DotOn }
+            // allapotsor szakaszonkent szinezve
+            val flat = statusCols.fold(IntArray(0)) { acc, c -> acc + c }
+            val bounds = statusCols.runningFold(0) { acc, c -> acc + c.size }
+            line(flat, DotFont.ROWS + 1, 0, statusWidth, shift(flat.size, statusWidth)) { src ->
+                val i = bounds.indexOfLast { it <= src }.coerceIn(0, status.size - 1)
+                status[i].color
+            }
+            if (timeCols.isNotEmpty()) line(timeCols, DotFont.ROWS + 1, timeStart, timeCols.size, 0) { DotOn }
+            for ((color, pts) in lit) {
+                drawPoints(pts, androidx.compose.ui.graphics.PointMode.Points, color.copy(alpha = 0.22f), strokeWidth = r * 4.2f, cap = StrokeCap.Round)
+                drawPoints(pts, androidx.compose.ui.graphics.PointMode.Points, color.copy(alpha = 0.45f), strokeWidth = r * 2.8f, cap = StrokeCap.Round)
+                drawPoints(pts, androidx.compose.ui.graphics.PointMode.Points, color, strokeWidth = r * 2, cap = StrokeCap.Round)
+            }
+        }
+        // fluoreszcens sorcsikozas es felso uvegcsillanas
+        Canvas(Modifier.matchParentSize()) {
+            val step = 3.dp.toPx()
+            var y = 0f
+            while (y < size.height) { drawRect(Color.Black.copy(alpha = 0.1f), Offset(0f, y), Size(size.width, 1.dp.toPx())); y += step }
+            drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.05f), Color.Transparent), endY = size.height * 0.5f))
+        }
+    }
+}
+
+private val DotOn = Color(0xFFEEF6FF)
+private val DotDim = Color(0xFF6F8F9C)
+private val DotGreen = Color(0xFF44FF9C)
+private val DotBlue = Color(0xFF5FB8FF)
+private val DotYellow = Color(0xFFFFE24A)
+
+/** Harmonikus-e a ket hangnem a Camelot-kereken (azonos, ±1 azonos betuvel, vagy parhuzamos). */
+private fun camelotCompatible(a: Int, b: Int): Boolean {
+    val ca = TrackAnalyzer.CAMELOT[a]; val cb = TrackAnalyzer.CAMELOT[b]
+    val na = ca.dropLast(1).toIntOrNull() ?: return false
+    val nb = cb.dropLast(1).toIntOrNull() ?: return false
+    val la = ca.last(); val lb = cb.last()
+    if (na == nb) return true
+    val diff = ((na - nb) % 12 + 12) % 12
+    return la == lb && (diff == 1 || diff == 11)
 }
 
 private fun fmt(ms: Long): String {
