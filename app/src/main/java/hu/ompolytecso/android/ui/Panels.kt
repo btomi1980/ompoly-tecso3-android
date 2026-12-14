@@ -274,10 +274,6 @@ fun SettingsPanel(onClose: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit, onCr
                 updateMsg?.let { Text(it, color = OmpolyColors.Muted, fontSize = 11.sp) }
             }
         }
-        Spacer(Modifier.height(4.dp))
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            PillButton("Credits", color = OmpolyColors.Accent, onClick = onCredits)
-        }
         Spacer(Modifier.height(8.dp))
     }
 }

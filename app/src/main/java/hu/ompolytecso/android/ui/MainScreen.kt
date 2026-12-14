@@ -196,7 +196,8 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
                     showMixer = true
                 },
                 onDownloadsClick = { panel = if (panel == Panel.DOWNLOADS) Panel.SEARCH else Panel.DOWNLOADS },
-                onSettingsClick = { panel = if (panel == Panel.SETTINGS) Panel.SEARCH else Panel.SETTINGS }
+                onSettingsClick = { panel = if (panel == Panel.SETTINGS) Panel.SEARCH else Panel.SETTINGS },
+                onLogoClick = { showCredits = true }
             )
             Spacer(Modifier.height(10.dp))
             if (controller != null && now.url != null) {
@@ -218,7 +219,7 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
                         val dens = androidx.compose.ui.platform.LocalDensity.current
                         androidx.compose.runtime.CompositionLocalProvider(
                             androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(dens.density * 0.75f, dens.fontScale)
-                        ) { SettingsPanel(onClose = { panel = Panel.SEARCH }, onUpdateFound = { update = it }, onCredits = { showCredits = true }) }
+                        ) { SettingsPanel(onClose = { panel = Panel.SEARCH }, onUpdateFound = { update = it }) }
                     }
                 }
             }
@@ -288,7 +289,7 @@ private fun Modifier.glassPanel() = this
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TopBar(onMixerClick: () -> Unit, onDownloadsClick: () -> Unit, onSettingsClick: () -> Unit) {
+private fun TopBar(onMixerClick: () -> Unit, onDownloadsClick: () -> Unit, onSettingsClick: () -> Unit, onLogoClick: () -> Unit = {}) {
     val ctx = LocalContext.current
     val infos by WorkManager.getInstance(ctx)
         .getWorkInfosByTagFlow(DownloadWorker.TAG)
@@ -306,7 +307,8 @@ private fun TopBar(onMixerClick: () -> Unit, onDownloadsClick: () -> Unit, onSet
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        NeonBrandMark(50.dp)
+        // a kameleonra koppintva jon elo a Credits
+        Box(Modifier.clip(CircleShape).clickable(onClick = onLogoClick)) { NeonBrandMark(50.dp) }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             NeonTitle("Ompoly-Tecső™ 3.", 16)
@@ -321,6 +323,15 @@ private fun TopBar(onMixerClick: () -> Unit, onDownloadsClick: () -> Unit, onSet
             }
         }
         Spacer(Modifier.width(8.dp))
+        Box(Modifier.clip(CircleShape).clickable(onClick = onDownloadsClick)) {
+            if (running != null) {
+                val pct = running.progress.getInt(DownloadWorker.KEY_PROGRESS, 0)
+                ProgressRing(pct / 100f, "$pct")
+            } else {
+                ProgressRing(if (queued > 0) null else 0f, null)
+            }
+        }
+        Spacer(Modifier.width(8.dp))
         // eXpert miXer (a PC-s V2 ikon sotetkek szinevel)
         Box(
             Modifier
@@ -331,15 +342,6 @@ private fun TopBar(onMixerClick: () -> Unit, onDownloadsClick: () -> Unit, onSet
             contentAlignment = Alignment.Center
         ) {
             Icon(Icons.Filled.Album, "Expert Jam", tint = Color(0xFF6E9BFF), modifier = Modifier.size(22.dp))
-        }
-        Spacer(Modifier.width(8.dp))
-        Box(Modifier.clip(CircleShape).clickable(onClick = onDownloadsClick)) {
-            if (running != null) {
-                val pct = running.progress.getInt(DownloadWorker.KEY_PROGRESS, 0)
-                ProgressRing(pct / 100f, "$pct")
-            } else {
-                ProgressRing(if (queued > 0) null else 0f, null)
-            }
         }
         Spacer(Modifier.width(8.dp))
         Box(
