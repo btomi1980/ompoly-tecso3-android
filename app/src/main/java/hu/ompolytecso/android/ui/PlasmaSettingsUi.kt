@@ -156,7 +156,8 @@ fun PlasmaSettingsSection() {
 @Composable
 private fun FxSlider(label: String, value: Int, min: Int, max: Int, unit: String = "", onChange: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = OmpolyColors.Text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(100.dp))
+        Text(label, color = OmpolyColors.Text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
+            modifier = Modifier.width(120.dp))
         androidx.compose.material3.Slider(
             value = value.toFloat(), onValueChange = { onChange(Math.round(it)) },
             valueRange = min.toFloat()..max.toFloat(), modifier = Modifier.weight(1f),
@@ -165,8 +166,8 @@ private fun FxSlider(label: String, value: Int, min: Int, max: Int, unit: String
                 inactiveTrackColor = Color(0xFF1A3326)
             )
         )
-        Text("$value$unit", color = OmpolyColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.width(44.dp).padding(start = 8.dp))
+        Text("$value$unit", color = OmpolyColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(56.dp))
     }
 }
 
