@@ -878,7 +878,7 @@ private fun CacheSettings(limitMb: Int) {
         "A „+ DJ” gombbal letöltött hangsávok helye. Ha betelik, a legrégebben használt számok törlődnek; a deckeken és a sorban lévők nem. Most foglalt: ${mb(used)}",
         listOf(250 to "250 MB", 500 to "500 MB", 1024 to "1 GB", 2048 to "2 GB"), limitMb,
         trailing = {
-            PillButton("Gyorsítótár ürítése") {
+            Chip("Gyorsítótár ürítése", false) {
                 scope.launch {
                     val freed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { hu.ompolytecso.android.dj.DjCache.clear(ctx) }
                     android.widget.Toast.makeText(ctx, "Felszabadult: ${mb(freed)}", android.widget.Toast.LENGTH_SHORT).show()
