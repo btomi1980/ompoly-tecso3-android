@@ -184,7 +184,13 @@ fun MixerScreen(onClose: () -> Unit) {
             MixerTopBar(onClose, onSettings = { showSettings = !showSettings })
             Spacer(Modifier.height(6.dp))
             if (showSettings) {
-                Column(Modifier.fillMaxSize().exPanel().padding(12.dp)) { MixerSettings { showSettings = false } }
+                // A beallitasok 25%-kal kisebb leptekben: ugyanazok a panel-elemek, mint a fooldalon, csak kisebben
+                val dens = androidx.compose.ui.platform.LocalDensity.current
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(dens.density * 0.75f, dens.fontScale)
+                ) {
+                    Column(Modifier.fillMaxSize().exPanel().padding(12.dp)) { MixerSettings { showSettings = false } }
+                }
             } else if (landscape) {
                 // Fekvo: egy kepernyo, tukorszimmetrikus: A | kozep | B
                 Row(Modifier.fillMaxSize().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
