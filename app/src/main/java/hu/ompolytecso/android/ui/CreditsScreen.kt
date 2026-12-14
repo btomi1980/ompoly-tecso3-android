@@ -97,8 +97,7 @@ private data class CreditSection(val title: String, val items: List<CreditItem>)
 private val SECTIONS = listOf(
     CreditSection("Az androidos változat", listOf(
         CreditItem("Ompoly-Tecső 3 Android", by = "Boros Tamás ötlete, terve és ellenőrzése alapján",
-            note = "A PC-s program főoldala és az eXpert miXer bakelit-része, telefonra átültetve"),
-        CreditItem("Kód és átültetés", by = "Claude (Anthropic)", note = "Boros Tamás irányításával, közös munkában")
+            note = "A PC-s program főoldala és az eXpert miXer bakelit-része, telefonra átültetve")
     )),
     CreditSection("Főoldal – Lombkorona", listOf(
         CreditItem("YouTube-kereső és stream", note = "Videó és hang együtt, darabolt letöltéssel, hogy ne akadjon"),
@@ -141,7 +140,7 @@ private val SECTIONS = listOf(
         CreditItem("Day Of The Tentacle betűtípus", by = "Jenny Barck (1997)", note = "A Credits címsorainak betűje")
     )),
     CreditSection("Fordítás és kiadás", listOf(
-        CreditItem("GitHub Actions", "https://github.com/features/actions", "GitHub", note = "Minden változat itt fordul és innen frissül"),
+        CreditItem("GitHub Actions", "https://github.com/features/actions", "GitHub", note = "A változatok fordítása"),
         CreditItem("Gradle · Android NDK · CMake", "https://developer.android.com/ndk", "Gradle Inc. · Google · Kitware", "Apache-2.0 · BSD")
     ))
 )
@@ -334,11 +333,10 @@ private fun CreditsBody(open: (String) -> Unit) {
         Text(txt, style = base.copy(color = CText))
     }
     Text(
-        "Az Ompoly-Tecső 3 Android szabad szoftver (GPLv3). A forráskódja: github.com/btomi1980/ompoly-tecso3-android. " +
+        "Az Ompoly-Tecső 3 Android szabad szoftver (GPLv3). " +
             "A felhasznált komponensek licencei a fenti linkeken olvashatók.",
         color = CMuted, fontSize = 11.sp, lineHeight = 18.sp, textAlign = TextAlign.Center,
         modifier = Modifier.widthIn(max = 480.dp).padding(top = 16.dp)
-            .clickable { open("https://github.com/btomi1980/ompoly-tecso3-android") }
     )
     Spacer(Modifier.height(80.dp))
     DottText("VÉGE", 36.sp, CAccent, letterSpacing = 10.sp)
