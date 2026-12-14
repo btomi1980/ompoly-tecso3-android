@@ -82,7 +82,7 @@ object Settings {
             djTransitionSec = prefs.getInt("djTransitionSec", 10),
             djBpmSync = prefs.getBoolean("djBpmSync", true),
             djPitchRange = prefs.getInt("djPitchRange", 8),
-            djTempoReturnBeats = prefs.getInt("djTempoReturnBeats", 16),
+            djTempoReturnBeats = prefs.getInt("djTempoReturnBeats", 16).let { if (it > 16) 16 else it },
             djKeySync = prefs.getBoolean("djKeySync", false),
             djKeylock = prefs.getBoolean("djKeylock", true),
             djAutoGain = prefs.getInt("djAutoGain", -9),

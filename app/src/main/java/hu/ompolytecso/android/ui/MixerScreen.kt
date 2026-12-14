@@ -858,7 +858,7 @@ private fun ColumnScope.MixerSettings(onClose: () -> Unit) {
         Option("Tempótartomány (pitch)", null,
             listOf(6 to "±6%", 8 to "±8%", 10 to "±10%", 16 to "±16%"), s.djPitchRange) { v -> Settings.update { it.copy(djPitchRange = v) } }
         Option("BPM-igazítás után a tempó", "Az átvezetés után a szám fokozatosan visszakúszik a saját tempójára.",
-            listOf(0 to "Marad", 8 to "8 ütem", 16 to "16 ütem", 32 to "32 ütem"), s.djTempoReturnBeats) { v -> Settings.update { it.copy(djTempoReturnBeats = v) } }
+            listOf(0 to "Marad", 2 to "2 ütem", 4 to "4 ütem", 8 to "8 ütem", 16 to "16 ütem"), s.djTempoReturnBeats) { v -> Settings.update { it.copy(djTempoReturnBeats = v) } }
         Option("KEY SYNC", "A bejövő szám hangnemét legfeljebb ±2 félhanggal a kimenőhöz illeszti (Camelot szerint).",
             listOf(true to "Be", false to "Ki"), s.djKeySync) { v -> Settings.update { it.copy(djKeySync = v) } }
         Option("Keylock (KEY gomb)", "Tempóváltásnál a hangmagasság nem változik.",
