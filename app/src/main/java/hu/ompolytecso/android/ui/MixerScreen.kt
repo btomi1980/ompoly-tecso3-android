@@ -217,7 +217,7 @@ fun MixerScreen(onClose: () -> Unit) {
                 // Allo: a ket lejatszo egymas mellett (faderrel, EQ-val), alattuk soronkent
                 // A | B: kijelzo, lejatszas, tempo; teljes soron a crossfader; A | B pad-sor; a sor.
                 Column(Modifier.fillMaxSize().padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    side { PortraitDeckTop(DjEngine.a, it) } and { PortraitDeckTop(DjEngine.b, it) }
+                    PortraitTopRow()
                     side { m -> Box(m) { DeckDisplay(DjEngine.a, true) } } and { m -> Box(m) { DeckDisplay(DjEngine.b, true) } }
                     side { m -> Box(m) { TransportPanel(DjEngine.a, compact = true) } } and { m -> Box(m) { TransportPanel(DjEngine.b, compact = true) } }
                     side { m -> Box(m) { TempoRow(DjEngine.a, compact = true) } } and { m -> Box(m) { TempoRow(DjEngine.b, compact = true) } }
@@ -246,7 +246,10 @@ private fun VinylSlot() {
         val glow by androidx.compose.animation.core.animateFloatAsState(if (led) 1f else 0f, tween(if (led) 180 else 600), label = "slotGlow")
         Canvas(
             Modifier.width(w).height(16.dp)
-                .onGloballyPositioned { hu.ompolytecso.android.dj.VinylAnchors.slot = it.boundsInRoot() }
+                .onGloballyPositioned {
+                    hu.ompolytecso.android.dj.VinylAnchors.slot = it.boundsInRoot()
+                    hu.ompolytecso.android.dj.VinylAnchors.slotVertical = false
+                }
         ) {
             val W = size.width; val H = size.height
             val r = 4.dp.toPx()
@@ -307,7 +310,11 @@ private fun VinylFlights() {
     var origin by remember { mutableStateOf(Offset.Zero) }
     Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }) {
         for (d in listOf(DjEngine.a, DjEngine.b)) {
-            d.depart?.let { f -> androidx.compose.runtime.key(f) { DepartFlight(d, f, origin) } }
+            d.depart?.let { f ->
+                androidx.compose.runtime.key(f) {
+                    if (hu.ompolytecso.android.dj.VinylAnchors.slotVertical) ArmDepartFlight(d, f, origin) else DepartFlight(d, f, origin)
+                }
+            }
             d.arrive?.let { f -> androidx.compose.runtime.key(f) { ArriveFlight(d, f, origin) } }
         }
     }
@@ -315,7 +322,10 @@ private fun VinylFlights() {
 
 /** A forgo lemezt a megadott kozeppontban es atmerovel rajzolja (px, a reteg koordinataiban). */
 @Composable
-private fun FlyingDisc(record: Int, cx: Float, cy: Float, size: Float, angle: Float, lift: Float, clipBottom: Float = Float.MAX_VALUE) {
+private fun FlyingDisc(
+    record: Int, cx: Float, cy: Float, size: Float, angle: Float, lift: Float, clipBottom: Float = Float.MAX_VALUE,
+    flip: Float = 0f, dim: Float = 0f, alpha: Float = 1f
+) {
     val density = androidx.compose.ui.platform.LocalDensity.current
     val sizeDp = with(density) { size.toDp() }
     Box(Modifier.fillMaxSize().drawWithContent {
@@ -327,11 +337,18 @@ private fun FlyingDisc(record: Int, cx: Float, cy: Float, size: Float, angle: Fl
                 .offset { androidx.compose.ui.unit.IntOffset((cx - size / 2).toInt(), (cy - size / 2).toInt()) }
                 .size(sizeDp)
                 .graphicsLayer {
-                    rotationZ = angle
+                    // elere forditas a fuggoleges tengely korul (a sajat forgasat megtartva)
+                    rotationY = flip * 87f
+                    cameraDistance = 14f * density
                     shadowElevation = lift
                     shape = CircleShape
                     clip = false
+                    this.alpha = alpha
                 }
+                .graphicsLayer { rotationZ = angle },
+            colorFilter = if (dim > 0f) androidx.compose.ui.graphics.ColorFilter.tint(
+                Color.Black.copy(alpha = dim * 0.85f), androidx.compose.ui.graphics.BlendMode.SrcAtop
+            ) else null
         )
     }
 }
@@ -516,6 +533,181 @@ private infix fun PairRow.and(right: @Composable (Modifier) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
         left(Modifier.weight(1f))
         right(Modifier.weight(1f))
+    }
+}
+
+/** Allo nezet felso sora: A lejatszo | fuggoleges lemezelnyelo res | B lejatszo. */
+@Composable
+private fun PortraitTopRow() {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val slotW = 14.dp
+        val gap = 3.dp
+        val deckW = (maxWidth - slotW - gap * 2) / 2
+        // a lemezjatszo magassaga ugyanugy, mint a PortraitDeckTop-ban (panel-padding 5 dp, fader 30 dp, koz 4 dp)
+        val ttH = (deckW - 10.dp - 30.dp - 4.dp) / (852f / 666f)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.Top) {
+            PortraitDeckTop(DjEngine.a, Modifier.width(deckW))
+            Box(Modifier.width(slotW).padding(top = 5.dp).height(ttH)) { VerticalVinylSlot() }
+            PortraitDeckTop(DjEngine.b, Modifier.width(deckW))
+        }
+    }
+}
+
+/** Fuggoleges res a pult lapjaba vagva: ide engedi le a robotkar az elere forditott lemezt. */
+@Composable
+private fun VerticalVinylSlot() {
+    val led = hu.ompolytecso.android.dj.VinylAnchors.slotLed
+    val glow by androidx.compose.animation.core.animateFloatAsState(if (led) 1f else 0f, tween(if (led) 180 else 600), label = "vslotGlow")
+    Canvas(
+        Modifier.fillMaxSize().onGloballyPositioned {
+            hu.ompolytecso.android.dj.VinylAnchors.slot = it.boundsInRoot()
+            hu.ompolytecso.android.dj.VinylAnchors.slotVertical = true
+        }
+    ) {
+        val W = size.width; val H = size.height
+        val r = 4.dp.toPx()
+        val cr = androidx.compose.ui.geometry.CornerRadius(r)
+        drawRoundRect(Brush.horizontalGradient(listOf(Color(0xFF3A403D), Color(0xFF1B201E), Color(0xFF111513), Color(0xFF1E2321))), cornerRadius = cr)
+        var x = 1.5f
+        while (x < W) { drawLine(Color.White.copy(alpha = 0.025f), Offset(x, r), Offset(x, H - r), 0.6f); x += 2.2f }
+        drawRoundRect(Ex.Gold.copy(alpha = 0.55f), cornerRadius = cr, style = androidx.compose.ui.graphics.drawscope.Stroke(0.8.dp.toPx()))
+        // a robotkar haza a res felso vegen
+        val hub = Offset(W / 2, 7.dp.toPx())
+        drawCircle(Brush.radialGradient(listOf(Color(0xFFE8ECEA), Color(0xFF6E7572), Color(0xFF2A2F2D)), center = hub - Offset(1f, 1f), radius = 4.6.dp.toPx()), 4.dp.toPx(), hub)
+        drawCircle(Color.Black.copy(alpha = 0.5f), 1.3.dp.toPx(), hub)
+        // maga a res
+        val sw = 4.2.dp.toPx()
+        val top = 14.dp.toPx(); val bottom = H - 12.dp.toPx()
+        val sx = (W - sw) / 2
+        val scr = androidx.compose.ui.geometry.CornerRadius(sw / 2)
+        drawRoundRect(Color.Black.copy(alpha = 0.55f), Offset(sx - 1.6f, top - 1f), Size(sw + 1.6f, bottom - top + 2f), scr)
+        drawRoundRect(
+            Brush.horizontalGradient(listOf(Color.Black, Color(0xFF0A0D0C), Color(0xFF1A1F1D)), startX = sx, endX = sx + sw),
+            Offset(sx, top), Size(sw, bottom - top), scr
+        )
+        drawLine(
+            Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.3f), Color.White.copy(alpha = 0.3f), Color.Transparent), startY = top, endY = bottom),
+            Offset(sx + sw + 1.1f, top + sw / 2), Offset(sx + sw + 1.1f, bottom - sw / 2), 0.9f
+        )
+        if (glow > 0f) {
+            drawRoundRect(
+                Brush.verticalGradient(
+                    listOf(Color.Transparent, Color(0xFFBFEFFF).copy(alpha = 0.75f * glow), Color(0xFFBFEFFF).copy(alpha = 0.75f * glow), Color.Transparent),
+                    startY = top, endY = bottom
+                ),
+                Offset(sx + sw * 0.3f, top + 2f), Size(sw * 0.4f, bottom - top - 4f), scr
+            )
+        }
+        // LED a res also vegen (halo nelkul)
+        val lc = Offset(W / 2, H - 6.dp.toPx())
+        drawCircle(Color.Black.copy(alpha = 0.6f), 2.6.dp.toPx(), lc)
+        drawCircle(if (glow > 0.5f) Color(0xFF5CF08A) else Color(0xFF233029), 1.8.dp.toPx(), lc)
+        drawCircle(Color.White.copy(alpha = 0.35f), 0.6.dp.toPx(), lc + Offset(-0.6.dp.toPx(), -0.6.dp.toPx()))
+    }
+}
+
+/**
+ * Allo nezet levetele: a res tetejebol kinyulo robotkar megfogja a lemez felso szelet, felemeli,
+ * a res fole viszi, elere forditja (vekony fuggoleges vonal), a res pedig beszivja.
+ */
+@Composable
+private fun ArmDepartFlight(d: Deck, f: hu.ompolytecso.android.dj.VinylDepart, origin: Offset) {
+    val slot = remember(f) { hu.ompolytecso.android.dj.VinylAnchors.slot }
+    val stale = remember(f) { System.currentTimeMillis() - f.at > 1500 }
+    if (slot == null || stale) {
+        LaunchedEffect(f) { if (d.depart === f) d.depart = null }
+        return
+    }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val size = f.from.width
+    val R = size / 2
+    val sx = f.from.center.x - origin.x
+    val sy = f.from.center.y - origin.y
+    val tx = slot.center.x - origin.x
+    val ty = slot.center.y - origin.y + with(density) { 1.dp.toPx() }
+    val hub = Offset(slot.center.x - origin.x, slot.top - origin.y + with(density) { 7.dp.toPx() })
+    val reach = remember { Animatable(0f) }    // a kar kinyulik a lemez felso szelehez
+    val grip = remember { Animatable(0f) }     // az ujjak zarodnak
+    val liftA = remember { Animatable(0f) }
+    val carry = remember { Animatable(0f) }
+    val flip = remember { Animatable(0f) }
+    val sink = remember { Animatable(0f) }
+    val retract = remember { Animatable(0f) }
+    LaunchedEffect(f) {
+        reach.animateTo(1f, tween(380, easing = FastOutSlowInEasing))
+        grip.animateTo(1f, tween(110))
+        liftA.animateTo(1f, tween(200, easing = FastOutSlowInEasing))
+        kotlinx.coroutines.coroutineScope {
+            launch { carry.animateTo(1f, tween(620, easing = androidx.compose.animation.core.CubicBezierEasing(.3f, .05f, .2f, 1f))) }
+            launch { kotlinx.coroutines.delay(260); flip.animateTo(1f, tween(460, easing = FastOutSlowInEasing)) }
+        }
+        hu.ompolytecso.android.dj.VinylAnchors.slotLed = true
+        kotlinx.coroutines.delay(260)
+        grip.animateTo(0f, tween(90))
+        kotlinx.coroutines.coroutineScope {
+            launch { sink.animateTo(1f, androidx.compose.animation.core.keyframes {
+                durationMillis = 620
+                0.08f at 200 using LinearEasing
+                1f at 620 using FastOutSlowInEasing
+            }) }
+            launch { kotlinx.coroutines.delay(120); retract.animateTo(1f, tween(380, easing = FastOutSlowInEasing)) }
+        }
+        hu.ompolytecso.android.dj.VinylAnchors.slotLed = false
+        if (d.depart === f) d.depart = null
+    }
+    DisposableEffect(f) { onDispose { hu.ompolytecso.android.dj.VinylAnchors.slotLed = false } }
+    val c = carry.value
+    val cx = sx + (tx - sx) * c
+    val cy = sy + (ty - sy) * c
+    val s = sink.value
+    val lift = with(density) { (14.dp * liftA.value * (1f - s)).toPx() }
+    // a mely res: sullyedeskor a lemez sotetedik es (perspektivaban) kicsit kisebb lesz
+    if (s < 1f) {
+        FlyingDisc(f.record, cx, cy, size * (1f - 0.16f * s), f.angle, lift, flip = flip.value, dim = s, alpha = 1f - s * s)
+        // az elere allitott lemez vastagsaga: vekony fekete el
+        if (flip.value > 0.6f) {
+            val a = ((flip.value - 0.6f) / 0.4f) * (1f - s)
+            Canvas(Modifier.fillMaxSize()) {
+                val h = R * (1f - 0.16f * s)
+                drawLine(Color(0xFF0B0B0B).copy(alpha = a), Offset(cx, cy - h), Offset(cx, cy + h), 2.4.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                drawLine(Color.White.copy(alpha = 0.18f * a), Offset(cx - 0.8.dp.toPx(), cy - h * 0.9f), Offset(cx - 0.8.dp.toPx(), cy + h * 0.9f), 0.5.dp.toPx())
+            }
+        }
+    }
+    // a robotkar: krom, teleszkopos, ket ujjal a vegen
+    val gripPt = Offset(cx, cy - R * (1f - 0.16f * s))
+    val startPt = Offset(sx, sy - R)
+    val armEnd = when {
+        reach.value < 1f -> hub + (startPt - hub) * reach.value
+        retract.value > 0f -> gripPt + (hub - gripPt) * retract.value
+        else -> gripPt
+    }
+    if (retract.value < 1f) Canvas(Modifier.fillMaxSize()) {
+        val v = armEnd - hub
+        val len = v.getDistance()
+        if (len < 1f) return@Canvas
+        val dir = v / len
+        val nrm = Offset(-dir.y, dir.x)
+        val w = 2.6.dp.toPx()
+        // arnyek
+        drawLine(Color.Black.copy(alpha = 0.35f), hub + Offset(2f, 3f), armEnd + Offset(2f, 3f), w + 1.5f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        // ket szegmensu teleszkop: vastagabb also, vekonyabb felso cso
+        val mid = hub + v * 0.55f
+        drawLine(Brush.linearGradient(listOf(Color(0xFF5E6562), Color(0xFFEFF2F1), Color(0xFF6A716E)), start = hub - nrm * w, end = hub + nrm * w),
+            hub, mid, w * 1.25f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(Brush.linearGradient(listOf(Color(0xFF5E6562), Color(0xFFF6F8F7), Color(0xFF6A716E)), start = mid - nrm * w, end = mid + nrm * w),
+            mid, armEnd, w * 0.85f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawCircle(Color(0xFF2A2F2D), w * 0.75f, mid)
+        drawCircle(Color(0xFFCDD2D0), w * 0.45f, mid)
+        // fogo: ket ujj a lemez szele korul (nyitva / zarva)
+        val open = (1f - grip.value) * 3.2.dp.toPx() + 1.1.dp.toPx()
+        val fl = 5.dp.toPx()
+        for (sgn in listOf(-1f, 1f)) {
+            val base = armEnd + nrm * (open * sgn)
+            drawLine(Color(0xFFDDE2E0), armEnd, base, 1.6.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            drawLine(Color(0xFFDDE2E0), base, base + dir * fl, 1.6.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        }
+        drawCircle(Color(0xFF8A918E), 1.6.dp.toPx(), armEnd)
     }
 }
 
@@ -1130,8 +1322,10 @@ private fun QueueBlock(modifier: Modifier, lazy: Boolean) {
             Icon(Icons.Filled.Shuffle, "Keverés", tint = Color.White, modifier = Modifier.size(28.dp).clip(CircleShape).clickable { DjEngine.shuffle() }.padding(5.dp))
             Column(Modifier.weight(1f).padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("${DjEngine.queue.size} SZÁM A SORBAN", color = Ex.Muted, fontSize = 7.sp, fontFamily = PcMono, letterSpacing = 1.sp)
-                Spacer(Modifier.height(3.dp))
-                VinylSlot()
+                if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+                    Spacer(Modifier.height(3.dp))
+                    VinylSlot()
+                }
             }
             var askClear by remember { mutableStateOf(false) }
             Icon(Icons.Filled.Delete, "Sor törlése", tint = Color.White, modifier = Modifier.size(28.dp).clip(CircleShape)

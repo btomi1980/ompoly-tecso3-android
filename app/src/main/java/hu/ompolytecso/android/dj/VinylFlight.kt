@@ -17,6 +17,8 @@ object VinylAnchors {
     val decks = HashMap<Char, Rect>()
     /** A lemezelnyelo res helye (a sor aljanak kozepen). */
     var slot: Rect? = null
+    /** Allo nezetben a res fuggoleges, a ket lejatszo kozott (robotkar viszi bele, elere forditva). */
+    var slotVertical = false
     /** A res LED-je: vilagit, amig a res behuz egy lemezt. */
     var slotLed by mutableStateOf(false)
 }
