@@ -702,7 +702,7 @@ private fun ArmDepartFlight(d: Deck, f: hu.ompolytecso.android.dj.VinylDepart, o
     val armLayer = Modifier.fillMaxSize().graphicsLayer {
         alpha = armAlpha
         scaleX = armScale; scaleY = armScale
-        transformOrigin = TransformOrigin(hub.x / size.width, hub.y / size.height)
+        transformOrigin = TransformOrigin(hub.x / this.size.width, hub.y / this.size.height)
     }
     val armDim = android.graphics.Paint().apply {
         val m = (255 * (1f - 0.7f * depth)).toInt().coerceIn(0, 255)
