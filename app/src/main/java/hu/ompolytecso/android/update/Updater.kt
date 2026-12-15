@@ -10,72 +10,53 @@ import hu.ompolytecso.android.data.OkHttpDownloader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Request
-import org.json.JSONArray
+import org.json.JSONObject
+import java.security.MessageDigest
 import java.io.File
 import java.io.IOException
 
-data class UpdateInfo(val versionCode: Int, val versionName: String, val apkUrl: String, val sizeBytes: Long)
+data class UpdateInfo(
+    val versionCode: Int,
+    val versionName: String,
+    val apkUrl: String,
+    val sizeBytes: Long,
+    val sha256: String = ""
+)
 
 /**
- * Programfrissites a GitHub Releases-bol: a legfrissebb kiadas "build-N" cimkejet
- * hasonlitja a sajat verziokodhoz, letolti az APK-t, es atadja az Android telepitojenek.
- * Az APK ugyanazzal a kulccsal van alairva, igy a regi fole telepul, a beallitasok megmaradnak.
+ * Programfrissites a kiadott verziobol (2026-12-15): a NAS-on levo android.json mondja
+ * meg, melyik build a kiadott valtozat. Ezt a fejleszto a scripts/android-kiadas.cmd-vel
+ * teszi ki - igy a felhasznalok csak a kiadott buildet kapjak meg, a GitHubon keszulo
+ * probaverziokat nem. Letoltes utan az APK SHA-256 osszeget ellenorizzuk, utana adjuk at
+ * az Android telepitojenek. Az APK ugyanazzal a kulccsal van alairva, igy a regi fole
+ * telepul, a beallitasok megmaradnak.
  */
 object Updater {
-    // A GitHub a kiadasokat cimke szerint betu-, nem szamsorrendben adja vissza
-    // (build-9 a build-12 elott), ezert mindet atnezzuk, es a legnagyobb szamot keressuk.
-    private const val RELEASES = "https://api.github.com/repos/btomi1980/ompoly-tecso3-android/releases?per_page=100"
+    private const val MANIFEST = "https://ompolytecso.hu/install/android.json"
 
-    private const val FEED = "https://github.com/btomi1980/ompoly-tecso3-android/releases.atom"
-    private const val DOWNLOAD = "https://github.com/btomi1980/ompoly-tecso3-android/releases/download"
-
-    /**
-     * Elsodlegesen a kiadasok hircsatornajat (Atom) nezzuk: erre nem vonatkozik a GitHub API
-     * oranként 60 keres/IP korlatja, ami mobilneten (sok elofizeto egy IP-n) hamar elfogyhat.
-     * Ha az nem megy, az API a tartalek.
-     */
     suspend fun check(): UpdateInfo? = withContext(Dispatchers.IO) {
-        runCatching { checkFeed() }.getOrNull() ?: checkApi()
-    }
-
-    private fun checkFeed(): UpdateInfo? {
-        val req = Request.Builder().url(FEED).header("User-Agent", "Ompoly-Tecso-3-Android").build()
-        val body = OkHttpDownloader.instance.client.newCall(req).execute().use {
-            if (!it.isSuccessful) throw IOException("HTTP ${it.code}")
-            it.body?.string() ?: ""
-        }
-        val code = Regex("""build-0*(\d+)""").findAll(body).mapNotNull { it.groupValues[1].toIntOrNull() }.maxOrNull()
-            ?: throw IOException("Üres hírcsatorna")
-        if (code <= BuildConfig.VERSION_CODE) return null
-        val tag = "build-%05d".format(code)
-        return UpdateInfo(code, "0.1.$code", "$DOWNLOAD/$tag/Ompoly-Tecso-3-Android-0.1.$code.apk", 0L)
-    }
-
-    private fun checkApi(): UpdateInfo? {
-        val req = Request.Builder().url(RELEASES)
-            .header("Accept", "application/vnd.github+json")
+        val req = Request.Builder().url(MANIFEST)
             .header("User-Agent", "Ompoly-Tecso-3-Android")
+            .header("Cache-Control", "no-cache")
             .build()
         val body = OkHttpDownloader.instance.client.newCall(req).execute().use {
             if (!it.isSuccessful) throw IOException("HTTP ${it.code}")
             it.body?.string() ?: ""
         }
-        val arr = JSONArray(body)
-        var best: UpdateInfo? = null
-        for (i in 0 until arr.length()) {
-            val r = arr.getJSONObject(i)
-            if (r.optBoolean("draft")) continue
-            val code = r.optString("tag_name").removePrefix("build-").trimStart('0').toIntOrNull() ?: continue
-            val assets = r.optJSONArray("assets") ?: continue
-            for (j in 0 until assets.length()) {
-                val a = assets.getJSONObject(j)
-                if (!a.optString("name").endsWith(".apk")) continue
-                if (best == null || code > best.versionCode) {
-                    best = UpdateInfo(code, "0.1.$code", a.optString("browser_download_url"), a.optLong("size"))
-                }
-            }
-        }
-        return best?.takeIf { it.versionCode > BuildConfig.VERSION_CODE }
+        val json = JSONObject(body)
+        val code = json.optInt("versionCode", 0)
+        val url = json.optString("url")
+        if (code <= 0 || !url.startsWith("https://")) throw IOException("Hibás kiadási leíró")
+        if (code <= BuildConfig.VERSION_CODE) return@withContext null
+        // Az ?update=1 jelzi a szervernek, hogy ez frissites (a statisztikahoz).
+        val apkUrl = url + (if ('?' in url) "&" else "?") + "update=1"
+        UpdateInfo(
+            versionCode = code,
+            versionName = json.optString("versionName").ifBlank { "0.1.$code" },
+            apkUrl = apkUrl,
+            sizeBytes = json.optLong("size", 0L),
+            sha256 = json.optString("sha256").lowercase()
+        )
     }
 
     suspend fun download(ctx: Context, info: UpdateInfo, onProgress: (Float) -> Unit): File = withContext(Dispatchers.IO) {
@@ -101,7 +82,25 @@ object Updater {
                 }
             }
         }
+        // Serult vagy nem a kiadott fajl: nem adjuk at a telepitonek.
+        if (info.sha256.isNotBlank() && sha256(file) != info.sha256) {
+            file.delete()
+            throw IOException("Sérült letöltés – próbáld újra.")
+        }
         file
+    }
+
+    private fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buf = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                digest.update(buf, 0, n)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     /** Ha az app meg nem telepithet, a rendszer engedely-oldalat nyitja meg es false-t ad. */
