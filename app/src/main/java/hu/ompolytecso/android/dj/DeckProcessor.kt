@@ -105,6 +105,7 @@ class DeckProcessor : BaseAudioProcessor() {
     private var histFill = 0
     private var revRead = -1.0       // olvaso-pozicio keretben (visszafele halad); < 0: nem fut
     private var revMix = 0.0
+    private var revLeft = 0.0        // ennyi keret van meg a felvetelben visszafele
 
     private fun ensureDelay() {
         val need = (rate * 2.6).toInt()
@@ -231,8 +232,9 @@ class DeckProcessor : BaseAudioProcessor() {
             histFrames = rate * 12; hist = FloatArray(histFrames * 2); histPos = 0; histFill = 0
         }
         val revRate = reverseRate.toDouble()
-        if (revRate > 0 && revRead < 0) { revRead = (histPos - 1 + histFrames) % histFrames.toDouble(); revMix = 0.0 }
-        var revLeft = if (revRate > 0) histFill.toDouble() else 0.0
+        if (revRate > 0 && revRead < 0) {
+            revRead = (histPos - 1 + histFrames) % histFrames.toDouble(); revMix = 0.0; revLeft = histFill.toDouble()
+        }
         val mixStep = 1.0 / (rate * 0.01)
         var sumL = 0.0; var sumR = 0.0; var sLo = 0.0; var sMid = 0.0; var sHi = 0.0
         for (f in 0 until frames) {
@@ -335,6 +337,8 @@ class DeckProcessor : BaseAudioProcessor() {
     }
 
     override fun onFlush() {
+        // ugras utan a regi felvetel mar nem a lemez "mogotti" resze
+        histFill = 0; histPos = 0; revRead = -1.0; revMix = 0.0; revLeft = 0.0
         low.forEach { it.reset() }; mid.forEach { it.reset() }; high.forEach { it.reset() }
     }
 
