@@ -690,7 +690,10 @@ object DjEngine {
         for (d in decks) if (d.holdLoad && now - d.holdSince > 4000) releaseHold(d)
         if (s.djAutoLoad) {
             for (d in decks) {
-                if (d.track == null && !d.playing && !d.holdLoad) {
+                // a PC-hez hasonloan (preloadNextIntoEmptyDeck): csak akkor kerul fel automatikusan a
+                // kovetkezo szam, ha a MASIK deck szol - ket allo decknel a sorba tett szam a sorban marad
+                val other = if (d === a) b else a
+                if (d.track == null && !d.playing && !d.holdLoad && other.playing) {
                     queue.firstOrNull { it.state == DjState.READY }?.let { loadTo(d, it) }
                 }
             }
