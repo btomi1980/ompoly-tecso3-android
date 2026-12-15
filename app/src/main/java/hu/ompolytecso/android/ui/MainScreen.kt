@@ -111,6 +111,7 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
     var update by remember { mutableStateOf<UpdateInfo?>(null) }
     var showMixer by remember { mutableStateOf(false) }
     var showCredits by remember { mutableStateOf(false) }
+    var showSupport by remember { mutableStateOf(false) }
     // az Expert Jam mediavezerlojerol nyitva egybol a keverore lepunk
     LaunchedEffect(UiNav.openMixer) {
         if (UiNav.openMixer) { showMixer = true; showCredits = false; UiNav.openMixer = false }
@@ -219,7 +220,7 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
                         val dens = androidx.compose.ui.platform.LocalDensity.current
                         androidx.compose.runtime.CompositionLocalProvider(
                             androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(dens.density * 0.75f, dens.fontScale)
-                        ) { SettingsPanel(onClose = { panel = Panel.SEARCH }, onUpdateFound = { update = it }, onCredits = { showCredits = true }) }
+                        ) { SettingsPanel(onClose = { panel = Panel.SEARCH }, onUpdateFound = { update = it }, onCredits = { showCredits = true }, onSupport = { showSupport = true }) }
                     }
                 }
             }
@@ -241,6 +242,7 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
         NoticeHost(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 28.dp, start = 16.dp, end = 16.dp))
         if (showMixer) MixerScreen(onClose = { showMixer = false })
         if (showCredits) CreditsScreen(onClose = { showCredits = false })
+        if (showSupport) SupportScreen(onClose = { showSupport = false })
         update?.let { UpdateDialog(it) { update = null } }
         crash?.let { text ->
             CrashDialog(text) {

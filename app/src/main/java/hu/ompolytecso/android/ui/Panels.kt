@@ -152,7 +152,7 @@ fun <T> Option(
 // ---------------------------------------------------------------- Beallitasok
 
 @Composable
-fun SettingsPanel(onClose: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit, onCredits: () -> Unit = {}) {
+fun SettingsPanel(onClose: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit, onCredits: () -> Unit = {}, onSupport: () -> Unit = {}) {
     val s by Settings.state.collectAsState()
     val scope = rememberCoroutineScope()
     var updateMsg by remember { mutableStateOf<String?>(null) }
@@ -275,8 +275,9 @@ fun SettingsPanel(onClose: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit, onCr
             }
         }
         Spacer(Modifier.height(4.dp))
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
             PillButton("Credits", color = OmpolyColors.Accent, onClick = onCredits)
+            PillButton("Támogatás", color = OmpolyColors.Warning, onClick = onSupport)
         }
         Spacer(Modifier.height(8.dp))
     }
