@@ -849,7 +849,23 @@ private fun QueueBlock(modifier: Modifier, lazy: Boolean) {
             Text("${DjEngine.queue.size} SZÁM A SORBAN", color = Ex.Muted, fontSize = 8.sp, fontFamily = PcMono, letterSpacing = 1.sp)
             Spacer(Modifier.weight(1f))
             Icon(Icons.Filled.Shuffle, "Keverés", tint = Color.White, modifier = Modifier.size(28.dp).clip(CircleShape).clickable { DjEngine.shuffle() }.padding(5.dp))
-            Icon(Icons.Filled.Delete, "Sor törlése", tint = Color.White, modifier = Modifier.size(28.dp).clip(CircleShape).clickable { DjEngine.clearQueue() }.padding(5.dp))
+            var askClear by remember { mutableStateOf(false) }
+            Icon(Icons.Filled.Delete, "Sor törlése", tint = Color.White, modifier = Modifier.size(28.dp).clip(CircleShape)
+                .clickable { if (DjEngine.queue.isNotEmpty()) askClear = true }.padding(5.dp))
+            if (askClear) androidx.compose.material3.AlertDialog(
+                onDismissRequest = { askClear = false },
+                title = { Text("Lejátszási lista törlése", fontWeight = FontWeight.Bold) },
+                text = { Text("Biztosan törlöd a lejátszási listát? (${DjEngine.queue.size} szám)") },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(onClick = { DjEngine.clearQueue(); askClear = false }) {
+                        Text("Igen", color = Color(0xFFFF7A6B), fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    androidx.compose.material3.TextButton(onClick = { askClear = false }) { Text("Mégsem", color = Ex.Text) }
+                },
+                containerColor = Color(0xFF1A1E1C), titleContentColor = Ex.Text, textContentColor = Ex.Muted
+            )
         }
     }
 }

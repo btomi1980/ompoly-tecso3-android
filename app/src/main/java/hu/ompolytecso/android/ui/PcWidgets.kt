@@ -279,12 +279,12 @@ fun PcPushButton(
             .padding(bottom = 2.dp),
         contentAlignment = Alignment.Center
     ) {
-        // kompakt gombon a LED a bal felso sarokban ul, igy a felirat a teljes szelesseget kapja
+        // kompakt gombon a LED a felirat folott, kozepen ul: nem er a betukhoz, es a felirat a teljes szelesseget kapja
         if (led && compact) Canvas(
-            Modifier.align(Alignment.TopStart).padding(start = 3.dp, top = if (on || down) 4.5.dp else 3.dp).size(4.dp)
+            Modifier.align(Alignment.TopCenter).padding(top = if (on || down) 3.5.dp else 2.dp).size(3.5.dp)
         ) { drawLed(on, offRed, ledColor) }
         androidx.compose.foundation.layout.Row(
-            Modifier.padding(top = if (on || down) 1.5.dp else 0.dp, start = if (compact) 1.dp else 3.dp, end = if (compact) 1.dp else 3.dp),
+            Modifier.padding(top = (if (on || down) 1.5.dp else 0.dp) + (if (led && compact) 4.dp else 0.dp), start = if (compact) 1.dp else 3.dp, end = if (compact) 1.dp else 3.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (led && !compact) Canvas(Modifier.size(5.dp)) { drawLed(on, offRed, ledColor) }
