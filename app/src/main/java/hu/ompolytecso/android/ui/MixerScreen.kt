@@ -1683,37 +1683,43 @@ private fun ColumnScope.MixerSettings(onClose: () -> Unit) {
     PanelHeader("Expert Jam – BEÁLLÍTÁSOK", onClose)
     Spacer(Modifier.height(10.dp))
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Option("Képernyő ébren tartása", "A zene lezárt képernyővel is szól; ez csak azt dönti el, hogy a mixer látható maradjon-e.",
-            listOf(1 to "Lejátszás közben", 2 to "Mindig", 0 to "Soha"), s.djKeepScreen) { v -> Settings.update { it.copy(djKeepScreen = v) } }
-        CacheSettings(s.djCacheMb)
-        VinylPicker(s.djVinyl) { v -> Settings.update { it.copy(djVinyl = v) } }
-        Option("Bakelit stúdiófény", "Álló fény a forgó lemezen, a PC-s eXpert miXer fényei.",
-            LIGHTS.map { it.first to it.second }, s.djLight) { v -> Settings.update { it.copy(djLight = v) } }
-        PlasmaSettingsSection()
+        // ---- Keveres es atvezetes
         Option("Automix", "A sorból a számok maguktól követik egymást, átvezetéssel.",
             listOf(true to "Be", false to "Ki"), s.djAutomix) { v -> Settings.update { it.copy(djAutomix = v) } }
+        Option("A következő szám felrakása", null,
+            listOf(true to "Automatikusan", false to "Kézzel"), s.djAutoLoad) { v -> Settings.update { it.copy(djAutoLoad = v) } }
         Option("Átvezetés hossza", null,
             listOf(5 to "5 mp", 10 to "10 mp", 15 to "15 mp", 20 to "20 mp"), s.djTransitionSec) { v -> Settings.update { it.copy(djTransitionSec = v) } }
+        Option("Átvezetés után a kimenő lemez", null,
+            listOf(0 to "Lekerül", 1 to "Megáll", 2 to "Pöröghet tovább"), s.djAfterTransition) { v -> Settings.update { it.copy(djAfterTransition = v) } }
+        Option("Kézi átmenet után a kimenő deck", "A crossfader A / B gombjával indított átvezetés végén.",
+            listOf(0 to "Lekerül", 1 to "Megáll", 2 to "Pörög"), s.djManualEnd) { v -> Settings.update { it.copy(djManualEnd = v) } }
+        // ---- Tempo es hangnem
         Option("BPM-illesztés (BPM gomb)", "Átvezetés előtt a bejövő szám tempója a kimenőhöz igazodik. Ez minden automatikus tempóállítás főkapcsolója.",
             listOf(true to "Be", false to "Ki"), s.djBpmSync) { v -> Settings.update { it.copy(djBpmSync = v) } }
         Option("Tempótartomány (pitch)", null,
             listOf(6 to "±6%", 8 to "±8%", 10 to "±10%", 16 to "±16%"), s.djPitchRange) { v -> Settings.update { it.copy(djPitchRange = v) } }
         Option("BPM-igazítás után a tempó", "Az átvezetés után a szám fokozatosan visszakúszik a saját tempójára.",
             listOf(0 to "Marad", 2 to "2 ütem", 4 to "4 ütem", 8 to "8 ütem", 16 to "16 ütem"), s.djTempoReturnBeats) { v -> Settings.update { it.copy(djTempoReturnBeats = v) } }
-        Option("KEY SYNC", "A bejövő szám hangnemét legfeljebb ±2 félhanggal a kimenőhöz illeszti (Camelot szerint).",
-            listOf(true to "Be", false to "Ki"), s.djKeySync) { v -> Settings.update { it.copy(djKeySync = v) } }
         Option("Keylock (KEY gomb)", "Tempóváltásnál a hangmagasság nem változik.",
             listOf(true to "Be", false to "Ki"), s.djKeylock) { v -> Settings.update { it.copy(djKeylock = v) } }
+        Option("KEY SYNC", "A bejövő szám hangnemét legfeljebb ±2 félhanggal a kimenőhöz illeszti (Camelot szerint).",
+            listOf(true to "Be", false to "Ki"), s.djKeySync) { v -> Settings.update { it.copy(djKeySync = v) } }
+        // ---- Hang
         Option("Auto Gain (hangerő-kiegyenlítés)", "Minden szám ugyanolyan hangosan szól. A PC-s alapérték -9 LUFS.",
             listOf(0 to "Ki", -14 to "-14 LUFS", -11 to "-11 LUFS", -9 to "-9 LUFS"), s.djAutoGain) { v -> Settings.update { it.copy(djAutoGain = v) } }
-        Option("Átvezetés után a kimenő lemez", null,
-            listOf(0 to "Lekerül", 1 to "Megáll", 2 to "Pöröghet tovább"), s.djAfterTransition) { v -> Settings.update { it.copy(djAfterTransition = v) } }
+        // ---- Lemezjatszo
         Option("Szkreccs karakter", "Feszes: nehéz tányér, azonnal megáll és pontosan áll vissza. Ringó: szíjhajtás, lágy felfutás, hosszú kifutás. Fürge: könnyű tányér, szinte azonnali reakció.",
             listOf("feszes" to "Feszes", "ringo" to "Ringó", "furge" to "Fürge"), s.djScratchMode) { v -> Settings.update { it.copy(djScratchMode = v) } }
-        Option("Kézi átmenet után a kimenő deck", "A crossfader A / B gombjával indított átvezetés végén.",
-            listOf(0 to "Lekerül", 1 to "Megáll", 2 to "Pörög"), s.djManualEnd) { v -> Settings.update { it.copy(djManualEnd = v) } }
-        Option("A következő szám felrakása", null,
-            listOf(true to "Automatikusan", false to "Kézzel"), s.djAutoLoad) { v -> Settings.update { it.copy(djAutoLoad = v) } }
+        VinylPicker(s.djVinyl) { v -> Settings.update { it.copy(djVinyl = v) } }
+        Option("Bakelit stúdiófény", "Álló fény a forgó lemezen, a PC-s eXpert miXer fényei.",
+            LIGHTS.map { it.first to it.second }, s.djLight) { v -> Settings.update { it.copy(djLight = v) } }
+        // ---- Megjelenes
+        PlasmaSettingsSection()
+        // ---- Rendszer
+        Option("Képernyő ébren tartása", "A zene lezárt képernyővel is szól; ez csak azt dönti el, hogy a mixer látható maradjon-e.",
+            listOf(1 to "Lejátszás közben", 2 to "Mindig", 0 to "Soha"), s.djKeepScreen) { v -> Settings.update { it.copy(djKeepScreen = v) } }
+        CacheSettings(s.djCacheMb)
         Spacer(Modifier.height(8.dp))
     }
 }
