@@ -123,7 +123,7 @@ fun SupportScreen(onClose: () -> Unit) {
             busy = false
             r.onSuccess { url ->
                 openUrl(url)
-                result = "A fizetőoldal megnyílt a böngésződben. Sikeres fizetés után ott azonnal megkapod a licenckulcsot." to false
+                result = "A fizetőoldal megnyílt a böngésződben. Köszönöm a támogatást! Sikeres fizetés után ott megkapod a licenckulcsot is – ezt a PC-s programban tudod aktiválni." to false
             }.onFailure { e -> result = (e.message ?: "A fizetőoldal nem nyitható meg.") to true }
         }
     }
@@ -151,15 +151,21 @@ fun SupportScreen(onClose: () -> Unit) {
                 }
                 Text("Ompoly-Tecső 3 támogatása", color = OmpolyColors.Text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "Minden funkció ingyenes, és mindenki számára teljes egészében használható. A választható támogatói extrák " +
-                        "csak a látványt gazdagítják, a befolyó összeg pedig a gyermekeim egyetemi tanulmányaira megy. Köszönöm, ha így támogatod!",
+                    "Az Ompoly-Tecső 3 Android-változata teljesen ingyenes – nincs benne semmi, amit fel kellene oldani. " +
+                        "Ha tetszik a program, és szeretnéd támogatni a fejlesztését, itt megteheted. A befolyó összeg a gyermekeim " +
+                        "egyetemi tanulmányaira megy. Köszönöm!",
                     color = OmpolyColors.Muted, fontSize = 13.sp, lineHeight = 18.sp
+                )
+                Text(
+                    "Ajándék: a támogatás után kapott licenckulcs a számítógépes (PC-s) Ompoly-Tecső 3-ban feloldja a támogatói " +
+                        "extrákat (Írisz, lemezjátszók, lemezek, tálca, műszerek), ha a programot letöltöd PC-re.",
+                    color = OmpolyColors.Warning, fontSize = 12.sp, lineHeight = 17.sp
                 )
                 Text("Ha tetszik a program és szeretnéd támogatni, három lépés az egész.", color = OmpolyColors.Text, fontSize = 14.sp)
 
                 ConsentRow(consent, { consent = it; result = null }) {
                     Column {
-                        Text("Kérem, hogy a feloldás a fizetés után azonnal megtörténjen.", color = OmpolyColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text("Kérem, hogy a PC-s licenc a fizetés után azonnal elkészüljön.", color = OmpolyColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         Text(
                             "Digitális tartalomnál a 14 napos elállási jog csak akkor szűnik meg, ha ehhez kifejezetten hozzájárulsz – " +
                                 "a feloldás ugyanis rögtön megtörténik, így utólag nem lehet „visszaadni”. Ha bármi gond van, írj, és megoldjuk.",
