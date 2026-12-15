@@ -475,17 +475,16 @@ object DjEngine {
         d.backspin = true
         d.fxActive = DeckProcessor.FX_BACKSPIN
         val lenMs = (d.beatMs * beats / d.speed).toLong().coerceAtLeast(150L)
+        // a mar lejatszott hang visszafele, gyorsulva (1x -> 4x), a hossz vegen elnemul
         d.spinJob = scope.launch {
-            var p = p0.toDouble()
-            var v = 0.6
+            var v = 1f
+            d.proc.reverseRate = v
             while (true) {
-                delay(35)
+                delay(30)
                 val el = android.os.SystemClock.elapsedRealtime() - t0
                 if (el >= lenMs) { d.proc.fxType = DeckProcessor.FX_MUTE; break }
-                v = (v * 1.18).coerceAtMost(5.0)
-                p -= 35 * v
-                if (p <= 0) { d.proc.fxType = DeckProcessor.FX_MUTE; break }
-                d.player.seekTo(p.toLong())
+                v = (v * 1.12f).coerceAtMost(4f)
+                d.proc.reverseRate = v
             }
         }
     }
@@ -494,6 +493,7 @@ object DjEngine {
         if (!d.backspin) return
         d.spinJob?.cancel(); d.spinJob = null
         d.backspin = false
+        d.proc.reverseRate = 0f
         d.proc.fxType = 0
         d.fxActive = 0
         val (p0, t0) = d.spinFrom ?: return
@@ -516,14 +516,12 @@ object DjEngine {
         d.transportJob?.cancel()
         d.transportJob = scope.launch {
             delay(220)
+            // a lemez visszafele szol: a hangfeldolgozo a mar lejatszott hangot jatssza visszafele
+            // (a lejatszo kozben nem ugral, igy nem szakad meg a hang)
+            d.spinFrom = d.player.currentPosition to android.os.SystemClock.elapsedRealtime()
             d.reverse = true
             d.spinFactor = -1f
-            while (true) {
-                delay(40)
-                val p = (d.player.currentPosition - (80 * d.speed).toLong()).coerceAtLeast(0L)
-                d.player.seekTo(p)
-                if (p == 0L) break
-            }
+            d.proc.reverseRate = 1f
         }
     }
 
@@ -533,6 +531,12 @@ object DjEngine {
         d.transportJob?.cancel(); d.transportJob = null
         d.reverse = false
         d.spinFactor = 1f
+        d.proc.reverseRate = 0f
+        // elore onnan megy tovabb, ameddig visszafele eljutott
+        val (p0, t0) = d.spinFrom ?: return
+        d.spinFrom = null
+        val back = p0 - ((android.os.SystemClock.elapsedRealtime() - t0) * d.speed).toLong()
+        d.player.seekTo(back.coerceIn(0L, d.durationMs))
     }
 
     /** ❚❚ / ■: szolo lemeznel fekezett megallas, allo lemeznel a kar visszamegy a helyere. */

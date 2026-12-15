@@ -35,6 +35,11 @@ class DeckProcessor : BaseAudioProcessor() {
     @Volatile var fxPeriod = 0.5f
     /** Az utemracshoz igazitas: az effekt periodusan belul hol jar most a szam (mp). */
     @Volatile var fxOffset = 0f
+    /**
+     * Visszajatszas: 0 = ki; > 0 = a mar lejatszott hang visszafele, ekkora sebesseggel
+     * (1 = valos ido, a backspinnel gyorsul). Az utolso ~12 mp-et folyamatosan felvesszuk.
+     */
+    @Volatile var reverseRate = 0f
 
     // ---- merok (a felulet olvassa); 0..1 linearis RMS
     @Volatile var levelL = 0f
@@ -93,6 +98,13 @@ class DeckProcessor : BaseAudioProcessor() {
     private val hold = DoubleArray(2); private var holdN = 0
     private val vinLp = DoubleArray(2)
     private var echoTail = 0L
+    // visszajatszas: korkoros "felvetel" a mar lejatszott hangrol (EQ utan, erosites elott)
+    private var hist = FloatArray(0)
+    private var histFrames = 0
+    private var histPos = 0          // a kovetkezo irando keret
+    private var histFill = 0
+    private var revRead = -1.0       // olvaso-pozicio keretben (visszafele halad); < 0: nem fut
+    private var revMix = 0.0
 
     private fun ensureDelay() {
         val need = (rate * 2.6).toInt()
@@ -215,6 +227,12 @@ class DeckProcessor : BaseAudioProcessor() {
         // az Echo elengedes utan lecsengeti a visszhangot (2,5 mp)
         if (want == 0 && fxCur == FX_ECHO && echoTail == 0L) echoTail = (rate * 2.5).toLong()
         val period = fxPeriod.toDouble().coerceAtLeast(0.02)
+        if (histFrames != rate * 12 || hist.size != rate * 12 * 2) {
+            histFrames = rate * 12; hist = FloatArray(histFrames * 2); histPos = 0; histFill = 0
+        }
+        val revRate = reverseRate.toDouble()
+        if (revRate > 0 && revRead < 0) { revRead = (histPos - 1 + histFrames) % histFrames.toDouble(); revMix = 0.0 }
+        var revLeft = if (revRate > 0) histFill.toDouble() else 0.0
         val mixStep = 1.0 / (rate * 0.01)
         var sumL = 0.0; var sumR = 0.0; var sLo = 0.0; var sMid = 0.0; var sHi = 0.0
         for (f in 0 until frames) {
@@ -230,6 +248,17 @@ class DeckProcessor : BaseAudioProcessor() {
                     val wet = fx(fxCur, c, x, fxT.toDouble() / rate, period)
                     x = x + (wet - x) * fxMix
                 }
+                // felvetel (csak elore jatszaskor), illetve visszafele olvasas a felvetelbol
+                if (revRate <= 0 && revRead < 0) {
+                    hist[histPos * 2 + c] = x.toFloat()
+                    if (channels == 1) hist[histPos * 2 + 1] = x.toFloat()
+                } else {
+                    val i0 = revRead.toInt()
+                    val fr = revRead - i0
+                    val i1 = (i0 - 1 + histFrames) % histFrames
+                    val back = if (revLeft > 0) hist[i0 * 2 + c] * (1 - fr) + hist[i1 * 2 + c] * fr else 0.0
+                    x = x * (1 - revMix) + back * revMix
+                }
                 x *= g
                 // lagy limiter 0,9 felett
                 if (abs(x) > 0.9) x = 0.9 * (if (x > 0) 1 else -1) + 0.1 * tanh((abs(x) - 0.9) / 0.1) * (if (x > 0) 1 else -1)
@@ -237,6 +266,20 @@ class DeckProcessor : BaseAudioProcessor() {
                 out.putShort(s.toInt().toShort())
                 if (c == 0) sumL += x * x else sumR += x * x
                 mono += x
+            }
+            if (revRate <= 0 && revRead < 0) {
+                histPos = (histPos + 1) % histFrames
+                if (histFill < histFrames) histFill++
+            } else if (revRate > 0) {
+                // 5 ms-os bevezetes, aztan a felvetel visszafele, a kert sebesseggel
+                revMix = (revMix + 1.0 / (rate * 0.005)).coerceAtMost(1.0)
+                revRead -= revRate
+                revLeft -= revRate
+                if (revRead < 0) revRead += histFrames
+            } else {
+                // elengedve: 5 ms alatt vissza az elore szolo hangra, a felvetel ujraindul
+                revMix -= 1.0 / (rate * 0.005)
+                if (revMix <= 0.0) { revMix = 0.0; revRead = -1.0; histFill = 0 }
             }
             if (fxCur != 0) {
                 fxMix = if (want != 0) (fxMix + mixStep).coerceAtMost(1.0) else (fxMix - mixStep).coerceAtLeast(0.0)
