@@ -317,7 +317,7 @@ private fun PortraitDeckTop(d: Deck, modifier: Modifier) {
                 if (d.name == 'A') { Turntable(d); FaderColumn(d, faderW) } else { FaderColumn(d, faderW); Turntable(d) }
             }
         }
-        Row(Modifier.fillMaxWidth().height(34.dp).pcBox().padding(horizontal = 2.dp, vertical = 1.dp)) {
+        Row(Modifier.fillMaxWidth().height(28.dp).pcBox().padding(horizontal = 2.dp, vertical = 1.dp)) {
             val knobs = listOf<Triple<String, Float, (Float) -> Unit>>(
                 Triple("HI", d.eqHigh) { v -> d.eqHigh = v },
                 Triple("MID", d.eqMid) { v -> d.eqMid = v },
@@ -423,7 +423,10 @@ private fun TransportPanel(d: Deck, compact: Boolean = false) {
 private fun TempoRow(d: Deck, compact: Boolean = false) {
     val s by Settings.state.collectAsState()
     val key: @Composable () -> Unit = {
-        PcPushButton("KEY", s.djKeylock, Modifier.width(if (compact) 34.dp else 40.dp), compact = compact) { Settings.update { it.copy(djKeylock = !s.djKeylock) } }
+        // decken kent kapcsolhato; zold = a hangmagassag marad, piros = a tempoval egyutt valtozik
+        PcPushButton("KEY", d.keylock, Modifier.width(if (compact) 34.dp else 40.dp), compact = compact, offRed = true) {
+            d.keylock = !d.keylock; d.lastSpeed = -1f; d.applyParams()
+        }
     }
     val lcd: @Composable () -> Unit = {
         PcLcd("%+.1f".format(d.tempo), Modifier.width(if (compact) 36.dp else 40.dp).clickable { d.tempo = 0f }, unit = "%", color = Pc.VfdWhite, fontSize = 7.5.sp)
@@ -457,7 +460,7 @@ private fun PadBar(d: Deck) {
             horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             for (t in listOf("SLICER", "JUMP", "LOOP", "CUE-HOT", "FX")) {
-                PcPushButton(t, tab == t, Modifier.weight(1f), compact = true) { tab = if (tab == t) null else t }
+                PcPushButton(t, tab == t, Modifier.weight(1f), compact = true, offRed = true) { tab = if (tab == t) null else t }
             }
         }
         when (tab) {
@@ -824,13 +827,7 @@ private fun QueueBlock(modifier: Modifier, lazy: Boolean) {
     Column(modifier.fillMaxWidth().pcBox().padding(8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("SOR", color = Pc.Label, fontSize = 9.sp, fontFamily = PcMono, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-            Spacer(Modifier.width(8.dp))
-            Text("${DjEngine.queue.size} SZÁM", color = Ex.Muted, fontSize = 8.sp, fontFamily = PcMono, letterSpacing = 1.sp)
             Spacer(Modifier.weight(1f))
-            PcPushButton("SHUFFLE", false, Modifier.width(58.dp), compact = true) { DjEngine.shuffle() }
-            Spacer(Modifier.width(4.dp))
-            PcPushButton("TÖRLÉS", false, Modifier.width(52.dp), compact = true) { DjEngine.clearQueue() }
-            Spacer(Modifier.width(4.dp))
             PcPushButton("+ TELEFONRÓL", false, Modifier.width(84.dp), compact = true) { picker.launch("audio/*") }
         }
         if (DjEngine.queue.isEmpty()) {
@@ -846,6 +843,13 @@ private fun QueueBlock(modifier: Modifier, lazy: Boolean) {
             ) { items(DjEngine.queue.toList(), key = { it.id }) { t -> QueueItem(t) } }
         } else {
             DjEngine.queue.toList().forEach { t -> QueueItem(t) }
+        }
+        // a panel alja: darabszam, keveres es a sor torlese (feher ikonok)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("${DjEngine.queue.size} SZÁM A SORBAN", color = Ex.Muted, fontSize = 8.sp, fontFamily = PcMono, letterSpacing = 1.sp)
+            Spacer(Modifier.weight(1f))
+            Icon(Icons.Filled.Shuffle, "Keverés", tint = Color.White, modifier = Modifier.size(28.dp).clip(CircleShape).clickable { DjEngine.shuffle() }.padding(5.dp))
+            Icon(Icons.Filled.Delete, "Sor törlése", tint = Color.White, modifier = Modifier.size(28.dp).clip(CircleShape).clickable { DjEngine.clearQueue() }.padding(5.dp))
         }
     }
 }

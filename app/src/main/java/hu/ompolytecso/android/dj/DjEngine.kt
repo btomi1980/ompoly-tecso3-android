@@ -124,6 +124,8 @@ class Deck(val name: Char, ctx: Context) {
     var armReturning by mutableStateOf(false)
     /** A ▶ nyomva tartasa lejatszas kozben: visszafele szol. */
     var reverse by mutableStateOf(false)
+    /** KEY (keylock) decken kent: tempovaltasnal a hangmagassag marad. Alapja a beallitas. */
+    var keylock by mutableStateOf(Settings.current.djKeylock)
     /** A lemez forgasanak szorzoja (fekezeskor 1 -> 0, visszafele -1). */
     var spinFactor by mutableFloatStateOf(1f)
     var transportJob: kotlinx.coroutines.Job? = null
@@ -164,7 +166,7 @@ class Deck(val name: Char, ctx: Context) {
         get() {
             val k = track?.analysis?.keyIndex ?: return null
             if (k < 0) return null
-            val tempoSemis = if (Settings.current.djKeylock) 0 else (12 * log2(speed.toDouble())).roundToInt()
+            val tempoSemis = if (keylock) 0 else (12 * log2(speed.toDouble())).roundToInt()
             val root = ((k % 12) + keyShift + tempoSemis + 120) % 12
             return root + (if (k >= 12) 12 else 0)
         }
@@ -183,7 +185,7 @@ class Deck(val name: Char, ctx: Context) {
 
     fun applyParams() {
         val keyFactor = 2.0.pow(keyShift / 12.0).toFloat()
-        val pitch = if (Settings.current.djKeylock) keyFactor else speed * keyFactor
+        val pitch = if (keylock) keyFactor else speed * keyFactor
         // csak valodi valtozasnal allitjuk (huzas kozben nem araszt el kerest)
         if (abs(speed - lastSpeed) > 0.0005f || abs(pitch - lastPitch) > 0.0005f) {
             lastSpeed = speed; lastPitch = pitch

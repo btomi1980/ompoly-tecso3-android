@@ -231,6 +231,8 @@ fun PcPushButton(
     ledColor: Color = Pc.LedGreen,
     compact: Boolean = false,
     led: Boolean = true,
+    /** Kikapcsolt allapotban piros LED (KEY, ful-sor), kulonben sotet. */
+    offRed: Boolean = false,
     onLong: (() -> Unit)? = null,
     /** Nyomva tartas jelzese (true = lenyomva, false = elengedve); FX es SLICER padokhoz. */
     onHold: ((Boolean) -> Unit)? = null,
@@ -277,20 +279,16 @@ fun PcPushButton(
             .padding(bottom = 2.dp),
         contentAlignment = Alignment.Center
     ) {
+        // kompakt gombon a LED a bal felso sarokban ul, igy a felirat a teljes szelesseget kapja
+        if (led && compact) Canvas(
+            Modifier.align(Alignment.TopStart).padding(start = 3.dp, top = if (on || down) 4.5.dp else 3.dp).size(4.dp)
+        ) { drawLed(on, offRed, ledColor) }
         androidx.compose.foundation.layout.Row(
             Modifier.padding(top = if (on || down) 1.5.dp else 0.dp, start = if (compact) 1.dp else 3.dp, end = if (compact) 1.dp else 3.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (led) Canvas(Modifier.size(5.dp)) {
-                if (on) {
-                    drawCircle(ledColor.copy(alpha = 0.35f), size.minDimension)
-                    drawCircle(ledColor, size.minDimension / 2.4f)
-                } else {
-                    drawCircle(Color(0xFF1D2426), size.minDimension / 2.4f)
-                    drawCircle(Color.White.copy(alpha = 0.07f), size.minDimension / 2.4f, style = Stroke(1f))
-                }
-            }
-            if (led) androidx.compose.foundation.layout.Spacer(Modifier.width(if (compact) 2.dp else 3.dp))
+            if (led && !compact) Canvas(Modifier.size(5.dp)) { drawLed(on, offRed, ledColor) }
+            if (led && !compact) androidx.compose.foundation.layout.Spacer(Modifier.width(if (compact) 2.dp else 3.dp))
             Text(
                 label,
                 color = when { !enabled -> Color(0xFF5D666B); on -> Color(0xFFEAF2F6); else -> Color(0xFF98A2A8) },
@@ -735,7 +733,7 @@ fun PcKnobCell(label: String, value: Float, onChange: (Float) -> Unit, modifier:
             .pointerInput(Unit) { detectTapGestures(onDoubleTap = { change(0f) }) }
     ) {
         val lbl = tm.measure(label, androidx.compose.ui.text.TextStyle(
-            color = Color(0xFFE6ECEE), fontSize = 8.sp, fontFamily = PcMono, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp))
+            color = Color(0xFFE6ECEE), fontSize = if (inline) 6.5.sp else 8.sp, fontFamily = PcMono, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp))
         val labelH = lbl.size.height.toFloat()
         val dotGap = 4.dp.toPx()
         val r: Float
@@ -743,7 +741,7 @@ fun PcKnobCell(label: String, value: Float, onChange: (Float) -> Unit, modifier:
         if (inline) {
             // alacsony sav: felirat balra, gomb mellette (a nulla-potty fole fer)
             val avail = size.height - dotGap - 1.dp.toPx()
-            r = minOf(avail / 2, (size.width - lbl.size.width - 14.dp.toPx()) / 2, 15.dp.toPx()).coerceAtLeast(4.dp.toPx())
+            r = minOf(avail / 2, (size.width - lbl.size.width - 14.dp.toPx()) / 2, 10.dp.toPx()).coerceAtLeast(4.dp.toPx())
             val total = lbl.size.width + 4.dp.toPx() + 2 * r + 6.dp.toPx()
             val x0 = (size.width - total) / 2
             c = Offset(x0 + lbl.size.width + 4.dp.toPx() + 6.dp.toPx() / 2 + r, dotGap + (avail - 2 * r) / 2 + r)
@@ -773,5 +771,17 @@ fun PcKnobCell(label: String, value: Float, onChange: (Float) -> Unit, modifier:
         drawLine(m, Offset(c.x + r + 3.5.dp.toPx(), yy - 1.5.dp.toPx()), Offset(c.x + r + 3.5.dp.toPx(), yy + 1.5.dp.toPx()), 1.2f)
         if (inline) drawText(lbl, topLeft = Offset(c.x - r - 7.dp.toPx() - lbl.size.width, c.y - labelH / 2))
         else drawText(lbl, topLeft = Offset((size.width - lbl.size.width) / 2, size.height - labelH))
+    }
+}
+
+
+/** LED-potty fenyudvar nelkul: bekapcsolva a sajat szinevel, kikapcsolva piros vagy sotet. */
+private fun DrawScope.drawLed(on: Boolean, offRed: Boolean, ledColor: Color) {
+    // egyszeru LED-potty, fenyudvar nelkul (nem maszik ra a betukre)
+    val r = size.minDimension / 2.4f
+    when {
+        on -> { drawCircle(ledColor, r); drawCircle(Color.White.copy(alpha = 0.45f), r * 0.4f, center.copy(x = center.x - r * 0.3f, y = center.y - r * 0.3f)) }
+        offRed -> drawCircle(Pc.LedRed.copy(alpha = 0.85f), r)
+        else -> { drawCircle(Color(0xFF1D2426), r); drawCircle(Color.White.copy(alpha = 0.07f), r, style = Stroke(1f)) }
     }
 }
