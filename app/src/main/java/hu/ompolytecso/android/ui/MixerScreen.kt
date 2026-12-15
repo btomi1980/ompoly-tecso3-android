@@ -573,13 +573,13 @@ private fun VerticalVinylSlot() {
         var x = 1.5f
         while (x < W) { drawLine(Color.White.copy(alpha = 0.025f), Offset(x, r), Offset(x, H - r), 0.6f); x += 2.2f }
         drawRoundRect(Ex.Gold.copy(alpha = 0.55f), cornerRadius = cr, style = androidx.compose.ui.graphics.drawscope.Stroke(0.8.dp.toPx()))
-        // a robotkar talpa a res also vegen
-        val hub = Offset(W / 2, H - 7.dp.toPx())
+        // a robotkar talpa a res felso vegen
+        val hub = Offset(W / 2, 7.dp.toPx())
         drawCircle(Brush.radialGradient(listOf(Color(0xFFE8ECEA), Color(0xFF6E7572), Color(0xFF2A2F2D)), center = hub - Offset(1f, 1f), radius = 4.6.dp.toPx()), 4.dp.toPx(), hub)
         drawCircle(Color.Black.copy(alpha = 0.5f), 1.3.dp.toPx(), hub)
         // maga a res
         val sw = 4.2.dp.toPx()
-        val top = 12.dp.toPx(); val bottom = H - 14.dp.toPx()
+        val top = 14.dp.toPx(); val bottom = H - 12.dp.toPx()
         val sx = (W - sw) / 2
         val scr = androidx.compose.ui.geometry.CornerRadius(sw / 2)
         drawRoundRect(Color.Black.copy(alpha = 0.55f), Offset(sx - 1.6f, top - 1f), Size(sw + 1.6f, bottom - top + 2f), scr)
@@ -600,8 +600,8 @@ private fun VerticalVinylSlot() {
                 Offset(sx + sw * 0.3f, top + 2f), Size(sw * 0.4f, bottom - top - 4f), scr
             )
         }
-        // LED a res felso vegen (halo nelkul)
-        val lc = Offset(W / 2, 6.dp.toPx())
+        // LED a res also vegen (halo nelkul)
+        val lc = Offset(W / 2, H - 6.dp.toPx())
         drawCircle(Color.Black.copy(alpha = 0.6f), 2.6.dp.toPx(), lc)
         drawCircle(if (glow > 0.5f) Color(0xFF5CF08A) else Color(0xFF233029), 1.8.dp.toPx(), lc)
         drawCircle(Color.White.copy(alpha = 0.35f), 0.6.dp.toPx(), lc + Offset(-0.6.dp.toPx(), -0.6.dp.toPx()))
@@ -627,9 +627,10 @@ private fun ArmDepartFlight(d: Deck, f: hu.ompolytecso.android.dj.VinylDepart, o
     val sy = f.from.center.y - origin.y
     val tx = slot.center.x - origin.x
     val ty = slot.center.y - origin.y + with(density) { 1.dp.toPx() }
-    // a kar talpa a res ALSO vegen: igy a lemez felso szelet vegig kenyelmes tavolsagbol fogja,
-    // a kar soha nem csuklik ossze a talpa folott (ez okozta a vegen az ugralast)
-    val hub = Offset(slot.center.x - origin.x, slot.bottom - origin.y - with(density) { 7.dp.toPx() })
+    // a kar talpa a res FELSO vegen, es a lemez ALSO szelet fogja: igy vegig kenyelmes tavolsagbol dolgozik,
+    // soha nem csuklik ossze a talpa folott
+    val hub = Offset(slot.center.x - origin.x, slot.top - origin.y + with(density) { 7.dp.toPx() })
+    val emerge = remember { Animatable(0f) }   // a kar kiemelkedik a resbol
     val reach = remember { Animatable(0f) }    // a kar kinyulik a lemez felso szelehez
     val grip = remember { Animatable(0f) }     // az ujjak zarodnak
     val liftA = remember { Animatable(0f) }
@@ -638,7 +639,11 @@ private fun ArmDepartFlight(d: Deck, f: hu.ompolytecso.android.dj.VinylDepart, o
     val sink = remember { Animatable(0f) }
     val retract = remember { Animatable(0f) }
     LaunchedEffect(f) {
-        reach.animateTo(1f, tween(380, easing = FastOutSlowInEasing))
+        // a res felderul, a behajlitott kar sotetbol kiemelkedik (felulrol nezve: no es vilagosodik)
+        hu.ompolytecso.android.dj.VinylAnchors.slotLed = true
+        emerge.animateTo(1f, tween(420, easing = androidx.compose.animation.core.CubicBezierEasing(.2f, .7f, .3f, 1f)))
+        hu.ompolytecso.android.dj.VinylAnchors.slotLed = false
+        reach.animateTo(1f, tween(420, easing = FastOutSlowInEasing))
         grip.animateTo(1f, tween(110))
         liftA.animateTo(1f, tween(200, easing = FastOutSlowInEasing))
         kotlinx.coroutines.coroutineScope {
@@ -666,30 +671,45 @@ private fun ArmDepartFlight(d: Deck, f: hu.ompolytecso.android.dj.VinylDepart, o
     val s = sink.value
     val lift = with(density) { (14.dp * liftA.value * (1f - s)).toPx() }
     // a robotkar: valall- es konyokizulettel (2 szegmens), krom hengerek arnyekkal
-    val gripPt = Offset(cx, cy - R * (1f - 0.16f * s))
-    val startPt = Offset(sx, sy - R)
+    val gripPt = Offset(cx, cy + R * (1f - 0.16f * s))
+    val startPt = Offset(sx, sy + R)
+    val outward = if (d.name == 'A') -1f else 1f
     // kinyulas: a kar felig behajlitva emelkedik ki a resbol, onnan nyulik a lemezig;
     // visszahuzaskor elenged, kicsit felemelkedik, es visszasullyed a resbe (nem csuklik ossze)
+    val segL = remember(f) { maxOf((startPt - hub).getDistance(), (Offset(tx, ty + R) - hub).getDistance()) * 0.56f }
+    // behajlitott helyzet (ebben emelkedik ki a resbol): a fej a res mellett, kicsit lejjebb
+    val folded = hub + Offset(outward * 0.3f * segL, 0.55f * segL)
     val armEnd = when {
-        reach.value < 1f -> hub + (startPt - hub) * (0.45f + 0.55f * reach.value)
-        retract.value > 0f -> gripPt + Offset(0f, -with(density) { 5.dp.toPx() }) * minOf(1f, retract.value * 2f)
+        reach.value < 1f -> folded + (startPt - folded) * reach.value
+        retract.value > 0f -> gripPt + Offset(0f, with(density) { 5.dp.toPx() }) * minOf(1f, retract.value * 2f)
         else -> gripPt
     }
-    val armAlpha = minOf(1f, reach.value * 3f) * (1f - retract.value)
+    val armAlpha = minOf(1f, emerge.value * 2.5f) * (1f - retract.value * retract.value)
+    // melyseg: kiemelkedeskor es visszasullyedeskor a kar sotetebb es kisebb (lent van a resben)
+    val depth = if (emerge.value < 1f) 1f - emerge.value else retract.value
+    val armScale = 1f - 0.22f * depth
     // a fogofej a lemez szelen KIVUL ul, a pofak befele (a lemez kozepe fele) nyulnak ra a peremre;
     // a kar a fej hatuljahoz csatlakozik
-    val jawDir = Offset(0f, 1f)
+    val jawDir = Offset(0f, -1f)
     val ikEnd = armEnd - jawDir * with(density) { 6.dp.toPx() }
-    val segL = remember(f) { maxOf((startPt - hub).getDistance(), (Offset(tx, ty - R) - hub).getDistance()) * 0.56f }
     // milyen magasan jar a kar vege (a lemez felemelesevel egyutt) - ebbol az arnyek tavolsaga es a parallaxis
-    val height = (if (reach.value < 1f) 0.35f else 0.35f + 0.65f * liftA.value) * (1f - s * 0.6f) * (1f - retract.value)
+    val height = (if (reach.value < 1f) 0.35f * emerge.value else 0.35f + 0.65f * liftA.value) * (1f - s * 0.6f) * (1f - retract.value)
     val jawOpen = 1f - grip.value
     val showArm = retract.value < 1f
     // a konyok folyamatos marad: mindig a korabbi helyehez kozelebbi megoldast valasztjuk (nincs atbillenes)
     val prevElbow = remember(f) { arrayOf<Offset?>(null) }
-    val elbow = armElbow(hub, ikEnd, segL, prevElbow[0], outward = if (d.name == 'A') -1f else 1f).also { prevElbow[0] = it }
+    val elbow = armElbow(hub, ikEnd, segL, prevElbow[0], outward = outward).also { prevElbow[0] = it }
+    val armLayer = Modifier.fillMaxSize().graphicsLayer {
+        alpha = armAlpha
+        scaleX = armScale; scaleY = armScale
+        transformOrigin = TransformOrigin(hub.x / size.width, hub.y / size.height)
+    }
+    val armDim = android.graphics.Paint().apply {
+        val m = (255 * (1f - 0.7f * depth)).toInt().coerceIn(0, 255)
+        colorFilter = android.graphics.LightingColorFilter(android.graphics.Color.rgb(m, m, m), 0)
+    }
     // 1. reteg (a lemez ALATT): a kar arnyeka es az also pofa
-    if (showArm) Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = armAlpha }) {
+    if (showArm) Canvas(armLayer) {
         drawIntoCanvas { cv ->
             val nc = cv.nativeCanvas
             val sh = Offset(2.dp.toPx() + 9.dp.toPx() * height, 3.dp.toPx() + 11.dp.toPx() * height)
@@ -714,9 +734,10 @@ private fun ArmDepartFlight(d: Deck, f: hu.ompolytecso.android.dj.VinylDepart, o
         }
     }
     // 2. reteg (a lemez FELETT): hengerek, izuletek, fej, felso pofa
-    if (showArm) Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = armAlpha }) {
+    if (showArm) Canvas(armLayer) {
         drawIntoCanvas { cv ->
             val nc = cv.nativeCanvas
+            nc.saveLayer(null, armDim)
             // talpazat: lapos, forgo torony
             sphere(nc, hub, 5.4.dp.toPx(), true)
             rod(nc, hub, elbow, 3.2.dp.toPx())
@@ -727,6 +748,7 @@ private fun ArmDepartFlight(d: Deck, f: hu.ompolytecso.android.dj.VinylDepart, o
             // felso pofa: nyitaskor felemelkedik (parallaxis + arnyek)
             val lift = Offset(-1f, -1.2f) * (jawOpen * 3.dp.toPx())
             jaw(nc, armEnd + lift, jawDir, k, this, shadowLift = jawOpen)
+            nc.restore()
         }
     }
 }
