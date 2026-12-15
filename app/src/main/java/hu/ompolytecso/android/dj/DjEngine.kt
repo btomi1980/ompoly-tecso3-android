@@ -430,7 +430,8 @@ object DjEngine {
     fun slicerCurrentSlot(d: Deck): Int {
         // PC: slicerSlotAt - a szelet hossza a valasztott hossz (1..4 utes), 8 szelet egy kor
         val step = d.beatD * d.padSliceLen
-        val cur = kotlin.math.floor((d.player.positionExact - d.gridMs) / step).toLong()
+        // a felulet a deck allapot-valtozojat (positionMs) figyeli, igy a szamlalo-LED folyamatosan lep
+        val cur = kotlin.math.floor((d.positionMs - d.gridMs) / step).toLong()
         return (((cur % 8) + 8) % 8).toInt()
     }
 
