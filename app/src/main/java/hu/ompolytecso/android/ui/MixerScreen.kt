@@ -362,7 +362,7 @@ private fun DepartFlight(d: Deck, f: hu.ompolytecso.android.dj.VinylDepart, orig
     // (csak egyszer, az indulaskor vizsgalva - kulonben a repules kozepen megszakadna)
     val stale = remember(f) { System.currentTimeMillis() - f.at > 1500 }
     if (slot == null || stale) {
-        LaunchedEffect(f) { if (d.depart === f) d.depart = null }
+        LaunchedEffect(f) { if (d.depart === f) d.depart = null; DjEngine.releaseHold(d) }
         return
     }
     val size = f.from.width
@@ -380,6 +380,7 @@ private fun DepartFlight(d: Deck, f: hu.ompolytecso.android.dj.VinylDepart, orig
         liftA.animateTo(1f, tween(240, easing = FastOutSlowInEasing))
         // 2. atsiklik a res fole, a szele epp hozzaer
         glide.animateTo(1f, tween(760, easing = androidx.compose.animation.core.CubicBezierEasing(.3f, .05f, .2f, 1f)))
+        DjEngine.releaseHold(d)
         // 3. egy pillanatra megall, a res LED-je felvillan
         hu.ompolytecso.android.dj.VinylAnchors.slotLed = true
         kotlinx.coroutines.delay(320)
@@ -392,7 +393,7 @@ private fun DepartFlight(d: Deck, f: hu.ompolytecso.android.dj.VinylDepart, orig
         hu.ompolytecso.android.dj.VinylAnchors.slotLed = false
         if (d.depart === f) d.depart = null
     }
-    DisposableEffect(f) { onDispose { hu.ompolytecso.android.dj.VinylAnchors.slotLed = false } }
+    DisposableEffect(f) { onDispose { hu.ompolytecso.android.dj.VinylAnchors.slotLed = false; DjEngine.releaseHold(d) } }
     val g = glide.value
     val cx = sx + (tx - sx) * g
     val cy = sy + (ty - sy) * g + pull.value * (size + 4f)
@@ -617,7 +618,7 @@ private fun ArmDepartFlight(d: Deck, f: hu.ompolytecso.android.dj.VinylDepart, o
     val slot = remember(f) { hu.ompolytecso.android.dj.VinylAnchors.slot }
     val stale = remember(f) { System.currentTimeMillis() - f.at > 1500 }
     if (slot == null || stale) {
-        LaunchedEffect(f) { if (d.depart === f) d.depart = null }
+        LaunchedEffect(f) { if (d.depart === f) d.depart = null; DjEngine.releaseHold(d) }
         return
     }
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -650,6 +651,8 @@ private fun ArmDepartFlight(d: Deck, f: hu.ompolytecso.android.dj.VinylDepart, o
             launch { carry.animateTo(1f, tween(620, easing = androidx.compose.animation.core.CubicBezierEasing(.3f, .05f, .2f, 1f))) }
             launch { kotlinx.coroutines.delay(260); flip.animateTo(1f, tween(460, easing = FastOutSlowInEasing)) }
         }
+        // elere fordult: johet a kovetkezo lemez a sorbol
+        DjEngine.releaseHold(d)
         hu.ompolytecso.android.dj.VinylAnchors.slotLed = true
         kotlinx.coroutines.delay(260)
         grip.animateTo(0f, tween(90))
@@ -664,7 +667,7 @@ private fun ArmDepartFlight(d: Deck, f: hu.ompolytecso.android.dj.VinylDepart, o
         hu.ompolytecso.android.dj.VinylAnchors.slotLed = false
         if (d.depart === f) d.depart = null
     }
-    DisposableEffect(f) { onDispose { hu.ompolytecso.android.dj.VinylAnchors.slotLed = false } }
+    DisposableEffect(f) { onDispose { hu.ompolytecso.android.dj.VinylAnchors.slotLed = false; DjEngine.releaseHold(d) } }
     val c = carry.value
     val cx = sx + (tx - sx) * c
     val cy = sy + (ty - sy) * c

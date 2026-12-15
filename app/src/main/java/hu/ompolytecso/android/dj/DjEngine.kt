@@ -82,6 +82,11 @@ class Deck(val name: Char, ctx: Context) {
     /** Folyamatban levo lemez-repules (felulet): feltetel a sorbol, illetve levetel a resbe. */
     var arrive by mutableStateOf<VinylArrive?>(null)
     var depart by mutableStateOf<VinylDepart?>(null)
+    /** Amig a levett lemez meg nem fordult az elere (illetve nem ert a reshez), uj lemez nem kerulhet fel. */
+    var holdLoad by mutableStateOf(false)
+    var holdSince = 0L
+    /** A tartas alatt kezzel kert lemez: a tartas vegen kerul fel. */
+    var pendingLoad: DjTrack? = null
     val proc = DeckProcessor()
 
     /** A deck sajat, PCM-bol jatszo lejatszoja (mintara pontos hurok, SLICER, visszajatszas). */
@@ -203,7 +208,10 @@ class Deck(val name: Char, ctx: Context) {
     fun eject() {
         val t = track
         val r = VinylAnchors.decks[name]
-        if (t != null && r != null) { arrive = null; depart = VinylDepart(record, r, uiAngle) }
+        if (t != null && r != null) {
+            arrive = null; depart = VinylDepart(record, r, uiAngle)
+            holdLoad = true; holdSince = System.currentTimeMillis()
+        }
         armOn = false
         clearLoop()
         player.playWhenReady = false
@@ -320,10 +328,21 @@ object DjEngine {
     fun loadTo(deck: Deck, t: DjTrack) {
         if (t.state != DjState.READY || t.pcmFile == null) return
         if (deck.playing) return
+        // a regi lemez meg uton van a res fele: a kert lemez utana kerul fel
+        if (deck.holdLoad) { deck.pendingLoad = t; return }
         val from = VinylAnchors.covers[t.id]
         queue.remove(t)
         deck.load(t, pickRecord(deck))
         deck.arrive = from?.let { VinylArrive(deck.record, it, t.thumbnail) }
+    }
+
+    /** A levett lemez elere fordult: mehet fel a kovetkezo (ha kezzel kertek, az). */
+    fun releaseHold(d: Deck) {
+        if (!d.holdLoad) return
+        d.holdLoad = false
+        val p = d.pendingLoad
+        d.pendingLoad = null
+        if (p != null && queue.contains(p) && d.track == null) loadTo(d, p)
     }
 
     /** Lemez a tanyerra: a beallitott, vagy veletlen (de nem ugyanaz, mint a masik decken). */
@@ -663,9 +682,11 @@ object DjEngine {
         val s = Settings.current
 
         // a csendes deckre automatikusan felkerul a kovetkezo kesz szam
+        // biztonsagi kioldas: ha a felulet nem latszik (nincs animacio), a tartas nem ragadhat be
+        for (d in decks) if (d.holdLoad && now - d.holdSince > 4000) releaseHold(d)
         if (s.djAutoLoad) {
             for (d in decks) {
-                if (d.track == null && !d.playing) {
+                if (d.track == null && !d.playing && !d.holdLoad) {
                     queue.firstOrNull { it.state == DjState.READY }?.let { loadTo(d, it) }
                 }
             }
