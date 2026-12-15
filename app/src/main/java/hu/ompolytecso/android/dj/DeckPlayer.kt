@@ -234,8 +234,9 @@ class DeckPlayer(val proc: DeckProcessor) {
 }
 
 /**
- * A ket deck kozos, alacsony kesleltetesu hangkimenete: egy AudioTrack, sajat szalon
- * keverve. "Alacsony" beallitasnal ~45 ms, "Normal"-nal ~190 ms a kimeneti puffer.
+ * A ket deck kozos, alacsony kesleltetesu hangkimenete: egy AudioTrack, sajat szalon keverve.
+ * A kimeneti puffer ~45 ms-rol indul; ha a hangkimenet kimaradast jelez (lassabb telefon,
+ * terheles), magatol novekszik, legfeljebb ~190 ms-ig, igy nincs recsegés es nem kell beallitas.
  */
 object DjMixer {
     private const val BLOCK = 256
@@ -245,15 +246,15 @@ object DjMixer {
 
     fun attach(p: DeckPlayer) { synchronized(decks) { decks += p } }
 
-    fun start(lowLatency: Boolean) {
+    fun start() {
         if (running) return
         running = true
-        thread = Thread({ loop(lowLatency) }, "DjMixer").apply { start() }
+        thread = Thread({ loop() }, "DjMixer").apply { start() }
     }
 
     fun stop() { running = false; thread?.join(500); thread = null }
 
-    private fun loop(lowLatency: Boolean) {
+    private fun loop() {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
         val minBytes = AudioTrack.getMinBufferSize(PcmCache.RATE, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT)
         val track = AudioTrack.Builder()
@@ -262,10 +263,13 @@ object DjMixer {
             .setAudioFormat(AudioFormat.Builder().setSampleRate(PcmCache.RATE)
                 .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
             .setBufferSizeInBytes(maxOf(minBytes * 2, 8192 * 4))
-            .setPerformanceMode(if (lowLatency) AudioTrack.PERFORMANCE_MODE_LOW_LATENCY else AudioTrack.PERFORMANCE_MODE_NONE)
+            .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
             .setTransferMode(AudioTrack.MODE_STREAM)
             .build()
-        runCatching { track.setBufferSizeInFrames(if (lowLatency) 2048 else 8192) }
+        var bufFrames = 2048
+        runCatching { track.setBufferSizeInFrames(bufFrames) }
+        var underruns = runCatching { track.underrunCount }.getOrDefault(0)
+        var blocks = 0
         track.play()
         val mix = IntArray(BLOCK * 2)
         val one = ShortArray(BLOCK * 2)
@@ -280,6 +284,16 @@ object DjMixer {
                 }
                 for (i in 0 until BLOCK * 2) out[i] = mix[i].coerceIn(-32768, 32767).toShort()
                 track.write(out, 0, BLOCK * 2)
+                // kb. masodpercenkent: ha kimaradas volt, nagyobb puffer (lassabb telefonon se recsegjen)
+                if (++blocks >= 172) {
+                    blocks = 0
+                    val u = runCatching { track.underrunCount }.getOrDefault(underruns)
+                    if (u > underruns && bufFrames < 8192) {
+                        bufFrames = minOf(8192, bufFrames + 1024)
+                        runCatching { track.setBufferSizeInFrames(bufFrames) }
+                    }
+                    underruns = u
+                }
             }
         } finally {
             runCatching { track.stop() }; track.release()

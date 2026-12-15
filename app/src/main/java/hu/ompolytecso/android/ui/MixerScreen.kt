@@ -996,8 +996,6 @@ private fun ColumnScope.MixerSettings(onClose: () -> Unit) {
             listOf(0 to "Ki", -14 to "-14 LUFS", -11 to "-11 LUFS", -9 to "-9 LUFS"), s.djAutoGain) { v -> Settings.update { it.copy(djAutoGain = v) } }
         Option("Átvezetés után a kimenő lemez", null,
             listOf(0 to "Lekerül", 1 to "Megáll", 2 to "Pöröghet tovább"), s.djAfterTransition) { v -> Settings.update { it.copy(djAfterTransition = v) } }
-        Option("Hang-késleltetés", "Alacsony: a visszajátszás, az FX, a SLICER és az EQ szinte azonnal szól. Ha recsegést hallasz, válaszd a Normált. Az alkalmazás újraindítása után lép életbe.",
-            listOf(true to "Alacsony", false to "Normál"), s.djLowLatency) { v -> Settings.update { it.copy(djLowLatency = v) } }
         Option("Kézi átmenet után a kimenő deck", "A crossfader A / B gombjával indított átvezetés végén.",
             listOf(0 to "Lekerül", 1 to "Megáll", 2 to "Pörög"), s.djManualEnd) { v -> Settings.update { it.copy(djManualEnd = v) } }
         Option("A következő szám felrakása", null,

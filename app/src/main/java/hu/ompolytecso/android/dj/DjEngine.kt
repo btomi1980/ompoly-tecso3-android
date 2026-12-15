@@ -344,7 +344,7 @@ object DjEngine {
     fun play(d: Deck) {
         if (d.track == null) return
         DjService.ensureRunning(app)
-        DjMixer.start(Settings.current.djLowLatency)
+        DjMixer.start()
         d.applyParams()
         if (d.armOn) {
             d.player.play()
