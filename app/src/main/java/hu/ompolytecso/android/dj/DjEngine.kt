@@ -205,6 +205,8 @@ class Deck(val name: Char, ctx: Context) {
                     .build()
             ).build()
         )
+        // az uj lemez all: csak play-re (vagy az automix atvezetesere) indul
+        player.playWhenReady = false
         player.prepare()
         player.seekTo(t.analysis?.startMs ?: 0L)
         positionMs = t.analysis?.startMs ?: 0L
@@ -214,6 +216,7 @@ class Deck(val name: Char, ctx: Context) {
     fun eject() {
         armOn = false
         clearLoop()
+        player.playWhenReady = false
         player.stop()
         player.clearMediaItems()
         track = null
@@ -522,6 +525,7 @@ object DjEngine {
     }
 
     fun onDeckEnded(d: Deck) {
+        d.player.playWhenReady = false
         d.playing = false
         d.armOn = false
         if (!automix) return
