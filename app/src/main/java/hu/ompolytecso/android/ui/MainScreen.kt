@@ -197,7 +197,7 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
                 },
                 onDownloadsClick = { panel = if (panel == Panel.DOWNLOADS) Panel.SEARCH else Panel.DOWNLOADS },
                 onSettingsClick = { panel = if (panel == Panel.SETTINGS) Panel.SEARCH else Panel.SETTINGS },
-                onLogoClick = { showCredits = true }
+                onLogoClick = { panel = Panel.SEARCH; update = null }
             )
             Spacer(Modifier.height(10.dp))
             if (controller != null && now.url != null) {
@@ -219,7 +219,7 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
                         val dens = androidx.compose.ui.platform.LocalDensity.current
                         androidx.compose.runtime.CompositionLocalProvider(
                             androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(dens.density * 0.75f, dens.fontScale)
-                        ) { SettingsPanel(onClose = { panel = Panel.SEARCH }, onUpdateFound = { update = it }) }
+                        ) { SettingsPanel(onClose = { panel = Panel.SEARCH }, onUpdateFound = { update = it }, onCredits = { showCredits = true }) }
                     }
                 }
             }
@@ -307,7 +307,7 @@ private fun TopBar(onMixerClick: () -> Unit, onDownloadsClick: () -> Unit, onSet
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // a kameleonra koppintva jon elo a Credits
+        // a kameleonra koppintva mindig a fooldalra (kereses) ter vissza
         Box(Modifier.clip(CircleShape).clickable(onClick = onLogoClick)) { NeonBrandMark(50.dp) }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
