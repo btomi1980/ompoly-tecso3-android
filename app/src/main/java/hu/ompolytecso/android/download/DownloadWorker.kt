@@ -80,7 +80,7 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
 
             if (mode == MODE_VIDEO) {
                 val video = streams.downloadVideo
-                    ?: return@withContext fail("Ehhez a számhoz nincs letölthető videó")
+                    ?: return@withContext fail(tr("Ehhez a számhoz nincs letölthető videó"))
                 val vLen = contentLength(video)
                 val aLen = contentLength(streams.audio)
                 val total = (vLen.coerceAtLeast(1) + aLen.coerceAtLeast(1)).toDouble()
@@ -140,7 +140,7 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         } catch (e: IOException) {
             // Halozati hiba: rovid varakozas utan ott folytatja, ahol abbamaradt
             if (runAttemptCount < 5) Result.retry()
-            else fail(e.message ?: "Hálózati hiba")
+            else fail(e.message ?: tr("Hálózati hiba"))
         } catch (e: Exception) {
             fail(e.message ?: e.javaClass.simpleName)
         }
@@ -222,7 +222,7 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                             exportException: ExportException
                         ) {
                             cont.resumeWithException(
-                                IllegalStateException("Átalakítási hiba: ${exportException.errorCodeName}", exportException)
+                                IllegalStateException(tr("Átalakítási hiba: {0}", exportException.errorCodeName), exportException)
                             )
                         }
                     })
@@ -242,7 +242,7 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
             .header("User-Agent", OkHttpDownloader.USER_AGENT).build()
         OkHttpDownloader.instance.client.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
-            val body = resp.body ?: throw IOException("Üres válasz")
+            val body = resp.body ?: throw IOException(tr("Üres válasz"))
             return body.byteStream().copyTo(out)
         }
     }
@@ -275,7 +275,7 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
             put(MediaStore.MediaColumns.RELATIVE_PATH, folder)
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
-        val uri = resolver.insert(collection, values) ?: throw IOException("Nem sikerült a fájlt létrehozni")
+        val uri = resolver.insert(collection, values) ?: throw IOException(tr("Nem sikerült a fájlt létrehozni"))
         resolver.openOutputStream(uri)?.use { out -> file.inputStream().use { it.copyTo(out) } }
         values.clear()
         values.put(MediaStore.MediaColumns.IS_PENDING, 0)
@@ -289,11 +289,11 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
     private fun foregroundInfo(pct: Int): ForegroundInfo {
         val nm = applicationContext.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Letöltések", NotificationManager.IMPORTANCE_LOW)
+            NotificationChannel(CHANNEL, tr("Letöltések"), NotificationManager.IMPORTANCE_LOW)
         )
         val n = NotificationCompat.Builder(applicationContext, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle(title.ifEmpty { "Letöltés" })
+            .setContentTitle(title.ifEmpty { tr("Letöltés") })
             .setProgress(100, pct, pct == 0)
             .setOngoing(true)
             .build()

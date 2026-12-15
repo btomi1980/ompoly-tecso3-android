@@ -41,7 +41,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 .onFailure {
                     _state.value = _state.value.copy(
                         loading = false,
-                        error = "Hiba a keresésben: ${it.message ?: it.javaClass.simpleName}"
+                        error = tr("Hiba a keresésben: {0}", it.message ?: it.javaClass.simpleName)
                     )
                 }
         }

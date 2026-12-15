@@ -39,7 +39,7 @@ object TrackAnalyzer {
 
     fun analyze(ctx: Context, uri: Uri, onProgress: (Float) -> Unit = {}): TrackAnalysis {
         val (mono, durationMs) = decodeMono(ctx, uri, onProgress)
-        require(mono.size > SR * 5) { "Túl rövid vagy üres hangfájl" }
+        require(mono.size > SR * 5) { tr("Túl rövid vagy üres hangfájl") }
         val (startMs, endMs) = soundBounds(mono)
         val tempo = detectTempo(mono)
         return TrackAnalysis(

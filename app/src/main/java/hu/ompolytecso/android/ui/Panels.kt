@@ -16,6 +16,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -85,7 +86,7 @@ fun PanelHeader(title: String, onClose: () -> Unit) {
             color = OmpolyColors.Accent, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp
         )
         Icon(
-            Icons.Filled.Close, "Bezárás", tint = OmpolyColors.Muted,
+            Icons.Filled.Close, tr("Bezárás"), tint = OmpolyColors.Muted,
             modifier = Modifier.align(Alignment.CenterEnd).size(22.dp).clip(CircleShape).clickable(onClick = onClose)
         )
     }
@@ -163,47 +164,48 @@ fun SettingsPanel(onClose: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit, onCr
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { quietAccess = QuietMode.hasAccess(ctx) }
     val videoApps = remember { playerApps(ctx, "video/mp4") }
 
-    PanelHeader("BEÁLLÍTÁSOK", onClose)
+    PanelHeader(tr("BEÁLLÍTÁSOK"), onClose)
     Spacer(Modifier.height(10.dp))
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        LanguagePicker()
         Option(
-            "Keresési találatok száma", null,
+            tr("Keresési találatok száma"), null,
             listOf(20 to "20", 40 to "40", 60 to "60", 100 to "100"), s.searchResults
         ) { v -> Settings.update { it.copy(searchResults = v) } }
 
         Option(
-            "Stream videóminőség (legfeljebb)", null,
+            tr("Stream videóminőség (legfeljebb)"), null,
             listOf(480 to "480p", 720 to "720p", 1080 to "1080p"), s.streamMaxHeight
         ) { v -> Settings.update { it.copy(streamMaxHeight = v) } }
 
         Option(
-            "MP4 letöltés minősége (legfeljebb)", "1080p fölött a YouTube VP9/AV1 képet ad: a 4K fájl nagy, és régebbi telefonon nem minden lejátszó viszi.",
+            tr("MP4 letöltés minősége (legfeljebb)"), tr("1080p fölött a YouTube VP9/AV1 képet ad: a 4K fájl nagy, és régebbi telefonon nem minden lejátszó viszi."),
             listOf(480 to "480p", 720 to "720p", 1080 to "1080p", 1440 to "1440p", 2160 to "4K"), s.downloadMaxHeight
         ) { v -> Settings.update { it.copy(downloadMaxHeight = v) } }
 
         Option(
-            "MP3 minőség", null,
+            tr("MP3 minőség"), null,
             listOf(128 to "128 kbps", 192 to "192 kbps", 256 to "256 kbps", 320 to "320 kbps"), s.mp3Bitrate
         ) { v -> Settings.update { it.copy(mp3Bitrate = v) } }
 
         Option(
-            "Letöltött zene lejátszása", "A Letöltések / Zene fülön a Lejátszás gomb ezzel indítja.",
+            tr("Letöltött zene lejátszása"), tr("A Letöltések / Zene fülön a Lejátszás gomb ezzel indítja."),
             playerOptions(audioApps), s.audioPlayer
         ) { v -> Settings.update { it.copy(audioPlayer = v) } }
 
         Option(
-            "Letöltött videó lejátszása", "A Letöltések / Videó fülön a Lejátszás gomb ezzel indítja.",
+            tr("Letöltött videó lejátszása"), tr("A Letöltések / Videó fülön a Lejátszás gomb ezzel indítja."),
             playerOptions(videoApps), s.videoPlayer
         ) { v -> Settings.update { it.copy(videoPlayer = v) } }
 
         // ---- Hangjelzések zene közben
         Option(
-            "Más alkalmazások hangjelzései zene közben",
-            "Némításnál csak lejátszás alatt hallgatnak el, utána minden visszaáll. Az értesítés látszik, csak nem szól. Az ébresztő mindig szól.",
-            listOf(false to "Szólhatnak", true to "Némítás"), s.quietDuringPlayback
+            tr("Más alkalmazások hangjelzései zene közben"),
+            tr("Némításnál csak lejátszás alatt hallgatnak el, utána minden visszaáll. Az értesítés látszik, csak nem szól. Az ébresztő mindig szól."),
+            listOf(false to tr("Szólhatnak"), true to tr("Némítás")), s.quietDuringPlayback
         ) { v -> Settings.update { it.copy(quietDuringPlayback = v) } }
 
         if (s.quietDuringPlayback) {
@@ -217,30 +219,30 @@ fun SettingsPanel(onClose: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit, onCr
                         .padding(12.dp)
                 ) {
                     Text(
-                        "A némításhoz engedély kell: a megnyíló listában kapcsold be az Ompoly-Tecső 3-at („Ne zavarjanak” hozzáférés), majd lépj vissza.",
+                        tr("A némításhoz engedély kell: a megnyíló listában kapcsold be az Ompoly-Tecső 3-at („Ne zavarjanak” hozzáférés), majd lépj vissza."),
                         color = OmpolyColors.Warning, fontSize = 12.sp, lineHeight = 17.sp
                     )
                     Spacer(Modifier.height(8.dp))
-                    PillButton("Engedély megadása", filled = true) { QuietMode.requestAccess(ctx) }
+                    PillButton(tr("Engedély megadása"), filled = true) { QuietMode.requestAccess(ctx) }
                 }
             }
             val people = listOf(
-                ZenPolicy.PEOPLE_TYPE_ANYONE to "Mindenki",
-                ZenPolicy.PEOPLE_TYPE_CONTACTS to "Névjegyek",
-                ZenPolicy.PEOPLE_TYPE_STARRED to "Kedvencek",
-                ZenPolicy.PEOPLE_TYPE_NONE to "Senki"
+                ZenPolicy.PEOPLE_TYPE_ANYONE to tr("Mindenki"),
+                ZenPolicy.PEOPLE_TYPE_CONTACTS to tr("Névjegyek"),
+                ZenPolicy.PEOPLE_TYPE_STARRED to tr("Kedvencek"),
+                ZenPolicy.PEOPLE_TYPE_NONE to tr("Senki")
             )
-            Option("Hívások zene közben", "Ki hívhat úgy, hogy a csengés megszólal.", people, s.quietCalls) { v ->
+            Option(tr("Hívások zene közben"), tr("Ki hívhat úgy, hogy a csengés megszólal."), people, s.quietCalls) { v ->
                 Settings.update { it.copy(quietCalls = v) }
             }
-            Option("SMS és üzenetek zene közben", "Kinek az üzenete szólalhat meg.", people, s.quietMessages) { v ->
+            Option(tr("SMS és üzenetek zene közben"), tr("Kinek az üzenete szólalhat meg."), people, s.quietMessages) { v ->
                 Settings.update { it.copy(quietMessages = v) }
             }
         }
 
         Option(
-            "Programfrissítés keresése induláskor", null,
-            listOf(true to "Be", false to "Ki"), s.checkUpdates
+            tr("Programfrissítés keresése induláskor"), null,
+            listOf(true to tr("Be"), false to tr("Ki")), s.checkUpdates
         ) { v -> Settings.update { it.copy(checkUpdates = v) } }
 
         Column(
@@ -251,22 +253,22 @@ fun SettingsPanel(onClose: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit, onCr
                 .border(1.dp, OmpolyColors.Line, RoundedCornerShape(14.dp))
                 .padding(12.dp)
         ) {
-            Text("Névjegy", color = OmpolyColors.Text, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+            Text(tr("Névjegy"), color = OmpolyColors.Text, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
             Text(
-                "Verzió: ${BuildConfig.VERSION_NAME}\nYouTube-motor: NewPipeExtractor ${BuildConfig.EXTRACTOR_VERSION}\nMP3: LAME 3.100",
+                tr("Verzió: {0}\nYouTube-motor: NewPipeExtractor {1}\nMP3: LAME 3.100", BuildConfig.VERSION_NAME, BuildConfig.EXTRACTOR_VERSION),
                 color = OmpolyColors.Muted, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 4.dp)
             )
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                PillButton("Frissítés keresése most") {
-                    updateMsg = "Keresés…"
+                PillButton(tr("Frissítés keresése most")) {
+                    updateMsg = tr("Keresés…")
                     scope.launch {
                         updateMsg = runCatching { Updater.check() }.fold(
                             onSuccess = { info ->
                                 if (info != null) { onUpdateFound(info); null }
-                                else "Ez a legfrissebb verzió."
+                                else tr("Ez a legfrissebb verzió.")
                             },
-                            onFailure = { "Nem sikerült ellenőrizni: ${it.message}" }
+                            onFailure = { tr("Nem sikerült ellenőrizni: {0}", it.message) }
                         )
                     }
                 }
@@ -277,14 +279,14 @@ fun SettingsPanel(onClose: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit, onCr
         Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
             PillButton("Credits", color = OmpolyColors.Accent, onClick = onCredits)
-            PillButton("Támogatás", color = OmpolyColors.Warning, onClick = onSupport)
+            PillButton(tr("Támogatás"), color = OmpolyColors.Warning, onClick = onSupport)
         }
         Spacer(Modifier.height(8.dp))
     }
 }
 
 private fun playerOptions(apps: List<PlayerApp>): List<Pair<String, String>> =
-    listOf(PLAYER_DEFAULT to "Android alapértelmezett", PLAYER_ASK to "Mindig kérdezzen") +
+    listOf(PLAYER_DEFAULT to tr("Android alapértelmezett"), PLAYER_ASK to tr("Mindig kérdezzen")) +
         apps.map { it.packageName to it.label }
 
 // ---------------------------------------------------------------- Letoltesek
@@ -322,18 +324,18 @@ fun DownloadsPanel(onClose: () -> Unit) {
         pendingDeleteId = null
     }
 
-    PanelHeader("LETÖLTÉSEK", onClose)
+    PanelHeader(tr("LETÖLTÉSEK"), onClose)
     Spacer(Modifier.height(10.dp))
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Chip("♫  Zene", !videoTab) { videoTab = false; confirmId = null }
-        Chip("▶  Videó", videoTab) { videoTab = true; confirmId = null }
+        Chip(tr("▶  Videó"), videoTab) { videoTab = true; confirmId = null }
         Spacer(Modifier.weight(1f))
-        PillButton("Mappa megnyitása", OmpolyColors.Water) { openFolder(ctx, if (videoTab) VIDEO_FOLDER else MUSIC_FOLDER) }
+        PillButton(tr("Mappa megnyitása"), OmpolyColors.Water) { openFolder(ctx, if (videoTab) VIDEO_FOLDER else MUSIC_FOLDER) }
     }
     Spacer(Modifier.height(10.dp))
     if (infos.isEmpty()) {
         Text(
-            if (videoTab) "Még nincs videó letöltés." else "Még nincs zene letöltés.",
+            if (videoTab) tr("Még nincs videó letöltés.") else tr("Még nincs zene letöltés."),
             color = OmpolyColors.Muted, modifier = Modifier.padding(8.dp)
         )
         return
@@ -353,15 +355,15 @@ fun DownloadsPanel(onClose: () -> Unit) {
             val mime = info.outputData.getString(DownloadWorker.KEY_MIME)?.takeIf { it.isNotEmpty() }
                 ?: mimeOf(fileName ?: "", isVideo)
             val (status, color) = when (info.state) {
-                WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> "Várakozik · $fmt" to OmpolyColors.Muted
+                WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> tr("Várakozik · {0}", fmt) to OmpolyColors.Muted
                 WorkInfo.State.RUNNING ->
-                    (if (pct >= (if (isVideo) 85 else 75)) "Átalakítás · $fmt" else "Letöltés: $pct% · $fmt") to OmpolyColors.Accent
+                    (if (pct >= (if (isVideo) 85 else 75)) tr("Átalakítás · {0}", fmt) else tr("Letöltés: {0}% · {1}", pct, fmt)) to OmpolyColors.Accent
                 WorkInfo.State.SUCCEEDED ->
-                    if (uri == null) "A fájl már nincs meg a telefonon · $fmt" to OmpolyColors.Muted
-                    else "Kész · $fmt · ${if (isVideo) VIDEO_FOLDER else MUSIC_FOLDER}" to OmpolyColors.Water
+                    if (uri == null) tr("A fájl már nincs meg a telefonon · {0}", fmt) to OmpolyColors.Muted
+                    else tr("Kész · {0} · {1}", fmt, if (isVideo) VIDEO_FOLDER else MUSIC_FOLDER) to OmpolyColors.Water
                 WorkInfo.State.FAILED ->
                     "Hiba: " + (info.outputData.getString(DownloadWorker.KEY_ERROR) ?: "") to OmpolyColors.Danger
-                WorkInfo.State.CANCELLED -> "Megszakítva" to OmpolyColors.Muted
+                WorkInfo.State.CANCELLED -> tr("Megszakítva") to OmpolyColors.Muted
             }
             Column(
                 Modifier
@@ -387,40 +389,40 @@ fun DownloadsPanel(onClose: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 if (confirmId == id && uri != null) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Törlöd a fájlt a telefonról is?", color = OmpolyColors.Warning, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                        PillButton("Törlés", filled = true) {
+                        Text(tr("Törlöd a fájlt a telefonról is?"), color = OmpolyColors.Warning, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        PillButton(tr("Törlés"), filled = true) {
                             confirmId = null
                             val sender = deleteFile(ctx, uri)
                             if (sender == null) Settings.hideDownload(id)
                             else { pendingDeleteId = id; deleteLauncher.launch(IntentSenderRequest.Builder(sender).build()) }
                         }
-                        PillButton("Mégse") { confirmId = null }
+                        PillButton(tr("Mégse")) { confirmId = null }
                     }
                 } else {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         when (info.state) {
                             WorkInfo.State.SUCCEEDED -> {
                                 if (uri != null) {
-                                    PillButton("▶  Lejátszás", OmpolyColors.Coral) {
+                                    PillButton(tr("▶  Lejátszás"), OmpolyColors.Coral) {
                                         openDownloaded(ctx, uri, mime, if (isVideo) s.videoPlayer else s.audioPlayer)
                                     }
                                     if (!isVideo) PillButton("+ DJ", OmpolyColors.Accent) {
                                         hu.ompolytecso.android.dj.DjEngine.addLocal(uri, titleOfWork(info))
-                                        Notice.show("Felkerült a mixer sorába · ${titleOfWork(info)}")
+                                        Notice.show(tr("Felkerült a mixer sorába · {0}", titleOfWork(info)))
                                     }
-                                    PillButton("Fájl törlése") { confirmId = id }
+                                    PillButton(tr("Fájl törlése")) { confirmId = id }
                                 }
-                                PillButton("Csak a listából", OmpolyColors.Muted) { Settings.hideDownload(id) }
+                                PillButton(tr("Csak a listából"), OmpolyColors.Muted) { Settings.hideDownload(id) }
                             }
                             WorkInfo.State.RUNNING, WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED ->
-                                PillButton("Megszakítás", OmpolyColors.Danger) { WorkManager.getInstance(ctx).cancelWorkById(info.id) }
+                                PillButton(tr("Megszakítás"), OmpolyColors.Danger) { WorkManager.getInstance(ctx).cancelWorkById(info.id) }
                             else -> {
                                 val url = tagValue(info, "url:")
-                                if (url != null) PillButton("Újra", OmpolyColors.Coral) {
+                                if (url != null) PillButton(tr("Újra"), OmpolyColors.Coral) {
                                     Settings.hideDownload(id)
                                     DownloadWorker.enqueue(ctx, url, titleOfWork(info), if (isVideo) DownloadWorker.MODE_VIDEO else DownloadWorker.MODE_AUDIO)
                                 }
-                                PillButton("Csak a listából", OmpolyColors.Muted) { Settings.hideDownload(id) }
+                                PillButton(tr("Csak a listából"), OmpolyColors.Muted) { Settings.hideDownload(id) }
                             }
                         }
                     }
@@ -454,10 +456,10 @@ fun UpdateDialog(info: UpdateInfo, onDismiss: () -> Unit) {
                 .padding(18.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("PROGRAMFRISSÍTÉS", color = OmpolyColors.Accent, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
+            Text(tr("PROGRAMFRISSÍTÉS"), color = OmpolyColors.Accent, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
             Spacer(Modifier.height(10.dp))
             Text(
-                "Új verzió érhető el: ${info.versionName}\n(jelenlegi: ${BuildConfig.VERSION_NAME})",
+                tr("Új verzió érhető el: {0}\n(jelenlegi: {1})", info.versionName, BuildConfig.VERSION_NAME),
                 color = OmpolyColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center
             )
             msg?.let {
@@ -474,10 +476,10 @@ fun UpdateDialog(info: UpdateInfo, onDismiss: () -> Unit) {
                 Text("${(p * 100).toInt()}%", color = OmpolyColors.Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PillButton(if (apk == null) "Frissítés" else "Telepítés", filled = true) {
+                    PillButton(if (apk == null) tr("Frissítés") else tr("Telepítés"), filled = true) {
                         val file = apk
                         if (file != null) {
-                            if (!Updater.install(ctx, file)) msg = "Engedélyezd az „Ismeretlen alkalmazások telepítése” beállítást, majd nyomd meg újra a Telepítés gombot."
+                            if (!Updater.install(ctx, file)) msg = tr("Engedélyezd az „Ismeretlen alkalmazások telepítése” beállítást, majd nyomd meg újra a Telepítés gombot.")
                             return@PillButton
                         }
                         progress = 0f
@@ -486,12 +488,58 @@ fun UpdateDialog(info: UpdateInfo, onDismiss: () -> Unit) {
                             runCatching { Updater.download(ctx, info) { progress = it } }
                                 .onSuccess { f ->
                                     apk = f
-                                    if (!Updater.install(ctx, f)) msg = "Engedélyezd az „Ismeretlen alkalmazások telepítése” beállítást, majd nyomd meg a Telepítés gombot."
+                                    if (!Updater.install(ctx, f)) msg = tr("Engedélyezd az „Ismeretlen alkalmazások telepítése” beállítást, majd nyomd meg a Telepítés gombot.")
                                 }
-                                .onFailure { progress = null; msg = "Letöltési hiba: ${it.message}. Próbáld újra." }
+                                .onFailure { progress = null; msg = tr("Letöltési hiba: {0}. Próbáld újra.", it.message) }
                         }
                     }
-                    PillButton("Mégsem", onClick = onDismiss)
+                    PillButton(tr("Mégsem"), onClick = onDismiss)
+                }
+            }
+        }
+    }
+}
+
+
+/** Nyelvvalaszto (zaszlo + a nyelv sajat neve), lenyithato listaval. */
+@Composable
+private fun LanguagePicker() {
+    var open by remember { mutableStateOf(false) }
+    val cur = hu.ompolytecso.android.i18n.I18n.current()
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(OmpolyColors.Panel2)
+            .border(1.dp, OmpolyColors.Line, RoundedCornerShape(14.dp)).padding(12.dp)
+    ) {
+        Text(hu.ompolytecso.android.i18n.tr("Nyelv"), color = OmpolyColors.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(6.dp))
+        Box {
+            Row(
+                Modifier.clip(RoundedCornerShape(10.dp)).background(OmpolyColors.PanelSolid)
+                    .border(1.dp, OmpolyColors.Accent.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+                    .clickable { open = true }.padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(cur.flag, fontSize = 18.sp)
+                Spacer(Modifier.width(8.dp))
+                Text(cur.name, color = OmpolyColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.width(8.dp))
+                Text("▾", color = OmpolyColors.Muted, fontSize = 14.sp)
+            }
+            androidx.compose.material3.DropdownMenu(
+                expanded = open, onDismissRequest = { open = false },
+                modifier = Modifier.background(OmpolyColors.PanelSolid).heightIn(max = 420.dp)
+            ) {
+                for (l in hu.ompolytecso.android.i18n.I18n.LANGS) {
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(l.flag, fontSize = 18.sp)
+                                Spacer(Modifier.width(10.dp))
+                                Text(l.name, color = if (l.code == cur.code) OmpolyColors.Accent else OmpolyColors.Text, fontSize = 14.sp)
+                            }
+                        },
+                        onClick = { open = false; hu.ompolytecso.android.i18n.I18n.set(l.code) }
+                    )
                 }
             }
         }

@@ -37,19 +37,19 @@ fun playerApps(ctx: Context, mime: String): List<PlayerApp> {
 /** Letoltott fajl megnyitasa a beallitott lejatszoval. */
 fun openDownloaded(ctx: Context, uri: Uri, mime: String, player: String) {
     if (!fileExists(ctx, uri)) {
-        Toast.makeText(ctx, "A fájl már nem található a telefonon.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(ctx, tr("A fájl már nem található a telefonon."), Toast.LENGTH_SHORT).show()
         return
     }
     val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     val intent = when (player) {
         PLAYER_DEFAULT -> view
-        PLAYER_ASK -> Intent.createChooser(view, "Megnyitás ezzel")
+        PLAYER_ASK -> Intent.createChooser(view, tr("Megnyitás ezzel"))
         else -> if (isInstalled(ctx, player)) Intent(view).setPackage(player) else view
     }
     try {
         ctx.startActivity(intent)
     } catch (e: ActivityNotFoundException) {
-        Toast.makeText(ctx, "Nincs ilyen fájlt lejátszó alkalmazás.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(ctx, tr("Nincs ilyen fájlt lejátszó alkalmazás."), Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -103,10 +103,10 @@ fun openFolder(ctx: Context, relPath: String) {
         .firstNotNullOfOrNull { ctx.packageManager.getLaunchIntentForPackage(it) }
     if (launch != null) {
         ctx.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        Toast.makeText(ctx, "Belső tárhely › ${target.replace("/", " › ")}", Toast.LENGTH_LONG).show()
+        Toast.makeText(ctx, tr("Belső tárhely › {0}", target.replace("/", " › ")), Toast.LENGTH_LONG).show()
         return
     }
-    Toast.makeText(ctx, "Nyisd meg a Fájlkezelőben: Belső tárhely/$target", Toast.LENGTH_LONG).show()
+    Toast.makeText(ctx, tr("Nyisd meg a Fájlkezelőben: Belső tárhely/{0}", target), Toast.LENGTH_LONG).show()
 }
 
 fun fileExists(ctx: Context, uri: Uri): Boolean =
@@ -146,7 +146,7 @@ fun deleteFile(ctx: Context, uri: Uri): IntentSender? = try {
             MediaStore.createDeleteRequest(ctx.contentResolver, listOf(uri)).intentSender
         e is RecoverableSecurityException -> e.userAction.actionIntent.intentSender
         else -> {
-            Toast.makeText(ctx, "A fájl nem törölhető.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, tr("A fájl nem törölhető."), Toast.LENGTH_SHORT).show()
             null
         }
     }

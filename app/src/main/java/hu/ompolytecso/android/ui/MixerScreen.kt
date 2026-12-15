@@ -467,7 +467,7 @@ private fun MixerTopBar(onClose: () -> Unit, onSettings: () -> Unit) {
     val title: @Composable () -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
-                Icons.AutoMirrored.Filled.ArrowBack, "Vissza", tint = Ex.Text,
+                Icons.AutoMirrored.Filled.ArrowBack, tr("Vissza"), tint = Ex.Text,
                 modifier = Modifier.size(34.dp).clip(CircleShape).clickable(onClick = onClose).padding(6.dp)
             )
             Spacer(Modifier.width(6.dp))
@@ -485,7 +485,7 @@ private fun MixerTopBar(onClose: () -> Unit, onSettings: () -> Unit) {
     }
     val settings: @Composable () -> Unit = {
         Icon(
-            Icons.Filled.Tune, "Mixer beállításai", tint = Ex.GoldSolid,
+            Icons.Filled.Tune, tr("Mixer beállításai"), tint = Ex.GoldSolid,
             modifier = Modifier.size(34.dp).clip(CircleShape).clickable(onClick = onSettings).padding(6.dp)
         )
     }
@@ -1137,7 +1137,7 @@ private fun CenterPadPanel(d: Deck, modifier: Modifier) {
 private fun LengthRow(options: List<Pair<Float, String>>, value: Float, onSelect: (Float) -> Unit) {
     Row(Modifier.fillMaxWidth().pcBox().padding(horizontal = 6.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("HOSSZ", color = Pc.Label, fontSize = 7.sp, fontFamily = PcMono, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Text(tr("HOSSZ"), color = Pc.Label, fontSize = 7.sp, fontFamily = PcMono, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         for ((v, l) in options) PcPushButton(l, v == value, Modifier.weight(1f), compact = true) { onSelect(v) }
     }
 }
@@ -1388,13 +1388,13 @@ private fun DeckDisplay(d: Deck, compact: Boolean) {
     // hangnem | Camelot, jobbra az ido. Ures decken nincs ido, az allapotsor kapja a helyet.
     val t = d.track
     val other = if (d.name == 'A') DjEngine.b else DjEngine.a
-    val title = if (t == null) "Üres deck" else listOf(t.artist, t.title).filter { it.isNotBlank() }.joinToString(" - ")
+    val title = if (t == null) tr("Üres deck") else listOf(t.artist, t.title).filter { it.isNotBlank() }.joinToString(" - ")
     val k = d.keyNow
     val ok = other.keyNow
     val harmony = k != null && ok != null && other.track != null && camelotCompatible(k, ok)
     data class Seg(val text: String, val color: Color)
     val status: List<Seg> = when {
-        t == null -> listOf(Seg("Tegyél fel egy Bakelitet", DotDim))
+        t == null -> listOf(Seg(tr("Tegyél fel egy Bakelitet"), DotDim))
         else -> {
             val bpm = d.bpmNow
             val list = mutableListOf(Seg(if (bpm != null && bpm > 0) "BPM %.1f".format(java.util.Locale.US, bpm) else "BPM —", DotGreen))
@@ -1533,9 +1533,9 @@ private fun QueueBlock(modifier: Modifier, lazy: Boolean) {
     }
     Column(modifier.fillMaxWidth().pcBox().padding(8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("SOR", color = Pc.Label, fontSize = 9.sp, fontFamily = PcMono, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            Text(tr("SOR"), color = Pc.Label, fontSize = 9.sp, fontFamily = PcMono, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
             Spacer(Modifier.weight(1f))
-            PcPushButton("+ TELEFONRÓL", false, Modifier.width(84.dp), compact = true) { picker.launch("audio/*") }
+            PcPushButton(tr("+ TELEFONRÓL"), false, Modifier.width(84.dp), compact = true) { picker.launch("audio/*") }
         }
         if (lazy) {
             androidx.compose.foundation.lazy.LazyColumn(
@@ -1548,28 +1548,28 @@ private fun QueueBlock(modifier: Modifier, lazy: Boolean) {
         // a panel alja: darabszam, keveres es a sor torlese (feher ikonok)
         // a panel alja: keveres | darabszam + lemezelnyelo res | a sor torlese (feher ikonok)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Shuffle, "Keverés", tint = Color.White, modifier = Modifier.size(28.dp).clip(CircleShape).clickable { DjEngine.shuffle() }.padding(5.dp))
+            Icon(Icons.Filled.Shuffle, tr("Keverés"), tint = Color.White, modifier = Modifier.size(28.dp).clip(CircleShape).clickable { DjEngine.shuffle() }.padding(5.dp))
             Column(Modifier.weight(1f).padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("${DjEngine.queue.size} SZÁM A SORBAN", color = Ex.Muted, fontSize = 7.sp, fontFamily = PcMono, letterSpacing = 1.sp)
+                Text(tr("{0} SZÁM A SORBAN", DjEngine.queue.size), color = Ex.Muted, fontSize = 7.sp, fontFamily = PcMono, letterSpacing = 1.sp)
                 if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) {
                     Spacer(Modifier.height(3.dp))
                     VinylSlot()
                 }
             }
             var askClear by remember { mutableStateOf(false) }
-            Icon(Icons.Filled.Delete, "Sor törlése", tint = Color.White, modifier = Modifier.size(28.dp).clip(CircleShape)
+            Icon(Icons.Filled.Delete, tr("Sor törlése"), tint = Color.White, modifier = Modifier.size(28.dp).clip(CircleShape)
                 .clickable { if (DjEngine.queue.isNotEmpty()) askClear = true }.padding(5.dp))
             if (askClear) androidx.compose.material3.AlertDialog(
                 onDismissRequest = { askClear = false },
-                title = { Text("Lejátszási lista törlése", fontWeight = FontWeight.Bold) },
-                text = { Text("Biztosan törlöd a lejátszási listát? (${DjEngine.queue.size} szám)") },
+                title = { Text(tr("Lejátszási lista törlése"), fontWeight = FontWeight.Bold) },
+                text = { Text(tr("Biztosan törlöd a lejátszási listát? ({0} szám)", DjEngine.queue.size)) },
                 confirmButton = {
                     androidx.compose.material3.TextButton(onClick = { DjEngine.clearQueue(); askClear = false }) {
-                        Text("Igen", color = Color(0xFFFF7A6B), fontWeight = FontWeight.Bold)
+                        Text(tr("Igen"), color = Color(0xFFFF7A6B), fontWeight = FontWeight.Bold)
                     }
                 },
                 dismissButton = {
-                    androidx.compose.material3.TextButton(onClick = { askClear = false }) { Text("Mégsem", color = Ex.Text) }
+                    androidx.compose.material3.TextButton(onClick = { askClear = false }) { Text(tr("Mégsem"), color = Ex.Text) }
                 },
                 containerColor = Color(0xFF1A1E1C), titleContentColor = Ex.Text, textContentColor = Ex.Muted
             )
@@ -1608,8 +1608,8 @@ private fun QueueItem(t: DjTrack) {
                     val a = t.analysis
                     val info = when (t.state) {
                         DjState.PREPARING -> "${t.stage} ${(t.progress * 100).toInt()}%"
-                        DjState.ERROR -> "Hiba: ${t.error}"
-                        DjState.READY -> if (a != null) "BPM %.1f · %s · %s".format(a.bpm, a.camelot, fmt(a.durationMs)) else "Kész"
+                        DjState.ERROR -> tr("Hiba: {0}", t.error)
+                        DjState.READY -> if (a != null) "BPM %.1f · %s · %s".format(a.bpm, a.camelot, fmt(a.durationMs)) else tr("Kész")
                     }
                     Text(
                         listOf(t.artist, info).filter { it.isNotBlank() }.joinToString(" · "),
@@ -1644,7 +1644,7 @@ private fun displayName(ctx: android.content.Context, uri: Uri): String =
         ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
             if (it.moveToFirst()) it.getString(0) else null
         }
-    }.getOrNull()?.substringBeforeLast('.') ?: "Zene"
+    }.getOrNull()?.substringBeforeLast('.') ?: tr("Zene")
 
 // ---------------------------------------------------------------- mixer beallitasok
 
@@ -1662,14 +1662,14 @@ private fun CacheSettings(limitMb: Int) {
     }
     fun mb(b: Long) = if (b < 0) "…" else "%.0f MB".format(b / 1048576.0)
     Option(
-        "DJ-gyorsítótár mérete",
-        "A „+ DJ” gombbal letöltött hangsávok helye. Ha betelik, a legrégebben használt számok törlődnek; a deckeken és a sorban lévők nem. Most foglalt: ${mb(used)}",
+        tr("DJ-gyorsítótár mérete"),
+        tr("A „+ DJ” gombbal letöltött hangsávok helye. Ha betelik, a legrégebben használt számok törlődnek; a deckeken és a sorban lévők nem. Most foglalt: {0}", mb(used)),
         listOf(250 to "250 MB", 500 to "500 MB", 1024 to "1 GB", 2048 to "2 GB"), limitMb,
         trailing = {
-            Chip("Gyorsítótár ürítése", false) {
+            Chip(tr("Gyorsítótár ürítése"), false) {
                 scope.launch {
                     val freed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { hu.ompolytecso.android.dj.DjCache.clear(ctx) }
-                    android.widget.Toast.makeText(ctx, "Felszabadult: ${mb(freed)}", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(ctx, tr("Felszabadult: {0}", mb(freed)), android.widget.Toast.LENGTH_SHORT).show()
                     stamp++
                 }
             }
@@ -1680,45 +1680,45 @@ private fun CacheSettings(limitMb: Int) {
 @Composable
 private fun ColumnScope.MixerSettings(onClose: () -> Unit) {
     val s by Settings.state.collectAsState()
-    PanelHeader("Expert Jam – BEÁLLÍTÁSOK", onClose)
+    PanelHeader(tr("Expert Jam – BEÁLLÍTÁSOK"), onClose)
     Spacer(Modifier.height(10.dp))
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // ---- Keveres es atvezetes
-        Option("Automix", "A sorból a számok maguktól követik egymást, átvezetéssel.",
-            listOf(true to "Be", false to "Ki"), s.djAutomix) { v -> Settings.update { it.copy(djAutomix = v) } }
-        Option("A következő szám felrakása", null,
-            listOf(true to "Automatikusan", false to "Kézzel"), s.djAutoLoad) { v -> Settings.update { it.copy(djAutoLoad = v) } }
-        Option("Átvezetés hossza", null,
-            listOf(5 to "5 mp", 10 to "10 mp", 15 to "15 mp", 20 to "20 mp"), s.djTransitionSec) { v -> Settings.update { it.copy(djTransitionSec = v) } }
-        Option("Átvezetés után a kimenő lemez", null,
-            listOf(0 to "Lekerül", 1 to "Megáll", 2 to "Pöröghet tovább"), s.djAfterTransition) { v -> Settings.update { it.copy(djAfterTransition = v) } }
-        Option("Kézi átmenet után a kimenő deck", "A crossfader A / B gombjával indított átvezetés végén.",
-            listOf(0 to "Lekerül", 1 to "Megáll", 2 to "Pörög"), s.djManualEnd) { v -> Settings.update { it.copy(djManualEnd = v) } }
+        Option("Automix", tr("A sorból a számok maguktól követik egymást, átvezetéssel."),
+            listOf(true to tr("Be"), false to tr("Ki")), s.djAutomix) { v -> Settings.update { it.copy(djAutomix = v) } }
+        Option(tr("A következő szám felrakása"), null,
+            listOf(true to tr("Automatikusan"), false to tr("Kézzel")), s.djAutoLoad) { v -> Settings.update { it.copy(djAutoLoad = v) } }
+        Option(tr("Átvezetés hossza"), null,
+            listOf(5 to tr("5 mp"), 10 to tr("10 mp"), 15 to tr("15 mp"), 20 to tr("20 mp")), s.djTransitionSec) { v -> Settings.update { it.copy(djTransitionSec = v) } }
+        Option(tr("Átvezetés után a kimenő lemez"), null,
+            listOf(0 to tr("Lekerül"), 1 to tr("Megáll"), 2 to tr("Pöröghet tovább")), s.djAfterTransition) { v -> Settings.update { it.copy(djAfterTransition = v) } }
+        Option(tr("Kézi átmenet után a kimenő deck"), tr("A crossfader A / B gombjával indított átvezetés végén."),
+            listOf(0 to tr("Lekerül"), 1 to tr("Megáll"), 2 to tr("Pörög")), s.djManualEnd) { v -> Settings.update { it.copy(djManualEnd = v) } }
         // ---- Tempo es hangnem
-        Option("BPM-illesztés (BPM gomb)", "Átvezetés előtt a bejövő szám tempója a kimenőhöz igazodik. Ez minden automatikus tempóállítás főkapcsolója.",
-            listOf(true to "Be", false to "Ki"), s.djBpmSync) { v -> Settings.update { it.copy(djBpmSync = v) } }
-        Option("Tempótartomány (pitch)", null,
+        Option(tr("BPM-illesztés (BPM gomb)"), tr("Átvezetés előtt a bejövő szám tempója a kimenőhöz igazodik. Ez minden automatikus tempóállítás főkapcsolója."),
+            listOf(true to tr("Be"), false to tr("Ki")), s.djBpmSync) { v -> Settings.update { it.copy(djBpmSync = v) } }
+        Option(tr("Tempótartomány (pitch)"), null,
             listOf(6 to "±6%", 8 to "±8%", 10 to "±10%", 16 to "±16%"), s.djPitchRange) { v -> Settings.update { it.copy(djPitchRange = v) } }
-        Option("BPM-igazítás után a tempó", "Az átvezetés után a szám fokozatosan visszakúszik a saját tempójára.",
-            listOf(0 to "Marad", 2 to "2 ütem", 4 to "4 ütem", 8 to "8 ütem", 16 to "16 ütem"), s.djTempoReturnBeats) { v -> Settings.update { it.copy(djTempoReturnBeats = v) } }
-        Option("Keylock (KEY gomb)", "Tempóváltásnál a hangmagasság nem változik.",
-            listOf(true to "Be", false to "Ki"), s.djKeylock) { v -> Settings.update { it.copy(djKeylock = v) } }
-        Option("KEY SYNC", "A bejövő szám hangnemét legfeljebb ±2 félhanggal a kimenőhöz illeszti (Camelot szerint).",
-            listOf(true to "Be", false to "Ki"), s.djKeySync) { v -> Settings.update { it.copy(djKeySync = v) } }
+        Option(tr("BPM-igazítás után a tempó"), tr("Az átvezetés után a szám fokozatosan visszakúszik a saját tempójára."),
+            listOf(0 to tr("Marad"), 2 to tr("2 ütem"), 4 to tr("4 ütem"), 8 to tr("8 ütem"), 16 to tr("16 ütem")), s.djTempoReturnBeats) { v -> Settings.update { it.copy(djTempoReturnBeats = v) } }
+        Option(tr("Keylock (KEY gomb)"), tr("Tempóváltásnál a hangmagasság nem változik."),
+            listOf(true to tr("Be"), false to tr("Ki")), s.djKeylock) { v -> Settings.update { it.copy(djKeylock = v) } }
+        Option("KEY SYNC", tr("A bejövő szám hangnemét legfeljebb ±2 félhanggal a kimenőhöz illeszti (Camelot szerint)."),
+            listOf(true to tr("Be"), false to tr("Ki")), s.djKeySync) { v -> Settings.update { it.copy(djKeySync = v) } }
         // ---- Hang
-        Option("Auto Gain (hangerő-kiegyenlítés)", "Minden szám ugyanolyan hangosan szól. A PC-s alapérték -9 LUFS.",
-            listOf(0 to "Ki", -14 to "-14 LUFS", -11 to "-11 LUFS", -9 to "-9 LUFS"), s.djAutoGain) { v -> Settings.update { it.copy(djAutoGain = v) } }
+        Option(tr("Auto Gain (hangerő-kiegyenlítés)"), tr("Minden szám ugyanolyan hangosan szól. A PC-s alapérték -9 LUFS."),
+            listOf(0 to tr("Ki"), -14 to "-14 LUFS", -11 to "-11 LUFS", -9 to "-9 LUFS"), s.djAutoGain) { v -> Settings.update { it.copy(djAutoGain = v) } }
         // ---- Lemezjatszo
-        Option("Szkreccs karakter", "Feszes: nehéz tányér, azonnal megáll és pontosan áll vissza. Ringó: szíjhajtás, lágy felfutás, hosszú kifutás. Fürge: könnyű tányér, szinte azonnali reakció.",
-            listOf("feszes" to "Feszes", "ringo" to "Ringó", "furge" to "Fürge"), s.djScratchMode) { v -> Settings.update { it.copy(djScratchMode = v) } }
+        Option(tr("Szkreccs karakter"), tr("Feszes: nehéz tányér, azonnal megáll és pontosan áll vissza. Ringó: szíjhajtás, lágy felfutás, hosszú kifutás. Fürge: könnyű tányér, szinte azonnali reakció."),
+            listOf("feszes" to tr("Feszes"), "ringo" to tr("Ringó"), "furge" to tr("Fürge")), s.djScratchMode) { v -> Settings.update { it.copy(djScratchMode = v) } }
         VinylPicker(s.djVinyl) { v -> Settings.update { it.copy(djVinyl = v) } }
-        Option("Bakelit stúdiófény", "Álló fény a forgó lemezen, a PC-s eXpert miXer fényei.",
-            LIGHTS.map { it.first to it.second }, s.djLight) { v -> Settings.update { it.copy(djLight = v) } }
+        Option(tr("Bakelit stúdiófény"), tr("Álló fény a forgó lemezen, a PC-s eXpert miXer fényei."),
+            LIGHTS.map { it.first to tr(it.second) }, s.djLight) { v -> Settings.update { it.copy(djLight = v) } }
         // ---- Megjelenes
         PlasmaSettingsSection()
         // ---- Rendszer
-        Option("Képernyő ébren tartása", "A zene lezárt képernyővel is szól; ez csak azt dönti el, hogy a mixer látható maradjon-e.",
-            listOf(1 to "Lejátszás közben", 2 to "Mindig", 0 to "Soha"), s.djKeepScreen) { v -> Settings.update { it.copy(djKeepScreen = v) } }
+        Option(tr("Képernyő ébren tartása"), tr("A zene lezárt képernyővel is szól; ez csak azt dönti el, hogy a mixer látható maradjon-e."),
+            listOf(1 to tr("Lejátszás közben"), 2 to tr("Mindig"), 0 to tr("Soha")), s.djKeepScreen) { v -> Settings.update { it.copy(djKeepScreen = v) } }
         CacheSettings(s.djCacheMb)
         Spacer(Modifier.height(8.dp))
     }
@@ -1740,12 +1740,12 @@ private fun VinylPicker(value: Int, onChange: (Int) -> Unit) {
             .padding(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("Bakelit (Normal gyűjtemény)", color = OmpolyColors.Text, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold,
+        Text(tr("Bakelit (Normal gyűjtemény)"), color = OmpolyColors.Text, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold,
             modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-            Chip("Véletlen", value < 0) { onChange(-1) }
-            Chip("Kiválasztott", value >= 0) { onChange(idx) }
+            Chip(tr("Véletlen"), value < 0) { onChange(-1) }
+            Chip(tr("Kiválasztott"), value >= 0) { onChange(idx) }
         }
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1755,6 +1755,6 @@ private fun VinylPicker(value: Int, onChange: (Int) -> Unit) {
             Spacer(Modifier.width(10.dp))
             PillButton("›") { idx = (idx + 1) % RECORDS.size; if (value >= 0) onChange(idx) }
         }
-        Text("${RECORD_NAMES[idx]} · ${idx + 1} / ${RECORDS.size}", color = OmpolyColors.Muted, fontSize = 11.sp)
+        Text("${tr(RECORD_NAMES[idx])} · ${idx + 1} / ${RECORDS.size}", color = OmpolyColors.Muted, fontSize = 11.sp)
     }
 }

@@ -84,10 +84,10 @@ fun SupportScreen(onClose: () -> Unit) {
     val mail = email.trim().lowercase()
     val valid = both && EMAIL.matches(mail)
     val hint = result?.first ?: when {
-        !both -> "Előbb pipáld be mindkét négyzetet, majd add meg az e-mail címed."
-        !valid && email.isNotBlank() -> "Ez az e-mail cím nem tűnik érvényesnek."
-        !valid -> "Add meg az e-mail címed – ehhez kötjük a licencet."
-        else -> "Koppints egy összegre – a fizetőoldal a böngésződben nyílik meg, ott még egyszer látod az e-mail címed."
+        !both -> tr("Előbb pipáld be mindkét négyzetet, majd add meg az e-mail címed.")
+        !valid && email.isNotBlank() -> tr("Ez az e-mail cím nem tűnik érvényesnek.")
+        !valid -> tr("Add meg az e-mail címed – ehhez kötjük a licencet.")
+        else -> tr("Koppints egy összegre – a fizetőoldal a böngésződben nyílik meg, ott még egyszer látod az e-mail címed.")
     }
     val hintError = result?.second == true || (both && email.isNotBlank() && !valid)
 
@@ -96,7 +96,7 @@ fun SupportScreen(onClose: () -> Unit) {
     fun checkout(pkg: String) {
         if (!valid || busy) return
         busy = true
-        result = "A fizetőoldal előkészítése…" to false
+        result = tr("A fizetőoldal előkészítése…") to false
         scope.launch {
             val r = withContext(Dispatchers.IO) {
                 runCatching {
@@ -110,21 +110,21 @@ fun SupportScreen(onClose: () -> Unit) {
                         val url = data?.optString("url").orEmpty()
                         if (!resp.isSuccessful || data?.optBoolean("ok") != true || url.isEmpty()) {
                             Result.failure<String>(Exception(data?.optString("error")?.takeIf { it.isNotBlank() }
-                                ?: "A támogatási szerver hibát adott (${resp.code})."))
+                                ?: tr("A támogatási szerver hibát adott ({0}).", resp.code)))
                         } else {
                             val u = Uri.parse(url)
                             // csak a Stripe sajat fizetooldala nyilhat meg
-                            if (u.scheme != "https" || u.host != "checkout.stripe.com") Result.failure(Exception("A szerver érvénytelen fizetési címet adott."))
+                            if (u.scheme != "https" || u.host != "checkout.stripe.com") Result.failure(Exception(tr("A szerver érvénytelen fizetési címet adott.")))
                             else Result.success(url)
                         }
                     }
-                }.getOrElse { Result.failure(Exception("A támogatási szerver nem érhető el. Ellenőrizd az internetkapcsolatot.")) }
+                }.getOrElse { Result.failure(Exception(tr("A támogatási szerver nem érhető el. Ellenőrizd az internetkapcsolatot."))) }
             }
             busy = false
             r.onSuccess { url ->
                 openUrl(url)
-                result = "A fizetőoldal megnyílt a böngésződben. Köszönöm a támogatást! Sikeres fizetés után ott megkapod a licenckulcsot is – ezt a PC-s programban tudod aktiválni." to false
-            }.onFailure { e -> result = (e.message ?: "A fizetőoldal nem nyitható meg.") to true }
+                result = tr("A fizetőoldal megnyílt a böngésződben. Köszönöm a támogatást! Sikeres fizetés után ott megkapod a licenckulcsot is – ezt a PC-s programban tudod aktiválni.") to false
+            }.onFailure { e -> result = (e.message ?: tr("A fizetőoldal nem nyitható meg.")) to true }
         }
     }
 
@@ -149,26 +149,22 @@ fun SupportScreen(onClose: () -> Unit) {
                     Spacer(Modifier.weight(1f))
                     Image(painterResource(R.drawable.support_donate), "Donate", Modifier.height(34.dp))
                 }
-                Text("Ompoly-Tecső 3 támogatása", color = OmpolyColors.Text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Ompoly-Tecső 3 támogatása"), color = OmpolyColors.Text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "Az Ompoly-Tecső 3 Android-változata teljesen ingyenes – nincs benne semmi, amit fel kellene oldani. " +
-                        "Ha tetszik a program, és szeretnéd támogatni a fejlesztését, itt megteheted. A befolyó összeg a gyermekeim " +
-                        "egyetemi tanulmányaira megy. Köszönöm!",
+                    tr("Az Ompoly-Tecső 3 Android-változata teljesen ingyenes – nincs benne semmi, amit fel kellene oldani. Ha tetszik a program, és szeretnéd támogatni a fejlesztését, itt megteheted. A befolyó összeg a gyermekeim egyetemi tanulmányaira megy. Köszönöm!"),
                     color = OmpolyColors.Muted, fontSize = 13.sp, lineHeight = 18.sp
                 )
                 Text(
-                    "Ajándék: a támogatás után kapott licenckulcs a számítógépes (PC-s) Ompoly-Tecső 3-ban feloldja a támogatói " +
-                        "extrákat (Írisz, lemezjátszók, lemezek, tálca, műszerek), ha a programot letöltöd PC-re.",
+                    tr("Ajándék: a támogatás után kapott licenckulcs a számítógépes (PC-s) Ompoly-Tecső 3-ban feloldja a támogatói extrákat (Írisz, lemezjátszók, lemezek, tálca, műszerek), ha a programot letöltöd PC-re."),
                     color = OmpolyColors.Warning, fontSize = 12.sp, lineHeight = 17.sp
                 )
-                Text("Ha tetszik a program és szeretnéd támogatni, három lépés az egész.", color = OmpolyColors.Text, fontSize = 14.sp)
+                Text(tr("Ha tetszik a program és szeretnéd támogatni, három lépés az egész."), color = OmpolyColors.Text, fontSize = 14.sp)
 
                 ConsentRow(consent, { consent = it; result = null }) {
                     Column {
-                        Text("Kérem, hogy a PC-s licenc a fizetés után azonnal elkészüljön.", color = OmpolyColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("Kérem, hogy a PC-s licenc a fizetés után azonnal elkészüljön."), color = OmpolyColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            "Digitális tartalomnál a 14 napos elállási jog csak akkor szűnik meg, ha ehhez kifejezetten hozzájárulsz – " +
-                                "a feloldás ugyanis rögtön megtörténik, így utólag nem lehet „visszaadni”. Ha bármi gond van, írj, és megoldjuk.",
+                            tr("Digitális tartalomnál a 14 napos elállási jog csak akkor szűnik meg, ha ehhez kifejezetten hozzájárulsz – a feloldás ugyanis rögtön megtörténik, így utólag nem lehet „visszaadni”. Ha bármi gond van, írj, és megoldjuk."),
                             color = OmpolyColors.Muted, fontSize = 11.sp, lineHeight = 15.sp
                         )
                     }
@@ -177,24 +173,24 @@ fun SupportScreen(onClose: () -> Unit) {
                     val link = SpanStyle(color = OmpolyColors.Accent, textDecoration = TextDecoration.Underline)
                     Column {
                         Text(buildAnnotatedString {
-                            append("Elolvastam és elfogadom az ")
-                            withStyle(link) { append("ÁSZF") }
-                            append("-et, az ")
-                            withStyle(link) { append("Adatkezelési tájékoztató") }
-                            append("t tudomásul vettem.")
+                            append(tr("Elolvastam és elfogadom az "))
+                            withStyle(link) { append(tr("ÁSZF")) }
+                            append(tr("-et, az "))
+                            withStyle(link) { append(tr("Adatkezelési tájékoztató")) }
+                            append(tr("t tudomásul vettem."))
                         }, color = OmpolyColors.Text, fontSize = 13.sp, lineHeight = 18.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(top = 4.dp)) {
-                            Text("ÁSZF megnyitása", color = OmpolyColors.Accent, fontSize = 12.sp,
-                                modifier = Modifier.clickable { openUrl("$SUPPORT_API/aszf?lang=hu") })
-                            Text("Adatkezelési tájékoztató", color = OmpolyColors.Accent, fontSize = 12.sp,
-                                modifier = Modifier.clickable { openUrl("$SUPPORT_API/adatkezeles?lang=hu") })
+                            Text(tr("ÁSZF megnyitása"), color = OmpolyColors.Accent, fontSize = 12.sp,
+                                modifier = Modifier.clickable { openUrl("$SUPPORT_API/aszf?lang=${hu.ompolytecso.android.i18n.I18n.lang}") })
+                            Text(tr("Adatkezelési tájékoztató"), color = OmpolyColors.Accent, fontSize = 12.sp,
+                                modifier = Modifier.clickable { openUrl("$SUPPORT_API/adatkezeles?lang=${hu.ompolytecso.android.i18n.I18n.lang}") })
                         }
                     }
                 }
 
                 OutlinedTextField(
                     value = email, onValueChange = { email = it; result = null }, enabled = both, singleLine = true,
-                    label = { Text("E-mail cím – ehhez kötjük a licencet") },
+                    label = { Text(tr("E-mail cím – ehhez kötjük a licencet")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = OmpolyColors.Text, unfocusedTextColor = OmpolyColors.Text,
@@ -205,7 +201,7 @@ fun SupportScreen(onClose: () -> Unit) {
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Text("Válassz összeget:", color = OmpolyColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(tr("Válassz összeget:"), color = OmpolyColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for ((key, amount) in PACKAGES) {
                         val on = valid && !busy
@@ -226,13 +222,12 @@ fun SupportScreen(onClose: () -> Unit) {
                 Text(hint, color = if (hintError) OmpolyColors.Danger else OmpolyColors.Muted, fontSize = 12.sp, lineHeight = 16.sp)
 
                 Text(
-                    "A fizetés biztonságosan, a Stripe rendszerén keresztül történik (banki szintű titkosítás, PCI-DSS). " +
-                        "A kártyaadataidat a program nem látja.",
+                    tr("A fizetés biztonságosan, a Stripe rendszerén keresztül történik (banki szintű titkosítás, PCI-DSS). A kártyaadataidat a program nem látja."),
                     color = OmpolyColors.Muted, fontSize = 11.sp, lineHeight = 15.sp, textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    PillButton("Bezárás", color = OmpolyColors.Text, onClick = onClose)
+                    PillButton(tr("Bezárás"), color = OmpolyColors.Text, onClick = onClose)
                 }
             }
         }

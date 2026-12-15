@@ -40,7 +40,7 @@ object DjPrep {
             is DjSource.YouTube -> {
                 val m4a = File(dir, "yt_${src.url.hashCode()}.m4a")
                 if (!m4a.exists() || m4a.length() == 0L) {
-                    t.stage = "Letöltés"
+                    t.stage = tr("Letöltés")
                     val part = File(dir, "yt_${src.url.hashCode()}.part")
                     withContext(Dispatchers.IO) {
                         val streams = YouTubeRepository.resolve(src.url, 360)
@@ -58,7 +58,7 @@ object DjPrep {
                             }
                         }
                     }
-                    t.stage = "Átalakítás"
+                    t.stage = tr("Átalakítás")
                     remux(ctx, part, m4a)
                     part.delete()
                 }
@@ -77,7 +77,7 @@ object DjPrep {
             decodePcm(ctx, t)
             return
         }
-        t.stage = "Elemzés"
+        t.stage = tr("Elemzés")
         t.progress = 0f
         val a = withContext(Dispatchers.Default) {
             TrackAnalyzer.analyze(ctx, t.localUri!!) { p -> t.progress = p }
@@ -91,7 +91,7 @@ object DjPrep {
     private suspend fun decodePcm(ctx: Context, t: DjTrack) {
         val f = PcmCache.fileFor(ctx, t.cacheKey)
         if (!f.exists() || f.length() == 0L) {
-            t.stage = "Előkészítés"
+            t.stage = tr("Előkészítés")
             t.progress = 0f
         }
         withContext(Dispatchers.IO) { PcmCache.ensure(ctx, t.localUri!!, f) { p -> t.progress = p } }
@@ -115,7 +115,7 @@ object DjPrep {
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) = cont.resume(Unit)
                     override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) =
-                        cont.resumeWithException(IllegalStateException("Átalakítási hiba: ${exportException.errorCodeName}"))
+                        cont.resumeWithException(IllegalStateException(tr("Átalakítási hiba: {0}", exportException.errorCodeName)))
                 })
                 .build()
             tr.start(

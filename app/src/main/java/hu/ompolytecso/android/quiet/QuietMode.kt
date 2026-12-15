@@ -52,7 +52,7 @@ object QuietMode {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         val prefs = ctx.getSharedPreferences("ompoly_quiet", Context.MODE_PRIVATE)
         val rule = AutomaticZenRule(
-            "Ompoly-Tecső 3 – zene szól",
+            tr("Ompoly-Tecső 3 – zene szól"),
             null,
             ComponentName(ctx, MainActivity::class.java),
             CONDITION,
@@ -80,7 +80,7 @@ object QuietMode {
         runCatching {
             nm.setAutomaticZenRuleState(
                 id,
-                Condition(CONDITION, "Zene szól", if (wanted) Condition.STATE_TRUE else Condition.STATE_FALSE)
+                Condition(CONDITION, tr("Zene szól"), if (wanted) Condition.STATE_TRUE else Condition.STATE_FALSE)
             )
         }
     }

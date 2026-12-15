@@ -265,7 +265,7 @@ fun CreditsScreen(onClose: () -> Unit) {
                 .border(1.dp, Color(0x73F0C27A), CircleShape)
                 .clickable(onClick = onClose),
             contentAlignment = Alignment.Center
-        ) { Icon(Icons.Filled.Close, "Bezárás", tint = Color(0xFFE8C98A), modifier = Modifier.size(18.dp)) }
+        ) { Icon(Icons.Filled.Close, tr("Bezárás"), tint = Color(0xFFE8C98A), modifier = Modifier.size(18.dp)) }
     }
 }
 
@@ -315,24 +315,24 @@ private fun CreditsBody(open: (String) -> Unit) {
         modifier = Modifier.padding(top = 8.dp))
 
     Spacer(Modifier.height(90.dp))
-    Text("ÖTLET · TERVEZÉS · FEJLESZTÉS", color = CMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.5.sp)
+    Text(tr("ÖTLET · TERVEZÉS · FEJLESZTÉS"), color = CMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.5.sp)
     Spacer(Modifier.height(8.dp))
     DottText("Boros Tamás", 30.sp, Color(0xFFFF8AD8))
 
     SECTIONS.forEachIndexed { i, sec ->
         Spacer(Modifier.height(90.dp))
-        DottText(sec.title, 22.sp, SectionColors[(i + 1) % SectionColors.size])
+        DottText(tr(sec.title), 22.sp, SectionColors[(i + 1) % SectionColors.size])
         Spacer(Modifier.height(26.dp))
         for (it in sec.items) {
             Column(Modifier.widthIn(max = 520.dp).padding(bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    it.name, color = CText, fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 17.sp,
+                    tr(it.name), color = CText, fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 17.sp,
                     textAlign = TextAlign.Center,
                     modifier = if (it.url != null) Modifier.clickable { open(it.url) } else Modifier
                 )
-                it.by?.let { b -> Text(b, color = Color(0xFFD5DFCF), fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp)) }
-                it.license?.let { l -> Text(l, color = CMuted, fontSize = 11.sp, letterSpacing = 0.5.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 3.dp)) }
-                it.note?.let { n -> Text(n, color = CMuted, fontSize = 11.sp, fontStyle = FontStyle.Italic, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 3.dp)) }
+                it.by?.let { b -> Text(tr(b), color = Color(0xFFD5DFCF), fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp)) }
+                it.license?.let { l -> Text(tr(l), color = CMuted, fontSize = 11.sp, letterSpacing = 0.5.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 3.dp)) }
+                it.note?.let { n -> Text(tr(n), color = CMuted, fontSize = 11.sp, fontStyle = FontStyle.Italic, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 3.dp)) }
             }
         }
     }
@@ -341,20 +341,19 @@ private fun CreditsBody(open: (String) -> Unit) {
     Box(contentAlignment = Alignment.Center) {
         val base = TextStyle(fontFamily = Dott, fontSize = 26.sp, textAlign = TextAlign.Center, lineHeight = 36.sp)
         val txt = buildAnnotatedString {
-            append("Köszönet minden alkotónak, aki a munkáját ")
-            withStyle(SpanStyle(color = CAccent)) { append("szabadon") }
-            append(" megosztotta")
+            append(tr("Köszönet minden alkotónak, aki a munkáját "))
+            withStyle(SpanStyle(color = CAccent)) { append(tr("szabadon")) }
+            append(tr(" megosztotta"))
         }
         Text(txt, style = base.copy(color = Color.Black, drawStyle = Stroke(5f), shadow = Shadow(Color.Black, Offset(4f, 4f), 0f)))
         Text(txt, style = base.copy(color = CText))
     }
     Text(
-        "Az Ompoly-Tecső 3 Android szabad szoftver (GPLv3). " +
-            "A felhasznált komponensek licencei a fenti linkeken, illetve a forráskódban olvashatók.",
+        tr("Az Ompoly-Tecső 3 Android szabad szoftver (GPLv3). A felhasznált komponensek licencei a fenti linkeken, illetve a forráskódban olvashatók."),
         color = CMuted, fontSize = 11.sp, lineHeight = 18.sp, textAlign = TextAlign.Center,
         modifier = Modifier.widthIn(max = 480.dp).padding(top = 16.dp)
     )
     Spacer(Modifier.height(80.dp))
-    DottText("VÉGE", 36.sp, CAccent, letterSpacing = 10.sp)
+    DottText(tr("VÉGE"), 36.sp, CAccent, letterSpacing = 10.sp)
     Spacer(Modifier.height(40.dp))
 }

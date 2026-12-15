@@ -29,7 +29,7 @@ object Mp3Converter {
         ex.setDataSource(input.absolutePath)
         val track = (0 until ex.trackCount).firstOrNull {
             ex.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
-        } ?: error("Nincs hangsáv a fájlban")
+        } ?: error(tr("Nincs hangsáv a fájlban"))
         ex.selectTrack(track)
         val inFmt = ex.getTrackFormat(track)
         val durUs = if (inFmt.containsKey(MediaFormat.KEY_DURATION)) inFmt.getLong(MediaFormat.KEY_DURATION) else 0L
@@ -96,7 +96,7 @@ object Mp3Converter {
                             val need = (frames * 1.25).toInt() + 7200
                             if (outBuf.size < need) outBuf = ByteArray(need)
                             val n = enc.encode(pcm, frames, outBuf)
-                            if (n < 0) error("MP3-kódolási hiba ($n)")
+                            if (n < 0) error(tr("MP3-kódolási hiba ({0})", n))
                             raf.write(outBuf, 0, n)
                             if (durUs > 0) onProgress((info.presentationTimeUs.toFloat() / durUs).coerceIn(0f, 1f))
                         }
@@ -105,7 +105,7 @@ object Mp3Converter {
                     }
                 }
 
-                val enc = lame ?: error("Üres hangsáv")
+                val enc = lame ?: error(tr("Üres hangsáv"))
                 val n = enc.flush(outBuf)
                 if (n > 0) raf.write(outBuf, 0, n)
                 // A helyorzo Xing-keret helyere a vegleges fejlec

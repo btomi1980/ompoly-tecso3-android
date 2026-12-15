@@ -229,7 +229,7 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
         if (exitHintUntil > 0L) {
             Box(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = 28.dp), contentAlignment = Alignment.BottomCenter) {
                 Text(
-                    "Nyomd meg még egyszer a kilépéshez",
+                    tr("Nyomd meg még egyszer a kilépéshez"),
                     color = OmpolyColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
                         .clip(RoundedCornerShape(16.dp))
@@ -319,7 +319,7 @@ private fun TopBar(onMixerClick: () -> Unit, onDownloadsClick: () -> Unit, onSet
             if (running != null) {
                 val isVideo = running.tags.contains("mode:${DownloadWorker.MODE_VIDEO}")
                 Text(
-                    (if (isVideo) "MP4 LETÖLTÉS · " else "MP3 LETÖLTÉS · ") + workTitle(running),
+                    (if (isVideo) tr("MP4 LETÖLTÉS · ") else tr("MP3 LETÖLTÉS · ")) + workTitle(running),
                     color = OmpolyColors.Accent, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 0.6.sp, maxLines = 1, modifier = Modifier.padding(top = 3.dp).basicMarquee()
                 )
@@ -355,7 +355,7 @@ private fun TopBar(onMixerClick: () -> Unit, onDownloadsClick: () -> Unit, onSet
                 .clickable(onClick = onSettingsClick),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Filled.SettingsIcon, "Beállítások", tint = OmpolyColors.Accent, modifier = Modifier.size(20.dp))
+            Icon(Icons.Filled.SettingsIcon, tr("Beállítások"), tint = OmpolyColors.Accent, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -375,7 +375,7 @@ private fun ProgressRing(progress: Float?, label: String?) {
             )
         }
         if (label != null) Text(label, color = OmpolyColors.Text, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
-        else Icon(Icons.Filled.Download, "Letöltések", tint = OmpolyColors.Accent, modifier = Modifier.size(18.dp))
+        else Icon(Icons.Filled.Download, tr("Letöltések"), tint = OmpolyColors.Accent, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -387,13 +387,13 @@ private fun PlayerPanel(controller: MediaController, now: NowPlaying) {
     Column(Modifier.fillMaxWidth().glassPanel().padding(10.dp)) {
         Box(Modifier.fillMaxWidth()) {
             Text(
-                "LOMBKORONA LEJÁTSZÓ",
+                tr("LOMBKORONA LEJÁTSZÓ"),
                 modifier = Modifier.align(Alignment.Center),
                 color = OmpolyColors.Accent, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 2.sp
             )
             Icon(
-                Icons.Filled.Close, "Bezárás", tint = OmpolyColors.Muted,
+                Icons.Filled.Close, tr("Bezárás"), tint = OmpolyColors.Muted,
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
                     .size(22.dp)
@@ -471,7 +471,7 @@ private fun SearchContent(vm: MainViewModel, controller: MediaController?, now: 
             Spacer(Modifier.width(8.dp))
             Box(Modifier.weight(1f)) {
                 if (state.query.isEmpty()) {
-                    Text("Keresés a YouTube-on…", color = OmpolyColors.Muted, fontSize = 15.sp, maxLines = 1)
+                    Text(tr("Keresés a YouTube-on…"), color = OmpolyColors.Muted, fontSize = 15.sp, maxLines = 1)
                 }
                 BasicTextField(
                     value = state.query,
@@ -486,7 +486,7 @@ private fun SearchContent(vm: MainViewModel, controller: MediaController?, now: 
             }
             if (state.query.isNotEmpty()) {
                 Icon(
-                    Icons.Filled.Close, "Törlés", tint = OmpolyColors.Muted,
+                    Icons.Filled.Close, tr("Törlés"), tint = OmpolyColors.Muted,
                     modifier = Modifier.size(28.dp).clip(CircleShape).clickable { vm.clearSearch() }.padding(5.dp)
                 )
             }
@@ -501,7 +501,7 @@ private fun SearchContent(vm: MainViewModel, controller: MediaController?, now: 
                 .padding(horizontal = 16.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text("Keresés", color = Color(0xFF1B0E08), fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+            Text(tr("Keresés"), color = Color(0xFF1B0E08), fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
         }
     }
 
@@ -513,7 +513,7 @@ private fun SearchContent(vm: MainViewModel, controller: MediaController?, now: 
         state.results.isEmpty() -> JungleTitle()
         else -> {
             Text(
-                "${state.results.size} találat a dzsungelben",
+                tr("{0} találat a dzsungelben", state.results.size),
                 color = OmpolyColors.Muted, fontSize = 11.sp,
                 modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 6.dp)
             )
@@ -538,7 +538,7 @@ private fun JungleTitle() {
                         color = OmpolyColors.Warning, fontStyle = FontStyle.Italic, fontWeight = FontWeight.SemiBold,
                         shadow = Shadow(OmpolyColors.Coral, blurRadius = 16f)
                     )
-                ) { append("dzsungel") }
+                ) { append(tr("dzsungel")) }
             },
             fontSize = 34.sp, textAlign = TextAlign.Center, letterSpacing = (-1).sp
         )
@@ -606,7 +606,7 @@ private fun ResultCard(hit: SearchHit, controller: MediaController?, selected: B
         }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            CardButton("▶  Stream lejátszás", OmpolyColors.Coral, Modifier.weight(2f)) { play() }
+            CardButton(tr("▶  Stream lejátszás"), OmpolyColors.Coral, Modifier.weight(2f)) { play() }
             CardButton("♫  MP3", OmpolyColors.Text, Modifier.weight(1f)) {
                 DownloadWorker.enqueue(ctx, hit.url, hit.title, DownloadWorker.MODE_AUDIO)
             }
@@ -615,7 +615,7 @@ private fun ResultCard(hit: SearchHit, controller: MediaController?, selected: B
             }
             CardButton("+ DJ", OmpolyColors.Accent, Modifier.weight(0.85f)) {
                 hu.ompolytecso.android.dj.DjEngine.addYouTube(hit.url, hit.title, hit.uploader, hit.thumbnail)
-                Notice.show("Felkerült a mixer sorába · ${hit.title}")
+                Notice.show(tr("Felkerült a mixer sorába · {0}", hit.title))
             }
         }
     }
@@ -661,9 +661,9 @@ private fun CrashDialog(text: String, onClose: () -> Unit) {
                 .border(1.dp, OmpolyColors.Danger.copy(alpha = 0.6f), RoundedCornerShape(18.dp))
                 .padding(14.dp)
         ) {
-            Text("HIBA AZ ELŐZŐ FUTÁSBAN", color = OmpolyColors.Danger, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
+            Text(tr("HIBA AZ ELŐZŐ FUTÁSBAN"), color = OmpolyColors.Danger, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
             Spacer(Modifier.height(6.dp))
-            Text("A program váratlanul leállt. Küldd el ezt a leírást (képernyőkép vagy Másolás):", color = OmpolyColors.Text, fontSize = 12.sp)
+            Text(tr("A program váratlanul leállt. Küldd el ezt a leírást (képernyőkép vagy Másolás):"), color = OmpolyColors.Text, fontSize = 12.sp)
             Spacer(Modifier.height(8.dp))
             Text(
                 text.lines().take(18).joinToString("\n"),
@@ -673,11 +673,11 @@ private fun CrashDialog(text: String, onClose: () -> Unit) {
             )
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillButton("Másolás", filled = true) {
+                PillButton(tr("Másolás"), filled = true) {
                     val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
-                    cm.setPrimaryClip(android.content.ClipData.newPlainText("Ompoly hiba", text))
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText(tr("Ompoly hiba"), text))
                 }
-                PillButton("Bezárás", onClick = onClose)
+                PillButton(tr("Bezárás"), onClick = onClose)
             }
         }
     }

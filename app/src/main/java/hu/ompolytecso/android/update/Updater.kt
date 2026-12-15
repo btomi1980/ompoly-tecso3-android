@@ -46,7 +46,7 @@ object Updater {
         val json = JSONObject(body)
         val code = json.optInt("versionCode", 0)
         val url = json.optString("url")
-        if (code <= 0 || !url.startsWith("https://")) throw IOException("Hibás kiadási leíró")
+        if (code <= 0 || !url.startsWith("https://")) throw IOException(tr("Hibás kiadási leíró"))
         if (code <= BuildConfig.VERSION_CODE) return@withContext null
         // Az ?update=1 jelzi a szervernek, hogy ez frissites (a statisztikahoz).
         val apkUrl = url + (if ('?' in url) "&" else "?") + "update=1"
@@ -66,7 +66,7 @@ object Updater {
         val req = Request.Builder().url(info.apkUrl).header("User-Agent", "Ompoly-Tecso-3-Android").build()
         OkHttpDownloader.instance.client.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
-            val body = resp.body ?: throw IOException("Üres válasz")
+            val body = resp.body ?: throw IOException(tr("Üres válasz"))
             val total = body.contentLength().takeIf { it > 0 } ?: info.sizeBytes
             body.byteStream().use { input ->
                 file.outputStream().use { out ->
@@ -85,7 +85,7 @@ object Updater {
         // Serult vagy nem a kiadott fajl: nem adjuk at a telepitonek.
         if (info.sha256.isNotBlank() && sha256(file) != info.sha256) {
             file.delete()
-            throw IOException("Sérült letöltés – próbáld újra.")
+            throw IOException(tr("Sérült letöltés – próbáld újra."))
         }
         file
     }

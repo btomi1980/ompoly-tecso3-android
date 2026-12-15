@@ -89,17 +89,17 @@ fun PlasmaSettingsSection() {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Column {
-            Text("Plazma csúszkafény", color = OmpolyColors.Text, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+            Text(tr("Plazma csúszkafény"), color = OmpolyColors.Text, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
             Text(
-                "Válaszd ki a sávot, majd állítsd be a mozgását és legfeljebb háromszínű plazmáját.",
+                tr("Válaszd ki a sávot, majd állítsd be a mozgását és legfeljebb háromszínű plazmáját."),
                 color = OmpolyColors.Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp)
             )
         }
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            PlasmaSettings.TARGETS.forEach { (k, l, _) -> Chip(l, k == target) { target = k } }
+            PlasmaSettings.TARGETS.forEach { (k, l, _) -> Chip(tr(l), k == target) { target = k } }
         }
         if (def.third.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            def.third.forEachIndexed { i, (_, l) -> Chip(l, i == dirIdx) { dirIdx = i } }
+            def.third.forEachIndexed { i, (_, l) -> Chip(tr(l), i == dirIdx) { dirIdx = i } }
         }
 
         // elonezet: ugyanaz a csuszka, mint a pulton
@@ -119,15 +119,15 @@ fun PlasmaSettingsSection() {
                 scale = if (centered) PcScale.Center else PcScale.Quarters)
         }
 
-        FxSlider("Hullám", prof.wave, 1, 10) { save(prof.copy(wave = it)) }
-        FxSlider("Sebesség", prof.speed, 0, 40) { save(prof.copy(speed = it)) }
-        FxSlider("Fény", prof.glow, 0, 64) { save(prof.copy(glow = it)) }
-        FxSlider("Színintenzitás", prof.intensity, 0, 100, "%") { save(prof.copy(intensity = it)) }
-        FxSlider("Vastagság", prof.thickness, 1, 8) { save(prof.copy(thickness = it)) }
+        FxSlider(tr("Hullám"), prof.wave, 1, 10) { save(prof.copy(wave = it)) }
+        FxSlider(tr("Sebesség"), prof.speed, 0, 40) { save(prof.copy(speed = it)) }
+        FxSlider(tr("Fény"), prof.glow, 0, 64) { save(prof.copy(glow = it)) }
+        FxSlider(tr("Színintenzitás"), prof.intensity, 0, 100, "%") { save(prof.copy(intensity = it)) }
+        FxSlider(tr("Vastagság"), prof.thickness, 1, 8) { save(prof.copy(thickness = it)) }
 
         run {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("Egyszínű", "Kétszínű", "Háromszínű").forEachIndexed { i, l -> Chip(l, scheme.mode == i + 1) { saveScheme(scheme.copy(mode = i + 1)) } }
+                listOf(tr("Egyszínű"), tr("Kétszínű"), tr("Háromszínű")).forEachIndexed { i, l -> Chip(l, scheme.mode == i + 1) { saveScheme(scheme.copy(mode = i + 1)) } }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 for (i in 0 until scheme.mode) {
@@ -138,7 +138,7 @@ fun PlasmaSettingsSection() {
                             .clickable { editColor = i }
                     )
                 }
-                Text("Koppints a színre a módosításhoz", color = OmpolyColors.Muted, fontSize = 11.sp)
+                Text(tr("Koppints a színre a módosításhoz"), color = OmpolyColors.Muted, fontSize = 11.sp)
             }
         }
     }
@@ -201,7 +201,7 @@ private fun BlossomDialog(initial: String, onDismiss: () -> Unit, onAccept: (Str
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Plazmaszín", color = OmpolyColors.Text, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                Text(tr("Plazmaszín"), color = OmpolyColors.Text, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
                 Spacer(Modifier.weight(1f))
                 Box(
                     Modifier.size(30.dp).clip(CircleShape).background(Color(0xFF1A3326))
@@ -270,7 +270,7 @@ private fun BlossomDialog(initial: String, onDismiss: () -> Unit, onAccept: (Str
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(26.dp).clip(RoundedCornerShape(6.dp)).background(current).border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(6.dp)))
                 Text(colorToHex(current).uppercase(), color = OmpolyColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                PillButton("Szín elfogadása", filled = true) { onAccept(colorToHex(current)) }
+                PillButton(tr("Szín elfogadása"), filled = true) { onAccept(colorToHex(current)) }
             }
         }
     }

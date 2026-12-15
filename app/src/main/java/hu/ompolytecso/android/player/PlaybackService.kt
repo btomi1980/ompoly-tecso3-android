@@ -135,7 +135,7 @@ class PlaybackService : MediaSessionService() {
         val close = androidx.media3.session.SessionCommand(CMD_CLOSE, android.os.Bundle.EMPTY)
         @Suppress("DEPRECATION")
         val closeButton = androidx.media3.session.CommandButton.Builder()
-            .setDisplayName("Bezárás")
+            .setDisplayName(tr("Bezárás"))
             .setIconResId(hu.ompolytecso.android.R.drawable.ic_notif_close)
             .setSessionCommand(close)
             .build()

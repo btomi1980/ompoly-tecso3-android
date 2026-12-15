@@ -59,7 +59,7 @@ class DjTrack(
     var artist by mutableStateOf(artist)
     var state by mutableStateOf(DjState.PREPARING)
     var progress by mutableFloatStateOf(0f)
-    var stage by mutableStateOf("Várakozik")
+    var stage by mutableStateOf(tr("Várakozik"))
     var error by mutableStateOf<String?>(null)
     var analysis by mutableStateOf<TrackAnalysis?>(null)
     var localUri: Uri? = null
@@ -374,7 +374,7 @@ object DjEngine {
             try {
                 DjPrep.prepare(app, t)
                 t.state = DjState.READY
-                t.stage = "Kész"
+                t.stage = tr("Kész")
             } catch (e: Exception) {
                 t.state = DjState.ERROR
                 t.error = e.message ?: e.javaClass.simpleName
@@ -905,7 +905,7 @@ class DjService : android.app.Service() {
         val b = androidx.core.app.NotificationCompat.Builder(this, "dj")
             .setSmallIcon(hu.ompolytecso.android.R.drawable.ic_notif_music)
             .setContentTitle(t?.title ?: "Expert Jam")
-            .setContentText(t?.artist ?: "A mixer szól")
+            .setContentText(t?.artist ?: tr("A mixer szól"))
             .setContentIntent(open)
             .setOngoing(true)
             .setVisibility(androidx.core.app.NotificationCompat.VISIBILITY_PUBLIC)
@@ -944,7 +944,7 @@ class DjService : android.app.Service() {
             val close = androidx.media3.session.SessionCommand(CMD_CLOSE, android.os.Bundle.EMPTY)
             @Suppress("DEPRECATION")
             val closeButton = androidx.media3.session.CommandButton.Builder()
-                .setDisplayName("Bezárás")
+                .setDisplayName(tr("Bezárás"))
                 .setIconResId(hu.ompolytecso.android.R.drawable.ic_notif_close)
                 .setSessionCommand(close)
                 .build()
