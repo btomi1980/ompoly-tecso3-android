@@ -19,13 +19,15 @@ object DjCache {
 
     private fun protectedPaths(): Set<String> {
         val out = HashSet<String>()
-        if (DjEngine.initialized) for (d in DjEngine.decks) d.track?.localUri?.path?.let { out += it }
-        for (t in DjEngine.queue.toList()) t.localUri?.path?.let { out += it }
+        if (DjEngine.initialized) for (d in DjEngine.decks) d.track?.let { t ->
+            t.localUri?.path?.let { out += it }; t.pcmFile?.path?.let { out += it }
+        }
+        for (t in DjEngine.queue.toList()) { t.localUri?.path?.let { out += it }; t.pcmFile?.path?.let { out += it } }
         return out
     }
 
     private fun audioFiles(ctx: Context) =
-        dir(ctx).listFiles()?.filter { it.isFile && it.name.endsWith(".m4a") } ?: emptyList()
+        dir(ctx).listFiles()?.filter { it.isFile && (it.name.endsWith(".m4a") || it.name.endsWith(".raw")) } ?: emptyList()
 
     /** A beallitott meret ala visz: legregebbi hasznalat szerint torol. */
     @Synchronized

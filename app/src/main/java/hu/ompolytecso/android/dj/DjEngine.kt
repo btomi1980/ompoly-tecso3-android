@@ -63,6 +63,8 @@ class DjTrack(
     var error by mutableStateOf<String?>(null)
     var analysis by mutableStateOf<TrackAnalysis?>(null)
     var localUri: Uri? = null
+    /** A dekodolt hang (PCM) a gyorsitotarban; ebbol jatszik a deck. */
+    var pcmFile: java.io.File? = null
 
     val cacheKey: String
         get() = when (source) {
@@ -77,33 +79,8 @@ class DjTrack(
 class Deck(val name: Char, ctx: Context) {
     val proc = DeckProcessor()
 
-    // A tempot/hangmagassagot az AudioTrack allitja (nem a szoftveres Sonic): pitch-mozgataskor
-    // igy nem kell a hangfeldolgozo lancot ujrainditani – ettol allt meg korabban a zene.
-    val player: ExoPlayer = ExoPlayer.Builder(ctx, object : DefaultRenderersFactory(ctx) {
-        override fun buildAudioSink(
-            context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean
-        ): AudioSink = DefaultAudioSink.Builder(context)
-            .setAudioProcessors(arrayOf(proc))
-            .setEnableAudioTrackPlaybackParams(true)
-            .apply {
-                // Alacsony keses: kis kimeneti puffer (~80-120 ms), igy a visszajatszas, az FX, a SLICER
-                // es az EQ szinte azonnal hallatszik. "Normal": a lejatszo alapja (~250-750 ms).
-                if (Settings.current.djLowLatency) setAudioTrackBufferSizeProvider(
-                    androidx.media3.exoplayer.audio.DefaultAudioTrackBufferSizeProvider.Builder()
-                        .setMinPcmBufferDurationUs(80_000)
-                        .setMaxPcmBufferDurationUs(120_000)
-                        .setPcmBufferMultiplicationFactor(1)
-                        .build()
-                )
-            }
-            .build()
-    }.setEnableAudioTrackPlaybackParams(true))
-        // a ket deck egyszerre szol: a hangfokuszt mi kezeljuk (nem veszik el egymastol)
-        .setAudioAttributes(
-            AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
-            false
-        )
-        .build()
+    /** A deck sajat, PCM-bol jatszo lejatszoja (mintara pontos hurok, SLICER, visszajatszas). */
+    val player = DeckPlayer(proc).also { DjMixer.attach(it) }
 
     var track by mutableStateOf<DjTrack?>(null)
     var playing by mutableStateOf(false)
@@ -126,7 +103,6 @@ class Deck(val name: Char, ctx: Context) {
     var loopEnd by mutableLongStateOf(-1L)
     var loopBeats by mutableIntStateOf(0)
     val hotCues = androidx.compose.runtime.mutableStateListOf<Long?>(null, null, null, null)
-    private var loopMsg: androidx.media3.exoplayer.PlayerMessage? = null
     /** Az eppen nyomott effekt (DeckProcessor.FX_*), 0 = nincs. */
     var fxActive by mutableIntStateOf(0)
     /** Fekezett megallas folyamatban (a PC-s sarga ❚❚). */
@@ -153,17 +129,13 @@ class Deck(val name: Char, ctx: Context) {
     fun setLoop(start: Long, end: Long, beats: Int) {
         clearLoop()
         loopStart = start; loopEnd = end; loopBeats = beats
-        loopMsg = player.createMessage { _, _ -> if (loopEnd > 0) player.seekTo(loopStart) }
-            .setLooper(android.os.Looper.getMainLooper())
-            .setPosition(end)
-            .setDeleteAfterDelivery(false)
-            .send()
+        // a hurok a lejatszofejben, mintara pontosan (nincs ugras, nincs kimaradas)
+        player.setLoop(start, end)
         if (player.currentPosition !in start..end) player.seekTo(start)
     }
 
     fun clearLoop() {
-        loopMsg?.cancel()
-        loopMsg = null
+        player.clearLoop()
         loopStart = -1L; loopEnd = -1L; loopBeats = 0
     }
     var lastSpeed = -1f
@@ -185,13 +157,8 @@ class Deck(val name: Char, ctx: Context) {
     val endMs: Long get() = track?.analysis?.endMs?.takeIf { it > 0 } ?: durationMs
 
     init {
-        player.addListener(object : Player.Listener {
-            override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
-            override fun onPlaybackStateChanged(state: Int) {
-                if (state == Player.STATE_READY) durationMs = player.duration.coerceAtLeast(0)
-                if (state == Player.STATE_ENDED) DjEngine.onDeckEnded(this@Deck)
-            }
-        })
+        player.onPlayingChanged = { playing = it }
+        player.onEnded = { DjEngine.onDeckEnded(this@Deck) }
     }
 
     fun applyParams() {
@@ -219,20 +186,12 @@ class Deck(val name: Char, ctx: Context) {
         eqLow = 0f; eqMid = 0f; eqHigh = 0f
         applyParams()
         // cim / eloado / borito a mediavezerlonek (ertesites, zarolt kepernyo)
-        player.setMediaItem(
-            MediaItem.Builder().setUri(t.localUri!!).setMediaMetadata(
-                androidx.media3.common.MediaMetadata.Builder()
-                    .setTitle(t.title).setArtist(t.artist)
-                    .setArtworkUri(t.thumbnail?.let { android.net.Uri.parse(it) })
-                    .build()
-            ).build()
-        )
         // az uj lemez all: csak play-re (vagy az automix atvezetesere) indul
         player.playWhenReady = false
-        player.prepare()
+        player.load(t.pcmFile!!)
         player.seekTo(t.analysis?.startMs ?: 0L)
         positionMs = t.analysis?.startMs ?: 0L
-        durationMs = t.analysis?.durationMs ?: 0L
+        durationMs = player.duration.takeIf { it > 0 } ?: (t.analysis?.durationMs ?: 0L)
     }
 
     fun eject() {
@@ -385,6 +344,7 @@ object DjEngine {
     fun play(d: Deck) {
         if (d.track == null) return
         DjService.ensureRunning(app)
+        DjMixer.start(Settings.current.djLowLatency)
         d.applyParams()
         if (d.armOn) {
             d.player.play()
@@ -489,13 +449,13 @@ object DjEngine {
         // a mar lejatszott hang visszafele, gyorsulva (1x -> 4x), a hossz vegen elnemul
         d.spinJob = scope.launch {
             var v = 1f
-            d.proc.reverseRate = v
+            d.player.rateMul = -v
             while (true) {
                 delay(30)
                 val el = android.os.SystemClock.elapsedRealtime() - t0
-                if (el >= lenMs) { d.proc.fxType = DeckProcessor.FX_MUTE; break }
+                if (el >= lenMs) { d.proc.fxType = DeckProcessor.FX_MUTE; d.player.rateMul = 0f; break }
                 v = (v * 1.12f).coerceAtMost(4f)
-                d.proc.reverseRate = v
+                d.player.rateMul = -v
             }
         }
     }
@@ -504,7 +464,7 @@ object DjEngine {
         if (!d.backspin) return
         d.spinJob?.cancel(); d.spinJob = null
         d.backspin = false
-        d.proc.reverseRate = 0f
+        d.player.rateMul = 1f
         d.proc.fxType = 0
         d.fxActive = 0
         val (p0, t0) = d.spinFrom ?: return
@@ -529,10 +489,9 @@ object DjEngine {
             delay(220)
             // a lemez visszafele szol: a hangfeldolgozo a mar lejatszott hangot jatssza visszafele
             // (a lejatszo kozben nem ugral, igy nem szakad meg a hang)
-            d.spinFrom = d.player.currentPosition to android.os.SystemClock.elapsedRealtime()
             d.reverse = true
             d.spinFactor = -1f
-            d.proc.reverseRate = 1f
+            d.player.rateMul = -1f
         }
     }
 
@@ -542,12 +501,8 @@ object DjEngine {
         d.transportJob?.cancel(); d.transportJob = null
         d.reverse = false
         d.spinFactor = 1f
-        d.proc.reverseRate = 0f
         // elore onnan megy tovabb, ameddig visszafele eljutott
-        val (p0, t0) = d.spinFrom ?: return
-        d.spinFrom = null
-        val back = p0 - ((android.os.SystemClock.elapsedRealtime() - t0) * d.speed).toLong()
-        d.player.seekTo(back.coerceIn(0L, d.durationMs))
+        d.player.rateMul = 1f
     }
 
     /** ❚❚ / ■: szolo lemeznel fekezett megallas, allo lemeznel a kar visszamegy a helyere. */
@@ -568,18 +523,16 @@ object DjEngine {
         if (!d.playing) return
         if (transitionFrom != null) transitionFrom = null
         d.braking = true
-        val v0 = d.speed
-        val steps = 18
+        // a lejatszofej lassul (tempo es hangmagassag egyutt esik), mint a bakeliten
+        val steps = 24
         for (i in 1..steps) {
             val f = 1f - i / steps.toFloat()
-            val v = (v0 * f).coerceAtLeast(0.12f)
-            d.player.playbackParameters = androidx.media3.common.PlaybackParameters(v, v)
+            d.player.rateMul = f * f
             d.spinFactor = f
-            delay(38)
+            delay(30)
         }
         d.player.pause()
-        d.lastSpeed = -1f
-        d.applyParams()
+        d.player.rateMul = 1f
         d.spinFactor = 1f
         d.braking = false
     }
@@ -877,7 +830,9 @@ class DjService : android.app.Service() {
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private var shownTitle: String? = null
 
-    private fun forward(d: Deck) = object : androidx.media3.common.ForwardingPlayer(d.player) {
+    private val mirrors = mutableMapOf<Deck, DeckSessionPlayer>()
+
+    private fun forward(d: Deck) = object : androidx.media3.common.ForwardingPlayer(DeckSessionPlayer(d).also { mirrors[d] = it }) {
         private val extra = intArrayOf(
             androidx.media3.common.Player.COMMAND_SEEK_TO_NEXT, androidx.media3.common.Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
             androidx.media3.common.Player.COMMAND_SEEK_TO_PREVIOUS, androidx.media3.common.Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM
@@ -993,6 +948,7 @@ class DjService : android.app.Service() {
                 val s = session
                 if (s != null) {
                     val want = forwards[lead()]
+                    mirrors.values.forEach { it.refresh() }
                     if (want != null && s.player !== want) s.player = want
                     if (lead().track?.title != shownTitle) nm.notify(4711, notification())
                 }
@@ -1010,6 +966,7 @@ class DjService : android.app.Service() {
         handler.removeCallbacksAndMessages(null)
         notifController?.release()
         notifController = null
+        DjMixer.stop()
         session?.release()
         session = null
         hu.ompolytecso.android.quiet.QuietMode.set(this, false)

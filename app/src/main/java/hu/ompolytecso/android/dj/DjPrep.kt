@@ -74,6 +74,7 @@ object DjPrep {
         val cached = prefs.getString(t.cacheKey, null)?.let { runCatching { fromJson(it) }.getOrNull() }
         if (cached != null) {
             t.analysis = cached
+            decodePcm(ctx, t)
             return
         }
         t.stage = "Elemzés"
@@ -83,6 +84,19 @@ object DjPrep {
         }
         t.analysis = a
         prefs.edit().putString(t.cacheKey, toJson(a)).apply()
+        decodePcm(ctx, t)
+    }
+
+    /** A teljes szam dekodolasa a gyorsitotarba (a deck ebbol jatszik, mintara pontosan). */
+    private suspend fun decodePcm(ctx: Context, t: DjTrack) {
+        val f = PcmCache.fileFor(ctx, t.cacheKey)
+        if (!f.exists() || f.length() == 0L) {
+            t.stage = "Előkészítés"
+            t.progress = 0f
+        }
+        withContext(Dispatchers.IO) { PcmCache.ensure(ctx, t.localUri!!, f) { p -> t.progress = p } }
+        t.pcmFile = f
+        runCatching { DjCache.trim(ctx) }
     }
 
     private fun fetch(url: String, out: java.io.OutputStream): Long {
