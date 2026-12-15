@@ -1,5 +1,7 @@
 package hu.ompolytecso.android.quiet
 
+import hu.ompolytecso.android.i18n.tr
+
 import android.app.AutomaticZenRule
 import android.app.NotificationManager
 import android.content.ComponentName

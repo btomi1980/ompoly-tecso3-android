@@ -1,5 +1,7 @@
 package hu.ompolytecso.android.ui
 
+import hu.ompolytecso.android.i18n.tr
+
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.foundation.BorderStroke

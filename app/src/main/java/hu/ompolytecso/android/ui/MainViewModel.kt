@@ -1,5 +1,7 @@
 package hu.ompolytecso.android.ui
 
+import hu.ompolytecso.android.i18n.tr
+
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope

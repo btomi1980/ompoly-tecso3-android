@@ -1,5 +1,7 @@
 package hu.ompolytecso.android.dj
 
+import hu.ompolytecso.android.i18n.tr
+
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.OptIn

@@ -1,5 +1,7 @@
 package hu.ompolytecso.android.update
 
+import hu.ompolytecso.android.i18n.tr
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri

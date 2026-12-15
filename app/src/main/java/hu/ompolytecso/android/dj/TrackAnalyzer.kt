@@ -1,5 +1,7 @@
 package hu.ompolytecso.android.dj
 
+import hu.ompolytecso.android.i18n.tr
+
 import android.content.Context
 import android.media.AudioFormat
 import android.media.MediaCodec

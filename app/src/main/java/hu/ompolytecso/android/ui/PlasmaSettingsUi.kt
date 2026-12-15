@@ -1,5 +1,7 @@
 package hu.ompolytecso.android.ui
 
+import hu.ompolytecso.android.i18n.tr
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

@@ -1,5 +1,7 @@
 package hu.ompolytecso.android.download
 
+import hu.ompolytecso.android.i18n.tr
+
 import android.media.AudioFormat
 import android.media.MediaCodec
 import android.media.MediaExtractor

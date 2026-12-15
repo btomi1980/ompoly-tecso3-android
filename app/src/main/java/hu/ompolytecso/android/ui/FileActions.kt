@@ -1,5 +1,7 @@
 package hu.ompolytecso.android.ui
 
+import hu.ompolytecso.android.i18n.tr
+
 import android.app.RecoverableSecurityException
 import android.content.ActivityNotFoundException
 import android.content.ContentUris

@@ -1,5 +1,7 @@
 package hu.ompolytecso.android.player
 
+import hu.ompolytecso.android.i18n.tr
+
 import android.content.Intent
 import android.net.Uri
 import android.os.Handler

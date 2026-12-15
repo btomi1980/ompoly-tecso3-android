@@ -1,5 +1,7 @@
 package hu.ompolytecso.android.download
 
+import hu.ompolytecso.android.i18n.tr
+
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ContentValues
