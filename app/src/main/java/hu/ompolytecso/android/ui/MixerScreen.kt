@@ -216,8 +216,9 @@ fun MixerScreen(onClose: () -> Unit) {
                         // nyitott pad-ful eseten a lejatszasi lista helyen a pad-panel (A balra, B jobbra)
                         val openPads = listOf(DjEngine.a, DjEngine.b).filter { it.padTab != null }
                         if (openPads.isEmpty()) QueueBlock(Modifier.weight(1f), lazy = true)
-                        else Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            for (pd in openPads) CenterPadPanel(pd, Modifier.weight(1f).fillMaxHeight())
+                        else Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            // A mindig felul, B alatta
+                            for (pd in openPads) CenterPadPanel(pd, Modifier.weight(1f).fillMaxWidth())
                         }
                     }
                     DeckBlock(DjEngine.b, Modifier.weight(1f).fillMaxHeight(), compact = true)
@@ -1109,20 +1110,10 @@ private fun PadContent(d: Deck) {
     }
 }
 
-/** Fekvo nezet: egy deck pad-panelje a kozepso oszlopban, fejleccel (melyik deck, melyik ful, bezaras). */
+/** Fekvo nezet: egy deck pad-panelje a kozepso oszlopban (fejlec nelkul; bezaras a deck fulevel). */
 @Composable
 private fun CenterPadPanel(d: Deck, modifier: Modifier) {
-    Column(modifier.pcBox().padding(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "${d.name} · ${d.padTab ?: ""}", color = if (d.name == 'A') Ex.Orange else Color(0xFF6E9BFF),
-                fontSize = 9.sp, fontFamily = PcMono, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp
-            )
-            Spacer(Modifier.weight(1f))
-            Text("✕", color = Ex.Muted, fontSize = 12.sp, modifier = Modifier.clip(CircleShape).clickable { d.padTab = null }.padding(horizontal = 6.dp))
-        }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { PadContent(d) }
-    }
+    Column(modifier.pcBox().padding(5.dp).verticalScroll(rememberScrollState())) { PadContent(d) }
 }
 
 /** Hossz-valaszto sor (utemben). */
@@ -1529,12 +1520,6 @@ private fun QueueBlock(modifier: Modifier, lazy: Boolean) {
             Text("SOR", color = Pc.Label, fontSize = 9.sp, fontFamily = PcMono, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
             Spacer(Modifier.weight(1f))
             PcPushButton("+ TELEFONRÓL", false, Modifier.width(84.dp), compact = true) { picker.launch("audio/*") }
-        }
-        if (DjEngine.queue.isEmpty()) {
-            Text(
-                "A sor üres. Tegyél bele számot a keresési találatok „+ DJ” gombjával, a Letöltések / Zene fülről, vagy a telefonról.",
-                color = Ex.Muted, fontSize = 10.sp, lineHeight = 14.sp
-            )
         }
         if (lazy) {
             androidx.compose.foundation.lazy.LazyColumn(

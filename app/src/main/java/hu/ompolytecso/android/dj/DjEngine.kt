@@ -213,6 +213,8 @@ class Deck(val name: Char, ctx: Context) {
         val t = track
         val r = VinylAnchors.decks[name]
         if (t != null && r != null) {
+            // fekvo nezetben a res a lejatszasi lista aljan van: a nyitott pad-panelek bezarulnak, hogy latsszon
+            if (!VinylAnchors.slotVertical) { DjEngine.a.padTab = null; DjEngine.b.padTab = null }
             arrive = null; depart = VinylDepart(record, r, uiAngle)
             holdLoad = true; holdSince = System.currentTimeMillis()
         }
