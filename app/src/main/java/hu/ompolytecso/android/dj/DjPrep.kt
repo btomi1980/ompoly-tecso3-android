@@ -128,15 +128,18 @@ object DjPrep {
 
     private fun toJson(a: TrackAnalysis) = JSONObject()
         .put("d", a.durationMs).put("bpm", a.bpm.toDouble()).put("k", a.keyIndex)
-        .put("l", a.lufs.toDouble()).put("s", a.startMs).put("e", a.endMs).toString()
+        .put("l", a.lufs.toDouble()).put("s", a.startMs).put("e", a.endMs)
+        .put("bo", a.beatOffsetMs).put("v", 2).toString()
 
     private fun fromJson(s: String): TrackAnalysis {
         val o = JSONObject(s)
+        // a regi (utemracs nelkuli) elemzest ujraszamoljuk
+        require(o.optInt("v", 1) >= 2)
         val k = o.getInt("k")
         return TrackAnalysis(
             o.getLong("d"), o.getDouble("bpm").toFloat(),
             if (k >= 0) TrackAnalyzer.KEY_NAMES[k] else "", if (k >= 0) TrackAnalyzer.CAMELOT[k] else "", k,
-            o.getDouble("l").toFloat(), o.getLong("s"), o.getLong("e")
+            o.getDouble("l").toFloat(), o.getLong("s"), o.getLong("e"), o.getDouble("bo")
         )
     }
 }

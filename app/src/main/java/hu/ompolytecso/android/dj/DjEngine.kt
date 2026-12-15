@@ -140,12 +140,13 @@ class Deck(val name: Char, ctx: Context) {
     var spinFrom: Pair<Long, Long>? = null
 
     /** Hurok be: a lejatszo pontosan a hurok vegen ugrik vissza (sajat uzenettel, nem figyelessel). */
-    fun setLoop(start: Long, end: Long, beats: Int) {
+    fun setLoop(start: Double, end: Double, beats: Int) {
         clearLoop()
-        loopStart = start; loopEnd = end; loopBeats = beats
-        // a hurok a lejatszofejben, mintara pontosan (nincs ugras, nincs kimaradas)
+        loopStart = start.toLong(); loopEnd = end.toLong(); loopBeats = beats
+        // a hurok a lejatszofejben, mintara pontosan (tort ms, nincs kerekites; a varraton rovid attunes)
         player.setLoop(start, end)
-        if (player.currentPosition !in start..end) player.seekTo(start)
+        val p = player.positionExact
+        if (p < start || p >= end) player.seekToExact(start)
     }
 
     fun clearLoop() {
@@ -188,7 +189,11 @@ class Deck(val name: Char, ctx: Context) {
     }
 
     /** Egy utem (negyed) hossza a szam idejeben. */
-    val beatMs: Long get() = (60_000f / (track?.analysis?.bpm?.takeIf { it > 0 } ?: 120f)).toLong()
+    val beatMs: Long get() = beatD.toLong()
+    /** Egy utes pontos hossza (tort ms) - a hurok, a slicer, az FX es az atvezetes ezzel szamol. */
+    val beatD: Double get() = 60_000.0 / (track?.analysis?.bpm?.takeIf { it > 0 } ?: 120f)
+    /** Az utemracs kezdopontja: az elso utes helye (a PC-s elemzes beatOffset-je). */
+    val gridMs: Double get() = track?.analysis?.beatOffsetMs ?: 0.0
 
     fun load(t: DjTrack, recordIndex: Int) {
         track = t
@@ -395,19 +400,21 @@ object DjEngine {
     // ---- JUMP / LOOP / CUE-HOT
     fun jump(d: Deck, beats: Int) {
         if (d.track == null) return
-        val to = (d.player.currentPosition + beats * d.beatMs).coerceIn(0L, d.durationMs)
-        d.player.seekTo(to)
+        val to = (d.player.positionExact + beats * d.beatD).coerceIn(0.0, d.durationMs.toDouble())
+        d.player.seekToExact(to)
     }
 
-    /** Utemre igazitott hurok (a szam elejetol szamolt utemracshoz); ujra megnyomva kikapcsol. */
+    /** Utemre igazitott hurok (PC: loopStartForPosition - az elemzett utemracshoz); ujra megnyomva kikapcsol. */
     fun loop(d: Deck, beats: Int) {
         if (d.track == null) return
         if (d.loopBeats == beats) { d.clearLoop(); return }
-        val origin = d.track?.analysis?.startMs ?: 0L
-        val beat = d.beatMs.coerceAtLeast(1L)
-        val pos = d.player.currentPosition
-        val start = origin + ((pos - origin).coerceAtLeast(0L) / beat) * beat
-        d.setLoop(start, start + beats * beat, beats)
+        val beat = d.beatD
+        val size = beat * beats
+        val grid = beat * minOf(1, beats)
+        val pos = d.player.positionExact
+        val start = (d.gridMs + kotlin.math.floor((pos - d.gridMs) / grid) * grid)
+            .coerceIn(0.0, maxOf(0.0, d.durationMs - size))
+        d.setLoop(start, start + size, beats)
     }
 
     fun hotCue(d: Deck, i: Int) {
@@ -421,25 +428,28 @@ object DjEngine {
     // ---- SLICER (a PC szerint): az aktualis 8 utemes szakasz 8 szelete; nyomva tartva
     // a szelet ismetlodik, elengedve a szam ott folytatodik, ahol kozben tartana.
     fun slicerCurrentSlot(d: Deck): Int {
-        val beat = d.beatMs.coerceAtLeast(1L)
-        val origin = d.track?.analysis?.startMs ?: 0L
-        val rel = (d.positionMs - origin).coerceAtLeast(0L)
-        return ((rel / beat) % 8).toInt()
+        // PC: slicerSlotAt - a szelet hossza a valasztott hossz (1..4 utes), 8 szelet egy kor
+        val step = d.beatD * d.padSliceLen
+        val cur = kotlin.math.floor((d.player.positionExact - d.gridMs) / step).toLong()
+        return (((cur % 8) + 8) % 8).toInt()
     }
 
     fun slicerDown(d: Deck, slot: Int, sliceBeats: Float) {
         if (d.track == null || !d.playing) return
-        val beat = d.beatMs.coerceAtLeast(1L)
-        val origin = d.track?.analysis?.startMs ?: 0L
-        val pos = d.player.currentPosition
-        val bar = beat * 8
-        val barStart = origin + ((pos - origin).coerceAtLeast(0L) / bar) * bar
-        val start = barStart + slot * beat
-        val len = (beat * sliceBeats).toLong().coerceAtLeast(40L)
-        if (d.slicerFrom == null) d.slicerFrom = pos to android.os.SystemClock.elapsedRealtime()
+        // PC: slicerStartForSlot - a szeletek az utemracson, a hosszuk a valasztott hossz;
+        // a kert szelet mindig a mar elhangzott (vagy eppen szolo) korbol jon
+        val step = d.beatD * sliceBeats
+        val offset = d.gridMs
+        val pos = d.player.positionExact
+        val current = kotlin.math.floor((pos - offset) / step).toLong()
+        val cycle = current - (((current % 8) + 8) % 8)
+        var start = offset + (cycle + slot.coerceIn(0, 7)) * step
+        if (start > pos + 0.1) start -= step * 8
+        start = start.coerceAtLeast(0.0)
+        if (d.slicerFrom == null) d.slicerFrom = pos.toLong() to android.os.SystemClock.elapsedRealtime()
         d.slicerSlot = slot
-        d.setLoop(start, start + len, 0)
-        d.player.seekTo(start)
+        d.setLoop(start, start + step, 0)
+        d.player.seekToExact(start)
     }
 
     fun slicerUp(d: Deck, slot: Int) {
@@ -456,12 +466,11 @@ object DjEngine {
     fun fxOn(d: Deck, type: Int, beats: Float) {
         if (d.track == null) return
         if (type == DeckProcessor.FX_BACKSPIN) { startBackspin(d, beats); return }
-        val beat = d.beatMs.coerceAtLeast(1L)
-        val periodMs = (beat * beats).coerceAtLeast(20f)
-        val origin = d.track?.analysis?.startMs ?: 0L
-        val rel = (d.player.currentPosition - origin).coerceAtLeast(0L)
-        d.proc.fxOffset = ((rel % periodMs.toLong().coerceAtLeast(1L)) / 1000f) / d.speed
-        d.proc.fxPeriod = periodMs / 1000f / d.speed
+        val periodMs = (d.beatD * beats).coerceAtLeast(20.0)
+        val rel = d.player.positionExact - d.gridMs
+        val phaseMs = ((rel % periodMs) + periodMs) % periodMs
+        d.proc.fxOffset = (phaseMs / 1000.0 / d.speed).toFloat()
+        d.proc.fxPeriod = (periodMs / 1000.0 / d.speed).toFloat()
         d.proc.fxType = type
         d.fxActive = type
     }
@@ -779,8 +788,8 @@ object DjEngine {
         // utemre igazitott belepes: a bejovo szam ugyanabban az utemfazisban indul, mint a kimeno
         // (a kar leereszkedesenek idejet is beszamitva), igy a ket szam lepesei egybeesnek
         val toStart = to.track?.analysis?.startMs ?: 0L
-        val fromBeat = from.beatMs.toFloat()
-        val toBeat = to.beatMs.toFloat()
+        val fromBeat = from.beatD
+        val toBeat = to.beatD
         // A PC-hez hasonloan: ha a bejovo lemez mar a szam kozepen all (megallitottak), ott folytatja,
         // csak a legkozelebbi utemfazisra igazitva (+-fel utem). Az elejerol csak akkor indul, ha meg
         // az elejen all, vagy mar olyan kozel van a vegehez, hogy az atmenet sem ferne bele.
@@ -788,19 +797,17 @@ object DjEngine {
         val dur = to.durationMs
         val midTrack = cur > toStart + 500 && (dur <= 0 || dur - cur > durMs + 5_000)
         val base = if (midTrack) cur else toStart
-        val entry = if (from.playing && fromBeat > 0f && toBeat > 0f) {
-            val origin = from.track?.analysis?.startMs ?: 0L
-            val posAtDrop = from.player.currentPosition + (ARM_DROP_MS * from.speed).toLong() - origin
-            val frac = ((posAtDrop.coerceAtLeast(0L) % fromBeat.toLong().coerceAtLeast(1L)) / fromBeat)
-            if (midTrack) {
-                val myPhase = (((base - toStart).toFloat() / toBeat) % 1f + 1f) % 1f
-                var diff = frac - myPhase
-                if (diff > 0.5f) diff -= 1f
-                if (diff < -0.5f) diff += 1f
-                (base + (diff * toBeat).toLong()).coerceIn(0L, if (dur > 0) dur - 1 else Long.MAX_VALUE)
-            } else toStart + (frac * toBeat).toLong()
-        } else base
-        to.player.seekTo(entry)
+        // PC: beatSyncedPosition - mindket szam a SAJAT elemzett utemracsaval; a bejovo +-fel utest igazodik
+        val entry = if (from.playing && fromBeat > 0 && toBeat > 0) {
+            val posAtDrop = from.player.positionExact + ARM_DROP_MS * from.speed - from.gridMs
+            val theirPhase = ((posAtDrop / fromBeat) % 1.0 + 1.0) % 1.0
+            val myPhase = (((base - to.gridMs) / toBeat) % 1.0 + 1.0) % 1.0
+            var diff = theirPhase - myPhase
+            if (diff > 0.5) diff -= 1.0
+            if (diff < -0.5) diff += 1.0
+            (base + diff * toBeat).coerceIn(0.0, if (dur > 0) dur - 1.0 else Double.MAX_VALUE)
+        } else base.toDouble()
+        to.player.seekToExact(entry)
         play(to)
         transitionFrom = from
         transitionStart = System.currentTimeMillis()

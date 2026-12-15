@@ -29,7 +29,9 @@ data class TrackAnalysis(
     val keyIndex: Int,       // 0..11 = C..B, + 12 ha moll
     val lufs: Float,
     val startMs: Long,
-    val endMs: Long
+    val endMs: Long,
+    /** Az utemracs kezdopontja (az elso utes helye) ms-ban, a PC-s elemzes beatOffset-je szerint. */
+    val beatOffsetMs: Double = 0.0
 )
 
 object TrackAnalyzer {
@@ -39,9 +41,11 @@ object TrackAnalyzer {
         val (mono, durationMs) = decodeMono(ctx, uri, onProgress)
         require(mono.size > SR * 5) { "Túl rövid vagy üres hangfájl" }
         val (startMs, endMs) = soundBounds(mono)
+        val tempo = detectTempo(mono)
         return TrackAnalysis(
             durationMs = durationMs,
-            bpm = detectBpm(mono),
+            bpm = tempo.first,
+            beatOffsetMs = tempo.second,
             keyName = "", camelot = "", keyIndex = -1,
             lufs = loudness(mono),
             startMs = startMs, endMs = endMs
@@ -220,59 +224,122 @@ object TrackAnalyzer {
 
     // ------------------------------------------------------------ tempo
 
-    private fun detectBpm(x: FloatArray): Float {
-        val n = 512
-        val hop = 256
-        val fps = SR.toDouble() / hop
-        val frames = (x.size - n) / hop
-        if (frames < 100) return 120f
-        val win = hann(n)
-        val re = DoubleArray(n); val im = DoubleArray(n)
-        var prev = DoubleArray(n / 2)
-        val env = DoubleArray(frames)
-        for (f in 0 until frames) {
-            val o = f * hop
-            for (i in 0 until n) { re[i] = x[o + i] * win[i]; im[i] = 0.0 }
-            fft(re, im)
-            var flux = 0.0
-            val mag = DoubleArray(n / 2)
-            for (k in 1 until n / 2) {
-                mag[k] = ln(1 + 100 * sqrt(re[k] * re[k] + im[k] * im[k]))
-                val d = mag[k] - prev[k]
-                if (d > 0) flux += d
-            }
-            prev = mag
-            env[f] = flux
-        }
-        // atlag levonasa (lokalis)
-        val mean = env.average()
-        for (i in env.indices) env[i] = max(0.0, env[i] - mean)
+    // ------------------------------------------------------------ utemkereses (a PC-s dj-analysis.js atirata)
+    // Kezdes-burkolo (teljes sav + melysav energianovekedese), harmonikus autokorrelacio a durva
+    // tempohoz, majd kozos periodus-fazis (fesu) kereses: ez adja a pontos utemhosszt ES az elso
+    // utes helyet (beatOffset), amihez a loop, a slicer, a jump es az atvezetes igazodik.
 
-        val minLag = (fps * 60 / 200).toInt()
-        val maxLag = (fps * 60 / 60).toInt()
+    private const val HOP = 128
+    private const val MIN_BPM = 70
+    private const val MAX_BPM = 200
+    private const val PREFERRED_LOW = 80
+
+    private fun onsetEnvelope(x: FloatArray): FloatArray {
+        val frames = maxOf(1, x.size / HOP)
+        val full = FloatArray(frames)
+        val low = FloatArray(frames)
+        val coefficient = kotlin.math.exp(-2 * PI * 160 / SR).toFloat()
+        var lowState = 0f
+        for (frame in 0 until frames) {
+            val start = frame * HOP
+            val end = minOf(x.size, start + HOP)
+            var fullE = 0f; var lowE = 0f
+            for (i in start until end) {
+                val v = x[i]
+                fullE += v * v
+                lowState = v * (1 - coefficient) + lowState * coefficient
+                lowE += lowState * lowState
+            }
+            val cnt = maxOf(1, end - start)
+            full[frame] = sqrt(fullE / cnt)
+            low[frame] = sqrt(lowE / cnt)
+        }
+        val flux = FloatArray(frames)
+        for (f in 1 until frames) {
+            val fr = full[f] - full[f - 1]
+            val lr = low[f] - low[f - 1]
+            flux[f] = (if (fr > 0) fr else 0f) + 2 * (if (lr > 0) lr else 0f)
+        }
+        val window = 86
+        val norm = FloatArray(frames)
+        var run = 0f
+        for (f in 0 until frames) {
+            run += flux[f]
+            if (f >= window) run -= flux[f - window]
+            val mean = run / minOf(f + 1, window)
+            val v = flux[f] - mean
+            norm[f] = if (v > 0) v else 0f
+        }
+        return norm
+    }
+
+    private fun autocorr(sig: FloatArray, lag: Int): Double {
+        var sum = 0.0
+        val limit = sig.size - lag
+        for (i in 0 until limit) sum += sig[i] * sig[i + lag]
+        return if (limit > 0) sum / limit else 0.0
+    }
+
+    private fun tempoScore(sig: FloatArray, lag: Int) =
+        autocorr(sig, lag) + 0.75 * autocorr(sig, lag * 2) + 0.5 * autocorr(sig, lag * 3) + 0.25 * autocorr(sig, lag * 4)
+
+    private fun combScore(sig: FloatArray, period: Double, offset: Double): Double {
+        var sum = 0.0
+        var beats = 0
+        var p = offset
+        while (p < sig.size - 1) {
+            val i = kotlin.math.round(p).toInt()
+            var best = sig.getOrElse(i) { 0f }
+            val b = sig.getOrElse(i - 1) { 0f }
+            val a = sig.getOrElse(i + 1) { 0f }
+            if (b > best) best = b
+            if (a > best) best = a
+            sum += best; beats++
+            p += period
+        }
+        return if (beats > 0) sum / beats else 0.0
+    }
+
+    /** Vissza: (BPM, az elso utes helye ms-ban). */
+    private fun detectTempo(x: FloatArray): Pair<Float, Double> {
+        val sig = onsetEnvelope(x)
+        val fps = SR.toDouble() / HOP
+        val minLag = kotlin.math.floor(60 * fps / MAX_BPM).toInt()
+        val maxLag = kotlin.math.ceil(60 * fps / MIN_BPM).toInt()
+        if (sig.size < maxLag * 4) return 120f to 0.0
+        var energy = 0.0
+        for (v in sig) energy += v
+        if (energy / sig.size < 1e-6) return 120f to 0.0
         var bestLag = minLag
-        var best = -1.0
-        val scores = DoubleArray(maxLag + 2)
+        var bestScore = -1.0
         for (lag in minLag..maxLag) {
-            var s = 0.0
-            for (i in 0 until frames - lag) s += env[i] * env[i + lag]
-            val bpm = fps * 60 / lag
-            // eszlelt tempora (120 BPM kornyeke) eso enyhe sulyozas
-            val w = exp(-0.5 * (log2(bpm / 120.0) / 0.9).let { it * it })
-            scores[lag] = s * w
-            if (scores[lag] > best) { best = scores[lag]; bestLag = lag }
+            val sc = tempoScore(sig, lag)
+            if (sc > bestScore) { bestScore = sc; bestLag = lag }
         }
-        // parabolikus finomitas
-        var lag = bestLag.toDouble()
-        if (bestLag in (minLag + 1) until maxLag) {
-            val a = scores[bestLag - 1]; val b = scores[bestLag]; val c = scores[bestLag + 1]
-            val d = a - 2 * b + c
-            if (d != 0.0) lag += 0.5 * (a - c) / d
+        var coarse = bestLag.toDouble()
+        if (60 * fps / coarse < PREFERRED_LOW && 60 * fps / (coarse / 2) <= MAX_BPM) coarse /= 2
+        // kozos periodus-fazis kereses
+        var bestPeriod = coarse
+        var bestOffset = 0.0
+        var best = -1.0
+        var period = maxOf(2.0, coarse - 1.5)
+        while (period <= coarse + 1.5) {
+            var off = 0.0
+            while (off < period) {
+                val sc = combScore(sig, period, off)
+                if (sc > best) { best = sc; bestPeriod = period; bestOffset = off }
+                off += 0.5
+            }
+            period += 0.02
         }
-        var bpm = fps * 60 / lag
-        while (bpm < 70) bpm *= 2
-        while (bpm > 180) bpm /= 2
-        return ((bpm * 10).roundToInt() / 10.0).toFloat()
+        var off = maxOf(0.0, bestOffset - 0.5)
+        while (off < bestOffset + 0.5) {
+            val sc = combScore(sig, bestPeriod, off)
+            if (sc > best) { best = sc; bestOffset = off }
+            off += 0.1
+        }
+        val bpm = 60 * fps / bestPeriod
+        return ((bpm * 10).roundToInt() / 10f) to (bestOffset / fps * 1000.0)
     }
 
     // ------------------------------------------------------------ hangnem (Krumhansl–Schmuckler)

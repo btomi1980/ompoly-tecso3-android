@@ -61,6 +61,15 @@ class DeckPlayer(val proc: DeckProcessor) {
             return (p * 1000.0 / PcmCache.RATE).toLong()
         }
     val isPlaying: Boolean get() = playWhenReady && pcm != null
+    /** A lejatszofej helye tort ms-ban (az utemracs-szamitasokhoz; nincs kerekites). */
+    val positionExact: Double
+        get() {
+            val p = if (pendingSeek >= 0) pendingSeek else head
+            return p * 1000.0 / PcmCache.RATE
+        }
+    fun seekToExact(ms: Double) {
+        pendingSeek = (ms.coerceAtLeast(0.0) * PcmCache.RATE / 1000.0).coerceAtMost(frames.toDouble())
+    }
 
     // ------------------------------------------------------------ szkreccs (a PC-s scratch-worklet.js atirata)
     /** Szkreccs-karakter: "feszes", "ringo" vagy "furge" (a PC harom tanyermodellje). */
@@ -101,10 +110,16 @@ class DeckPlayer(val proc: DeckProcessor) {
     fun release() { clearMediaItems() }
 
     /** Mintara pontos hurok (ms-ban, a szam idejeben). */
-    fun setLoop(startMs: Long, endMs: Long) {
-        loopStart = startMs * PcmCache.RATE / 1000.0
-        loopEnd = endMs * PcmCache.RATE / 1000.0
+    fun setLoop(startMs: Double, endMs: Double) {
+        val ls = startMs * PcmCache.RATE / 1000.0
+        val le = endMs * PcmCache.RATE / 1000.0
+        // a varrat attunese (PC: slicerFadeDuration): min(14 ms, max(1 ms, 4%), 10%) a hurokhosszbol
+        val periodS = (le - ls) / PcmCache.RATE
+        seamFrames = (minOf(0.014, maxOf(0.001, periodS * 0.04), periodS * 0.1) * PcmCache.RATE)
+        loopStart = ls
+        loopEnd = le
     }
+    @Volatile private var seamFrames = 0.0
 
     fun clearLoop() { loopStart = -1.0; loopEnd = -1.0 }
 
@@ -134,6 +149,20 @@ class DeckPlayer(val proc: DeckProcessor) {
 
     /** Egy minta a fej adott pontjan (linearis interpolacio), a hurok szelen 3 ms-os attunessel. */
     private fun sample(buf: ShortBuffer, pos: Double, c: Int): Float {
+        // hurok-varrat: a hurok vegenek utolso par ms-aban attununk a hurok ELEJE elotti anyagba,
+        // igy az ugras pillanataban a hang folytonos (nincs kattanas) - mint a PC-n
+        val ls = loopStart; val le = loopEnd; val sf = seamFrames
+        if (le > ls && ls >= 0 && sf > 0 && pos >= le - sf && pos < le) {
+            val back = pos - (le - ls)
+            if (back >= 0) {
+                val w = ((pos - (le - sf)) / sf).toFloat()
+                return raw(buf, pos, c) * (1f - w) + raw(buf, back, c) * w
+            }
+        }
+        return raw(buf, pos, c)
+    }
+
+    private fun raw(buf: ShortBuffer, pos: Double, c: Int): Float {
         if (pos < 0 || pos >= frames - 1) return 0f
         val i = pos.toInt()
         val f = (pos - i).toFloat()
