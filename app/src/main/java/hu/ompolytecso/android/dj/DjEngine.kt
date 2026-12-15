@@ -79,6 +79,9 @@ class DjTrack(
 class Deck(val name: Char, ctx: Context) {
     /** A lemez kepi szoge (csak a feluletnek), hogy kepernyovaltaskor ne nullazodjon. */
     var uiAngle = 0f
+    /** Folyamatban levo lemez-repules (felulet): feltetel a sorbol, illetve levetel a resbe. */
+    var arrive by mutableStateOf<VinylArrive?>(null)
+    var depart by mutableStateOf<VinylDepart?>(null)
     val proc = DeckProcessor()
 
     /** A deck sajat, PCM-bol jatszo lejatszoja (mintara pontos hurok, SLICER, visszajatszas). */
@@ -198,6 +201,9 @@ class Deck(val name: Char, ctx: Context) {
     }
 
     fun eject() {
+        val t = track
+        val r = VinylAnchors.decks[name]
+        if (t != null && r != null) { arrive = null; depart = VinylDepart(record, r, uiAngle) }
         armOn = false
         clearLoop()
         player.playWhenReady = false
@@ -314,8 +320,10 @@ object DjEngine {
     fun loadTo(deck: Deck, t: DjTrack) {
         if (t.state != DjState.READY || t.pcmFile == null) return
         if (deck.playing) return
+        val from = VinylAnchors.covers[t.id]
         queue.remove(t)
         deck.load(t, pickRecord(deck))
+        deck.arrive = from?.let { VinylArrive(deck.record, it, t.thumbnail) }
     }
 
     /** Lemez a tanyerra: a beallitott, vagy veletlen (de nem ugyanaz, mint a masik decken). */

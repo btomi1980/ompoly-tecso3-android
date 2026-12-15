@@ -82,6 +82,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -218,6 +226,168 @@ fun MixerScreen(onClose: () -> Unit) {
                     QueueBlock(Modifier.weight(1f), lazy = true)
                 }
             }
+        }
+        if (!showSettings) VinylFlights()
+    }
+}
+
+// ---------------------------------------------------------------- lemez-repulesek (feltetel, lemezelnyelo res)
+
+/** A lemezelnyelo res: slot-in meghajto, mint egy hifi toronyban vagy PC-ben; talca nincs. */
+@Composable
+private fun VinylSlot() {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        // a res olyan hosszu, mint a lemez atmeroje (ha elfer)
+        val disc = hu.ompolytecso.android.dj.VinylAnchors.decks.values.firstOrNull()?.width
+        val discDp = disc?.let { with(density) { it.toDp() } } ?: 140.dp
+        val w = minOf(maxWidth, discDp + 12.dp)
+        val led = hu.ompolytecso.android.dj.VinylAnchors.slotLed
+        Box(
+            Modifier.width(w).height(11.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xFF8C9290), Color(0xFF3A3F3D), Color(0xFF6C7270))))
+                .border(BorderStroke(0.6.dp, Ex.Gold.copy(alpha = 0.45f)), RoundedCornerShape(6.dp))
+                .onGloballyPositioned { hu.ompolytecso.android.dj.VinylAnchors.slot = it.boundsInRoot() },
+            contentAlignment = Alignment.Center
+        ) {
+            // maga a res: fekete, belul enyhe fenyvisszaverodessel
+            Box(
+                Modifier.fillMaxWidth().padding(horizontal = 9.dp).height(3.dp).clip(RoundedCornerShape(2.dp))
+                    .background(Brush.verticalGradient(listOf(Color.Black, Color(0xFF101312), Color(0xFF2A2F2D))))
+            )
+            Box(
+                Modifier.align(Alignment.CenterEnd).padding(end = 3.dp).size(4.dp).clip(CircleShape)
+                    .background(if (led) Color(0xFF5CF08A) else Color(0xFF2C3330))
+            )
+        }
+    }
+}
+
+@Composable
+private fun VinylFlights() {
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }) {
+        for (d in listOf(DjEngine.a, DjEngine.b)) {
+            d.depart?.let { f -> androidx.compose.runtime.key(f) { DepartFlight(d, f, origin) } }
+            d.arrive?.let { f -> androidx.compose.runtime.key(f) { ArriveFlight(d, f, origin) } }
+        }
+    }
+}
+
+/** A forgo lemezt a megadott kozeppontban es atmerovel rajzolja (px, a reteg koordinataiban). */
+@Composable
+private fun FlyingDisc(record: Int, cx: Float, cy: Float, size: Float, angle: Float, lift: Float, clipBottom: Float = Float.MAX_VALUE) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val sizeDp = with(density) { size.toDp() }
+    Box(Modifier.fillMaxSize().drawWithContent {
+        clipRect(0f, -10_000f, this.size.width, clipBottom) { this@drawWithContent.drawContent() }
+    }) {
+        Image(
+            painterResource(RECORDS[record.coerceIn(0, RECORDS.size - 1)]), null,
+            Modifier
+                .offset { androidx.compose.ui.unit.IntOffset((cx - size / 2).toInt(), (cy - size / 2).toInt()) }
+                .size(sizeDp)
+                .graphicsLayer {
+                    rotationZ = angle
+                    shadowElevation = lift
+                    shape = CircleShape
+                    clip = false
+                }
+        )
+    }
+}
+
+@Composable
+private fun DepartFlight(d: Deck, f: hu.ompolytecso.android.dj.VinylDepart, origin: Offset) {
+    val slot = hu.ompolytecso.android.dj.VinylAnchors.slot
+    // ha a mixer kozben nem latszott (pl. a beallitasok voltak nyitva), nincs mit visszajatszani
+    if (slot == null || System.currentTimeMillis() - f.at > 1500) {
+        LaunchedEffect(f) { if (d.depart === f) d.depart = null }
+        return
+    }
+    val size = f.from.width
+    val sx = f.from.center.x - origin.x
+    val sy = f.from.center.y - origin.y
+    val line = slot.center.y - origin.y
+    val tx = slot.center.x - origin.x
+    val ty = line - size / 2
+    val liftA = remember { Animatable(0f) }
+    val glide = remember { Animatable(0f) }
+    val pull = remember { Animatable(0f) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    LaunchedEffect(f) {
+        // 1. felemelkedik a tanyerrol (az arnyeka no, a merete nem)
+        liftA.animateTo(1f, tween(240, easing = FastOutSlowInEasing))
+        // 2. atsiklik a res fole, a szele epp hozzaer
+        glide.animateTo(1f, tween(760, easing = androidx.compose.animation.core.CubicBezierEasing(.3f, .05f, .2f, 1f)))
+        // 3. egy pillanatra megall, a res LED-je felvillan
+        hu.ompolytecso.android.dj.VinylAnchors.slotLed = true
+        kotlinx.coroutines.delay(320)
+        // 4. a res behuzza: lassan indul, aztan hatarozottan bemegy
+        pull.animateTo(1f, androidx.compose.animation.core.keyframes {
+            durationMillis = 760
+            0.07f at 260 using LinearEasing
+            1f at 760 using FastOutSlowInEasing
+        })
+        hu.ompolytecso.android.dj.VinylAnchors.slotLed = false
+        if (d.depart === f) d.depart = null
+    }
+    DisposableEffect(f) { onDispose { hu.ompolytecso.android.dj.VinylAnchors.slotLed = false } }
+    val g = glide.value
+    val cx = sx + (tx - sx) * g
+    val cy = sy + (ty - sy) * g + pull.value * (size + 4f)
+    val lift = with(density) { (14.dp * liftA.value * (1f - 0.6f * pull.value)).toPx() }
+    FlyingDisc(f.record, cx, cy, size, f.angle, lift, clipBottom = if (pull.value > 0f || g >= 1f) line else Float.MAX_VALUE)
+}
+
+@Composable
+private fun ArriveFlight(d: Deck, f: hu.ompolytecso.android.dj.VinylArrive, origin: Offset) {
+    val target = hu.ompolytecso.android.dj.VinylAnchors.decks[d.name]
+    if (target == null || System.currentTimeMillis() - f.at > 1500) {
+        LaunchedEffect(f) { if (d.arrive === f) d.arrive = null }
+        return
+    }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val cover = f.from
+    val small = minOf(cover.width, cover.height)
+    val ox = cover.center.x - origin.x
+    val oy = cover.center.y - origin.y
+    val rise = cover.height / 2 + small / 2 + with(density) { 2.dp.toPx() }
+    val tx = target.center.x - origin.x
+    val ty = target.center.y - origin.y
+    val out = remember { Animatable(0f) }
+    val fly = remember { Animatable(0f) }
+    LaunchedEffect(f) {
+        // a PC-hez hasonloan: eloszor kicsuszik a tasakbol (a borito mogul), aztan a tanyerra repul
+        out.animateTo(1f, tween(620, easing = androidx.compose.animation.core.CubicBezierEasing(.22f, .72f, .24f, 1f)))
+        fly.animateTo(1f, tween(820, easing = androidx.compose.animation.core.CubicBezierEasing(.24f, .68f, .2f, 1f)))
+        if (d.arrive === f) d.arrive = null
+    }
+    val p = fly.value
+    val sx = ox
+    val sy = oy - rise * out.value
+    val cx = sx + (tx - sx) * p
+    val cy = sy + (ty - sy) * p
+    val size = small + (target.width - small) * p
+    val lift = with(density) { (10.dp * (1f - p) + 2.dp).toPx() }
+    FlyingDisc(f.record, cx, cy, size, d.uiAngle, lift)
+    // a tasak (borito) masolata a lemez folott, amig a lemez kibujik; utana elhalvanyul
+    val coverAlpha = if (p <= 0f) 1f else (1f - p * 5f).coerceAtLeast(0f)
+    if (coverAlpha > 0f) {
+        val wDp = with(density) { cover.width.toDp() }
+        val hDp = with(density) { cover.height.toDp() }
+        Box(
+            Modifier
+                .offset { androidx.compose.ui.unit.IntOffset((cover.left - origin.x).toInt(), (cover.top - origin.y).toInt()) }
+                .size(wDp, hDp)
+                .graphicsLayer { alpha = coverAlpha }
+                .clip(RoundedCornerShape(5.dp))
+                .background(Color(0xFF2A302E)),
+            contentAlignment = Alignment.Center
+        ) {
+            if (f.cover != null) AsyncImage(f.cover, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            else Text("♫", color = Ex.GoldSolid, fontSize = 14.sp)
         }
     }
 }
@@ -609,6 +779,7 @@ private fun Turntable(d: Deck) {
                     }
                     if (rate != 0f) angle = (angle + (t - last) / 1e9f * 200f * rate + 360f) % 360f
                 }
+                d.uiAngle = angle
                 last = t
             }
         }
@@ -650,7 +821,17 @@ private fun Turntable(d: Deck) {
         Box(Modifier.fillMaxSize().graphicsLayer { scaleX = 1.035f; scaleY = 1.035f }) {
             Image(painterResource(R.drawable.tt_base), null,
                 Modifier.fillMaxSize().graphicsLayer { scaleX = if (mirror) -1f else 1f }, contentScale = ContentScale.FillBounds)
-            if (d.track != null) {
+            run {
+                // a lemez helye (ures tanyernal is), hogy a repulo lemez tudja, hova erkezik / honnan indul
+                val w = boxW
+                val size = w * (2 * RECORD_R / 1419f)
+                val cx = if (mirror) w - w * (574f / 1419f) else w * (574f / 1419f)
+                val cy = boxH * (543f / 1109f)
+                Box(Modifier.offset(cx - size / 2, cy - size / 2).size(size).onGloballyPositioned {
+                    hu.ompolytecso.android.dj.VinylAnchors.decks[d.name] = it.boundsInRoot()
+                })
+            }
+            if (d.track != null && d.arrive == null) {
                 val w = boxW
                 val size = w * (2 * RECORD_R / 1419f)
                 val cx = if (mirror) w - w * (574f / 1419f) else w * (574f / 1419f)
@@ -903,10 +1084,14 @@ private fun QueueBlock(modifier: Modifier, lazy: Boolean) {
             DjEngine.queue.toList().forEach { t -> QueueItem(t) }
         }
         // a panel alja: darabszam, keveres es a sor torlese (feher ikonok)
+        // a panel alja: keveres | darabszam + lemezelnyelo res | a sor torlese (feher ikonok)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("${DjEngine.queue.size} SZÁM A SORBAN", color = Ex.Muted, fontSize = 8.sp, fontFamily = PcMono, letterSpacing = 1.sp)
-            Spacer(Modifier.weight(1f))
             Icon(Icons.Filled.Shuffle, "Keverés", tint = Color.White, modifier = Modifier.size(28.dp).clip(CircleShape).clickable { DjEngine.shuffle() }.padding(5.dp))
+            Column(Modifier.weight(1f).padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("${DjEngine.queue.size} SZÁM A SORBAN", color = Ex.Muted, fontSize = 7.sp, fontFamily = PcMono, letterSpacing = 1.sp)
+                Spacer(Modifier.height(3.dp))
+                VinylSlot()
+            }
             var askClear by remember { mutableStateOf(false) }
             Icon(Icons.Filled.Delete, "Sor törlése", tint = Color.White, modifier = Modifier.size(28.dp).clip(CircleShape)
                 .clickable { if (DjEngine.queue.isNotEmpty()) askClear = true }.padding(5.dp))
@@ -940,7 +1125,12 @@ private fun QueueItem(t: DjTrack) {
             .padding(horizontal = 6.dp, vertical = 5.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(32.dp).clip(RoundedCornerShape(5.dp)).background(Color(0xFF2A302E)), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(32.dp)
+                    .onGloballyPositioned { hu.ompolytecso.android.dj.VinylAnchors.covers[t.id] = it.boundsInRoot() }
+                    .clip(RoundedCornerShape(5.dp)).background(Color(0xFF2A302E)),
+                contentAlignment = Alignment.Center
+            ) {
                 val th = t.thumbnail
                 if (th != null) AsyncImage(th, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 else Text("♫", color = Ex.GoldSolid, fontSize = 14.sp)
