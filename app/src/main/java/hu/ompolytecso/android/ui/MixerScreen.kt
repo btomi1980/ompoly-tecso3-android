@@ -241,25 +241,63 @@ private fun VinylSlot() {
         // a res olyan hosszu, mint a lemez atmeroje (ha elfer)
         val disc = hu.ompolytecso.android.dj.VinylAnchors.decks.values.firstOrNull()?.width
         val discDp = disc?.let { with(density) { it.toDp() } } ?: 140.dp
-        val w = minOf(maxWidth, discDp + 12.dp)
+        val w = minOf(maxWidth, discDp + 28.dp)
         val led = hu.ompolytecso.android.dj.VinylAnchors.slotLed
-        Box(
-            Modifier.width(w).height(11.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(Brush.verticalGradient(listOf(Color(0xFF8C9290), Color(0xFF3A3F3D), Color(0xFF6C7270))))
-                .border(BorderStroke(0.6.dp, Ex.Gold.copy(alpha = 0.45f)), RoundedCornerShape(6.dp))
-                .onGloballyPositioned { hu.ompolytecso.android.dj.VinylAnchors.slot = it.boundsInRoot() },
-            contentAlignment = Alignment.Center
+        val glow by androidx.compose.animation.core.animateFloatAsState(if (led) 1f else 0f, tween(if (led) 180 else 600), label = "slotGlow")
+        Canvas(
+            Modifier.width(w).height(16.dp)
+                .onGloballyPositioned { hu.ompolytecso.android.dj.VinylAnchors.slot = it.boundsInRoot() }
         ) {
-            // maga a res: fekete, belul enyhe fenyvisszaverodessel
-            Box(
-                Modifier.fillMaxWidth().padding(horizontal = 9.dp).height(3.dp).clip(RoundedCornerShape(2.dp))
-                    .background(Brush.verticalGradient(listOf(Color.Black, Color(0xFF101312), Color(0xFF2A2F2D))))
+            val W = size.width; val H = size.height
+            val r = 4.dp.toPx()
+            // elolap: sotet, csiszolt fem, arany szegellyel (mint a pult paneljei)
+            drawRoundRect(
+                Brush.verticalGradient(listOf(Color(0xFF3A403D), Color(0xFF1B201E), Color(0xFF111513), Color(0xFF1E2321))),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(r)
             )
-            Box(
-                Modifier.align(Alignment.CenterEnd).padding(end = 3.dp).size(4.dp).clip(CircleShape)
-                    .background(if (led) Color(0xFF5CF08A) else Color(0xFF2C3330))
+            // finom vizszintes csiszolas
+            var y = 1.5f
+            while (y < H) {
+                drawLine(Color.White.copy(alpha = 0.025f), Offset(r, y), Offset(W - r, y), 0.6f)
+                y += 2.2f
+            }
+            drawRoundRect(
+                Ex.Gold.copy(alpha = 0.55f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(0.8.dp.toPx())
             )
+            drawLine(Color.White.copy(alpha = 0.16f), Offset(r, 1.2f), Offset(W - r, 1.2f), 0.8f)
+            // a res: kerekitett vegu, mely, fekete szaj
+            val sw = W - 34.dp.toPx()
+            val sh = 4.2.dp.toPx()
+            val sx = (W - sw) / 2 - 4.dp.toPx()
+            val sy = (H - sh) / 2
+            val cr = androidx.compose.ui.geometry.CornerRadius(sh / 2)
+            // felso ajak arnyeka, also ajak csillanasa
+            drawRoundRect(Color.Black.copy(alpha = 0.55f), Offset(sx - 1f, sy - 1.6f), Size(sw + 2f, sh + 1.6f), cr)
+            drawRoundRect(Color(0xFF020303), Offset(sx, sy), Size(sw, sh), cr)
+            drawRoundRect(
+                Brush.verticalGradient(listOf(Color.Black, Color(0xFF0A0D0C), Color(0xFF1A1F1D)), startY = sy, endY = sy + sh),
+                Offset(sx, sy), Size(sw, sh), cr
+            )
+            drawLine(
+                Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.32f), Color.White.copy(alpha = 0.32f), Color.Transparent), startX = sx, endX = sx + sw),
+                Offset(sx + sh / 2, sy + sh + 1.1f), Offset(sx + sw - sh / 2, sy + sh + 1.1f), 0.9f
+            )
+            // behuzaskor a res belseje felderul (hidegfeher fenycsik a szajban)
+            if (glow > 0f) {
+                drawRoundRect(
+                    Brush.horizontalGradient(
+                        listOf(Color.Transparent, Color(0xFFBFEFFF).copy(alpha = 0.75f * glow), Color(0xFFBFEFFF).copy(alpha = 0.75f * glow), Color.Transparent),
+                        startX = sx, endX = sx + sw
+                    ),
+                    Offset(sx + 2f, sy + sh * 0.35f), Size(sw - 4f, sh * 0.4f), cr
+                )
+            }
+            // LED a jobb szelen (halo nelkul): all = sotet, behuzas = zold
+            val lc = Offset(W - 11.dp.toPx(), H / 2)
+            drawCircle(Color.Black.copy(alpha = 0.6f), 2.6.dp.toPx(), lc)
+            drawCircle(if (glow > 0.5f) Color(0xFF5CF08A) else Color(0xFF233029), 1.8.dp.toPx(), lc)
+            drawCircle(Color.White.copy(alpha = 0.35f), 0.6.dp.toPx(), lc + Offset(-0.6.dp.toPx(), -0.6.dp.toPx()))
         }
     }
 }
@@ -300,9 +338,11 @@ private fun FlyingDisc(record: Int, cx: Float, cy: Float, size: Float, angle: Fl
 
 @Composable
 private fun DepartFlight(d: Deck, f: hu.ompolytecso.android.dj.VinylDepart, origin: Offset) {
-    val slot = hu.ompolytecso.android.dj.VinylAnchors.slot
+    val slot = remember(f) { hu.ompolytecso.android.dj.VinylAnchors.slot }
     // ha a mixer kozben nem latszott (pl. a beallitasok voltak nyitva), nincs mit visszajatszani
-    if (slot == null || System.currentTimeMillis() - f.at > 1500) {
+    // (csak egyszer, az indulaskor vizsgalva - kulonben a repules kozepen megszakadna)
+    val stale = remember(f) { System.currentTimeMillis() - f.at > 1500 }
+    if (slot == null || stale) {
         LaunchedEffect(f) { if (d.depart === f) d.depart = null }
         return
     }
@@ -343,8 +383,9 @@ private fun DepartFlight(d: Deck, f: hu.ompolytecso.android.dj.VinylDepart, orig
 
 @Composable
 private fun ArriveFlight(d: Deck, f: hu.ompolytecso.android.dj.VinylArrive, origin: Offset) {
-    val target = hu.ompolytecso.android.dj.VinylAnchors.decks[d.name]
-    if (target == null || System.currentTimeMillis() - f.at > 1500) {
+    val target = remember(f) { hu.ompolytecso.android.dj.VinylAnchors.decks[d.name] }
+    val stale = remember(f) { System.currentTimeMillis() - f.at > 1500 }
+    if (target == null || stale) {
         LaunchedEffect(f) { if (d.arrive === f) d.arrive = null }
         return
     }
