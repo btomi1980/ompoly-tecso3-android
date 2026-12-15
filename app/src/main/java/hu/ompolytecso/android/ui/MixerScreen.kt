@@ -339,7 +339,7 @@ private fun FlyingDisc(
                 .graphicsLayer {
                     // elere forditas a fuggoleges tengely korul (a sajat forgasat megtartva)
                     rotationY = flip * 87f
-                    cameraDistance = 14f * density
+                    cameraDistance = 14f * this.density
                     shadowElevation = lift
                     shape = CircleShape
                     clip = false
