@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import kotlinx.coroutines.launch
 import androidx.compose.ui.geometry.Size
 import androidx.compose.runtime.withFrameMillis
@@ -589,11 +591,21 @@ private const val ARM_INNER = 38.5f
 private fun Turntable(d: Deck) {
     val s by Settings.state.collectAsState()
     var angle by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(d.playing) {
+    var handOn by remember { mutableStateOf(false) }
+    // a lemez forgasa: lejatszaskor a tempoval; szkreccs utan a lemez valodi (fizikai) sebessegevel;
+    // amig a kez rajta van, a kez forgatja (lasd lent)
+    LaunchedEffect(Unit) {
         var last = 0L
-        while (d.playing) {
+        while (true) {
             withFrameNanos { t ->
-                if (last != 0L) angle = (angle + (t - last) / 1e9f * 200f * d.speed * (if (d.backspin) -4f else d.spinFactor) + 360f) % 360f
+                if (last != 0L && !handOn) {
+                    val rate = when {
+                        d.player.scratchEngineOn -> d.player.scratchRateNow
+                        d.playing -> d.speed * (if (d.backspin) -4f else d.spinFactor)
+                        else -> 0f
+                    }
+                    if (rate != 0f) angle = (angle + (t - last) / 1e9f * 200f * rate + 360f) % 360f
+                }
                 last = t
             }
         }
@@ -628,14 +640,52 @@ private fun Turntable(d: Deck) {
         val boxW = maxWidth
         val boxH = maxHeight
         // enyhe nagyitas: a kep vilagos szele a vagason kivul marad
+        // a B lemezjatszo tukrozve (a kar befele, a fader fele); a lemez maga nem tukrozott
+        val mirror = d.name == 'B'
         Box(Modifier.fillMaxSize().graphicsLayer { scaleX = 1.035f; scaleY = 1.035f }) {
-            Image(painterResource(R.drawable.tt_base), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+            Image(painterResource(R.drawable.tt_base), null,
+                Modifier.fillMaxSize().graphicsLayer { scaleX = if (mirror) -1f else 1f }, contentScale = ContentScale.FillBounds)
             if (d.track != null) {
                 val w = boxW
                 val size = w * (2 * RECORD_R / 1419f)
-                val cx = w * (574f / 1419f)
+                val cx = if (mirror) w - w * (574f / 1419f) else w * (574f / 1419f)
                 val cy = boxH * (543f / 1109f)
-                Box(Modifier.offset(cx - size / 2, cy - size / 2).size(size)) {
+                Box(
+                    Modifier.offset(cx - size / 2, cy - size / 2).size(size)
+                        // szkreccs: a barazdas reszen megfogva a lemez a kezet koveti (PC: isGrooveRadius 0,39..0,97)
+                        .pointerInput(d) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                val r0 = this.size.width / 2f
+                                val c = Offset(r0, r0)
+                                fun ang(p: Offset) = kotlin.math.atan2(p.y - c.y, p.x - c.x).toDouble()
+                                val nr = (down.position - c).getDistance() / r0
+                                if (nr < 0.39f || nr > 0.97f) return@awaitEachGesture
+                                down.consume()
+                                handOn = true
+                                d.player.scratchStart()
+                                var lastA = ang(down.position)
+                                var lastT = down.uptimeMillis
+                                while (true) {
+                                    val ev = awaitPointerEvent()
+                                    val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                                    if (!ch.pressed) break
+                                    val a = ang(ch.position)
+                                    var da = (a - lastA) % (2 * Math.PI)
+                                    if (da > Math.PI) da -= 2 * Math.PI
+                                    if (da < -Math.PI) da += 2 * Math.PI
+                                    val dt = ((ch.uptimeMillis - lastT).coerceAtLeast(1L)) / 1000.0
+                                    angle = ((angle + Math.toDegrees(da).toFloat()) % 360f + 360f) % 360f
+                                    // egy fordulat 1,8 mp hanganyag (33 1/3 ford/perc)
+                                    d.player.hand(da / (2 * Math.PI) * 1.8, dt)
+                                    lastA = a; lastT = ch.uptimeMillis
+                                    ch.consume()
+                                }
+                                handOn = false
+                                d.player.scratchEnd()
+                            }
+                        }
+                ) {
                     Image(
                         painterResource(RECORDS[d.record.coerceIn(0, RECORDS.size - 1)]), null,
                         Modifier.fillMaxSize().rotate(angle)
@@ -655,20 +705,23 @@ private fun Turntable(d: Deck) {
                     }
                 }
             }
-            Image(
-                painterResource(R.drawable.tt_arm), null,
-                Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        rotationZ = arm
-                        transformOrigin = TransformOrigin(0.842f, 0.245f)
-                    },
-                contentScale = ContentScale.FillBounds
-            )
+            Box(Modifier.fillMaxSize().graphicsLayer { scaleX = if (mirror) -1f else 1f }) {
+                Image(
+                    painterResource(R.drawable.tt_arm), null,
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            rotationZ = arm
+                            transformOrigin = TransformOrigin(0.842f, 0.245f)
+                        },
+                    contentScale = ContentScale.FillBounds
+                )
+            }
         }
         Text(
             d.name.toString(), color = Color.White.copy(alpha = 0.42f), fontWeight = FontWeight.SemiBold, fontSize = 10.sp,
-            fontFamily = Inter, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 7.dp, bottom = 4.dp)
+            fontFamily = Inter, modifier = Modifier.align(if (d.name == 'B') Alignment.BottomStart else Alignment.BottomEnd)
+                .padding(start = 7.dp, end = 7.dp, bottom = 4.dp)
         )
     }
 }
@@ -996,6 +1049,8 @@ private fun ColumnScope.MixerSettings(onClose: () -> Unit) {
             listOf(0 to "Ki", -14 to "-14 LUFS", -11 to "-11 LUFS", -9 to "-9 LUFS"), s.djAutoGain) { v -> Settings.update { it.copy(djAutoGain = v) } }
         Option("Átvezetés után a kimenő lemez", null,
             listOf(0 to "Lekerül", 1 to "Megáll", 2 to "Pöröghet tovább"), s.djAfterTransition) { v -> Settings.update { it.copy(djAfterTransition = v) } }
+        Option("Szkreccs karakter", "Feszes: nehéz tányér, azonnal megáll és pontosan áll vissza. Ringó: szíjhajtás, lágy felfutás, hosszú kifutás. Fürge: könnyű tányér, szinte azonnali reakció.",
+            listOf("feszes" to "Feszes", "ringo" to "Ringó", "furge" to "Fürge"), s.djScratchMode) { v -> Settings.update { it.copy(djScratchMode = v) } }
         Option("Kézi átmenet után a kimenő deck", "A crossfader A / B gombjával indított átvezetés végén.",
             listOf(0 to "Lekerül", 1 to "Megáll", 2 to "Pörög"), s.djManualEnd) { v -> Settings.update { it.copy(djManualEnd = v) } }
         Option("A következő szám felrakása", null,

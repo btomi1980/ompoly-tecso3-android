@@ -47,6 +47,8 @@ data class AppSettings(
     val djAfterTransition: Int = 0,
     /** Kezi (A/B gombos) atvezetes utan a kimeno lemez: 0 = lekerul, 1 = megall, 2 = porog tovabb. */
     val djManualEnd: Int = 0,
+    /** Szkreccs-karakter (PC): feszes / ringo / furge. */
+    val djScratchMode: String = "feszes",
     /** Expert Jam: kis hangpuffer (gyors reakcio) vagy a lejatszo alapja. */
     val djLowLatency: Boolean = true,
     /** A kovetkezo szam automatikusan felkerul az ures deckre. */
@@ -92,6 +94,7 @@ object Settings {
             djKeylock = prefs.getBoolean("djKeylock", true),
             djAutoGain = prefs.getInt("djAutoGain", -9),
             djManualEnd = prefs.getInt("djManualEnd", 0),
+            djScratchMode = prefs.getString("djScratchMode", "feszes")!!,
             djLowLatency = prefs.getBoolean("djLowLatency", true),
             djAfterTransition = prefs.getInt("djAfterTransition", if (prefs.getBoolean("djAfterTransitionEject", true)) 0 else 1),
             djAutoLoad = prefs.getBoolean("djAutoLoad", true),
@@ -128,6 +131,7 @@ object Settings {
             .putInt("djAutoGain", s.djAutoGain)
             .putInt("djAfterTransition", s.djAfterTransition)
             .putInt("djManualEnd", s.djManualEnd)
+            .putString("djScratchMode", s.djScratchMode)
             .putBoolean("djLowLatency", s.djLowLatency)
             .putBoolean("djAutoLoad", s.djAutoLoad)
             .putInt("djVinyl", s.djVinyl)

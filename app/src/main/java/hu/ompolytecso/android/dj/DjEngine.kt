@@ -170,6 +170,7 @@ class Deck(val name: Char, ctx: Context) {
             player.playbackParameters = PlaybackParameters(speed, pitch)
         }
         proc.lowDb = eqLow; proc.midDb = eqMid; proc.highDb = eqHigh
+        player.scratchMode = Settings.current.djScratchMode
     }
 
     /** Egy utem (negyed) hossza a szam idejeben. */
