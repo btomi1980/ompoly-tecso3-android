@@ -309,7 +309,7 @@ object DjEngine {
     }
 
     fun loadTo(deck: Deck, t: DjTrack) {
-        if (t.state != DjState.READY) return
+        if (t.state != DjState.READY || t.pcmFile == null) return
         if (deck.playing) return
         queue.remove(t)
         deck.load(t, pickRecord(deck))
