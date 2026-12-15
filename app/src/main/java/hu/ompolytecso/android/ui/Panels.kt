@@ -405,7 +405,7 @@ fun DownloadsPanel(onClose: () -> Unit) {
                                     }
                                     if (!isVideo) PillButton("+ DJ", OmpolyColors.Accent) {
                                         hu.ompolytecso.android.dj.DjEngine.addLocal(uri, titleOfWork(info))
-                                        android.widget.Toast.makeText(ctx, "Felkerült a mixer sorába", android.widget.Toast.LENGTH_SHORT).show()
+                                        Notice.show("Felkerült a mixer sorába · ${titleOfWork(info)}")
                                     }
                                     PillButton("Fájl törlése") { confirmId = id }
                                 }

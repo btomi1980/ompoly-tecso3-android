@@ -294,12 +294,10 @@ object DjEngine {
     // ------------------------------------------------------------ sor
 
     fun addYouTube(url: String, title: String, artist: String, thumb: String?) {
-        if (queue.any { it.source == DjSource.YouTube(url) }) return
         enqueue(DjTrack("yt-${url.hashCode()}-${System.nanoTime()}", title, artist, thumb, DjSource.YouTube(url)))
     }
 
     fun addLocal(uri: Uri, title: String, artist: String = "") {
-        if (queue.any { it.source == DjSource.Local(uri) }) return
         val t = DjTrack("loc-${uri.hashCode()}-${System.nanoTime()}", title, artist, null, DjSource.Local(uri))
         enqueue(t)
         // a fajlba agyazott borito (az MP3-letoltesek is tartalmazzak) es eloado kiolvasasa

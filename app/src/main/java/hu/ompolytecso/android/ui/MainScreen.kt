@@ -238,6 +238,7 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
                 )
             }
         }
+        NoticeHost(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 28.dp, start = 16.dp, end = 16.dp))
         if (showMixer) MixerScreen(onClose = { showMixer = false })
         if (showCredits) CreditsScreen(onClose = { showCredits = false })
         update?.let { UpdateDialog(it) { update = null } }
@@ -612,7 +613,7 @@ private fun ResultCard(hit: SearchHit, controller: MediaController?, selected: B
             }
             CardButton("+ DJ", OmpolyColors.Accent, Modifier.weight(0.85f)) {
                 hu.ompolytecso.android.dj.DjEngine.addYouTube(hit.url, hit.title, hit.uploader, hit.thumbnail)
-                android.widget.Toast.makeText(ctx, "Felkerült a mixer sorába", android.widget.Toast.LENGTH_SHORT).show()
+                Notice.show("Felkerült a mixer sorába · ${hit.title}")
             }
         }
     }
