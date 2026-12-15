@@ -133,7 +133,7 @@ private fun DrawScope.nativePath(path: android.graphics.Path, color: Color, blur
     }
 }
 
-enum class PcGlyph { Play, Pause, Stop, Eject }
+enum class PcGlyph { Play, Reverse, Pause, Stop, Eject }
 
 /**
  * Gepesitett kerek nyomogomb (PC: .v2-transport-panel > button): sotet fem kupola,
@@ -146,8 +146,11 @@ fun PcRoundButton(
     pressed: Boolean = false,
     enabled: Boolean = true,
     size: Dp = 30.dp,
+    /** Lenyomas / elengedes jelzese (pl. a ▶ nyomva tartasa a visszajatszashoz). */
+    onHold: ((Boolean) -> Unit)? = null,
     onClick: () -> Unit
 ) {
+    val hold by rememberUpdatedState(onHold)
     var down by remember { androidx.compose.runtime.mutableStateOf(false) }
     val click by rememberUpdatedState(onClick)
     val en by rememberUpdatedState(enabled)
@@ -157,7 +160,7 @@ fun PcRoundButton(
             .pointerInput(Unit) {
                 detectTapGestures(
                     onPress = {
-                        if (en) { down = true; tryAwaitRelease(); down = false }
+                        if (en) { down = true; hold?.invoke(true); tryAwaitRelease(); down = false; hold?.invoke(false) }
                     },
                     onTap = { if (en) click() }
                 )
@@ -193,6 +196,9 @@ fun PcRoundButton(
         when (glyph) {
             PcGlyph.Play -> {
                 path.moveTo(c.x - g * 0.55f, c.y - g * 0.75f); path.lineTo(c.x + g * 0.8f, c.y); path.lineTo(c.x - g * 0.55f, c.y + g * 0.75f); path.close()
+            }
+            PcGlyph.Reverse -> {
+                path.moveTo(c.x + g * 0.55f, c.y - g * 0.75f); path.lineTo(c.x - g * 0.8f, c.y); path.lineTo(c.x + g * 0.55f, c.y + g * 0.75f); path.close()
             }
             PcGlyph.Pause -> {
                 path.addRect(c.x - g * 0.6f, c.y - g * 0.65f, c.x - g * 0.15f, c.y + g * 0.65f, android.graphics.Path.Direction.CW)

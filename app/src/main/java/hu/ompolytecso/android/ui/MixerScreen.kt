@@ -368,11 +368,31 @@ private fun TransportPanel(d: Deck, compact: Boolean = false) {
     val dur = d.durationMs.coerceAtLeast(1L).toFloat()
     val has = d.track != null
     val buttons: @Composable () -> Unit = {
-        PcRoundButton(PcGlyph.Play, if (d.playing) Pc.LedGreen else Pc.GlyphWhite, pressed = d.playing, enabled = has, size = bs) {
-            if (d.playing) DjEngine.pause(d) else DjEngine.play(d)
+        // ▶: indit; lejatszas kozben nyomva tartva visszafele szol (◀)
+        PcRoundButton(
+            if (d.reverse) PcGlyph.Reverse else PcGlyph.Play,
+            if (d.playing && !d.reverse) Pc.LedGreen else Pc.GlyphWhite,
+            pressed = d.playing && !d.reverse, enabled = has && !d.braking, size = bs,
+            onHold = { down -> if (down) DjEngine.playPress(d) else DjEngine.playRelease(d) }
+        ) {}
+        // ❚❚ / ■: szol -> fekezett szunet (sarga fekezes kozben); all -> a kar vissza (piros, amig visszaer)
+        val square = !d.playing && !d.braking
+        val canStopArm = has && !d.playing && !d.braking && d.armOn
+        PcRoundButton(
+            if (square) PcGlyph.Stop else PcGlyph.Pause,
+            when {
+                d.braking -> Pc.LedYellow
+                d.armReturning -> Pc.LedRed
+                d.playing || canStopArm -> Pc.GlyphWhite
+                else -> Color(0xFF6B7378)
+            },
+            enabled = has && (d.playing || canStopArm || d.armReturning || d.braking), size = bs
+        ) { DjEngine.pauseStopPress(d) }
+        // ⏏: akkor vilagit, amikor a tu mar nincs a lemezen
+        val ejectReady = has && !d.armOn && !d.armReturning
+        PcRoundButton(PcGlyph.Eject, if (ejectReady) Pc.GlyphWhite else Color(0xFF6B7378), enabled = has && !d.armReturning, size = bs) {
+            DjEngine.ejectPress(d)
         }
-        PcRoundButton(PcGlyph.Stop, if (has && !d.playing && !d.armOn) Pc.LedRed else Pc.GlyphWhite, enabled = has, size = bs) { DjEngine.stop(d) }
-        PcRoundButton(PcGlyph.Eject, if (has && !d.playing) Pc.GlyphWhite else Color(0xFF6B7378), enabled = has, size = bs) { DjEngine.eject(d) }
     }
     val slider: @Composable RowScope.() -> Unit = {
         PcSlider(
@@ -570,7 +590,7 @@ private fun Turntable(d: Deck) {
         var last = 0L
         while (d.playing) {
             withFrameNanos { t ->
-                if (last != 0L) angle = (angle + (t - last) / 1e9f * 200f * d.speed * (if (d.backspin) -4f else 1f) + 360f) % 360f
+                if (last != 0L) angle = (angle + (t - last) / 1e9f * 200f * d.speed * (if (d.backspin) -4f else d.spinFactor) + 360f) % 360f
                 last = t
             }
         }

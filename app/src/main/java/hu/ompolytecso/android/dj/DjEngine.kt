@@ -118,6 +118,15 @@ class Deck(val name: Char, ctx: Context) {
     private var loopMsg: androidx.media3.exoplayer.PlayerMessage? = null
     /** Az eppen nyomott effekt (DeckProcessor.FX_*), 0 = nincs. */
     var fxActive by mutableIntStateOf(0)
+    /** Fekezett megallas folyamatban (a PC-s sarga ❚❚). */
+    var braking by mutableStateOf(false)
+    /** A kar uton van vissza a helyere (a PC-s piros ■). */
+    var armReturning by mutableStateOf(false)
+    /** A ▶ nyomva tartasa lejatszas kozben: visszafele szol. */
+    var reverse by mutableStateOf(false)
+    /** A lemez forgasanak szorzoja (fekezeskor 1 -> 0, visszafele -1). */
+    var spinFactor by mutableFloatStateOf(1f)
+    var transportJob: kotlinx.coroutines.Job? = null
     /** Backspin kozben a lemez visszafele porog. */
     var backspin by mutableStateOf(false)
     var spinJob: kotlinx.coroutines.Job? = null
@@ -144,7 +153,7 @@ class Deck(val name: Char, ctx: Context) {
         loopMsg = null
         loopStart = -1L; loopEnd = -1L; loopBeats = 0
     }
-    private var lastSpeed = -1f
+    var lastSpeed = -1f
     private var lastPitch = -1f
 
     val speed: Float get() = 1f + tempo / 100f
@@ -494,6 +503,81 @@ object DjEngine {
     fun pause(d: Deck) {
         d.player.pause()
         if (transitionFrom != null) transitionFrom = null
+    }
+
+    // ---- a PC-s transport: ▶ (nyomva tartva visszafele), ❚❚/■ (fekezes / kar vissza), ⏏
+
+    /** ▶ lenyomva: allo lemeznel indit (a megallas helyerol); szolo lemeznel kis kesleltetessel visszafele jatszik. */
+    fun playPress(d: Deck) {
+        if (d.track == null || d.braking || d.armReturning) return
+        if (!d.playing) { play(d); return }
+        d.transportJob?.cancel()
+        d.transportJob = scope.launch {
+            delay(220)
+            d.reverse = true
+            d.spinFactor = -1f
+            while (true) {
+                delay(40)
+                val p = (d.player.currentPosition - (80 * d.speed).toLong()).coerceAtLeast(0L)
+                d.player.seekTo(p)
+                if (p == 0L) break
+            }
+        }
+    }
+
+    /** ▶ elengedve: a visszajatszas vege, elore megy tovabb onnan. */
+    fun playRelease(d: Deck) {
+        if (!d.reverse) { d.transportJob?.cancel(); d.transportJob = null; return }
+        d.transportJob?.cancel(); d.transportJob = null
+        d.reverse = false
+        d.spinFactor = 1f
+    }
+
+    /** ❚❚ / ■: szolo lemeznel fekezett megallas, allo lemeznel a kar visszamegy a helyere. */
+    fun pauseStopPress(d: Deck) {
+        if (d.track == null || d.braking || d.armReturning) return
+        if (d.playing) scope.launch { brake(d) }
+        else if (d.armOn) scope.launch { parkArm(d) }
+    }
+
+    /** A lemez lefekez (tempo es hangmagassag egyutt esik, mint a bakeliten), aztan all. */
+    private suspend fun brake(d: Deck) {
+        if (!d.playing) return
+        if (transitionFrom != null) transitionFrom = null
+        d.braking = true
+        val v0 = d.speed
+        val steps = 18
+        for (i in 1..steps) {
+            val f = 1f - i / steps.toFloat()
+            val v = (v0 * f).coerceAtLeast(0.12f)
+            d.player.playbackParameters = androidx.media3.common.PlaybackParameters(v, v)
+            d.spinFactor = f
+            delay(38)
+        }
+        d.player.pause()
+        d.lastSpeed = -1f
+        d.applyParams()
+        d.spinFactor = 1f
+        d.braking = false
+    }
+
+    /** A tu felemelkedik es visszamegy a helyere (1,9 mp, mint a PC-n). */
+    private suspend fun parkArm(d: Deck) {
+        if (!d.armOn) return
+        d.armReturning = true
+        d.armOn = false
+        delay(1900)
+        d.armReturning = false
+    }
+
+    /** ⏏: fekez, a kart visszaviszi, es csak utana veszi le a lemezt. */
+    fun ejectPress(d: Deck) {
+        if (d.track == null || d.armReturning) return
+        scope.launch {
+            if (d.playing) brake(d)
+            if (d.armOn) parkArm(d)
+            d.eject()
+        }
     }
 
     fun eject(d: Deck) {
