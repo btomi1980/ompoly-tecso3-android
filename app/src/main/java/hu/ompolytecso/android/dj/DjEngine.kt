@@ -543,7 +543,13 @@ object DjEngine {
     fun pauseStopPress(d: Deck) {
         if (d.track == null || d.braking || d.armReturning) return
         if (d.playing) scope.launch { brake(d) }
-        else if (d.armOn) scope.launch { parkArm(d) }
+        else if (d.armOn) scope.launch {
+            parkArm(d)
+            // a tu felemelese utan a ▶ a szam elejerol indul (mint egy lemezjatszon); a szunet utan nem
+            val start = d.track?.analysis?.startMs ?: 0L
+            d.player.seekTo(start)
+            d.positionMs = start
+        }
     }
 
     /** A lemez lefekez (tempo es hangmagassag egyutt esik, mint a bakeliten), aztan all. */
