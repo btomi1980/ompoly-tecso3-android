@@ -542,13 +542,16 @@ private fun CrossfaderPanel() {
         Modifier.fillMaxWidth().pcBox().padding(horizontal = 10.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("A", color = Pc.Label, fontWeight = FontWeight.Bold, fontSize = 10.sp, fontFamily = PcMono)
+        // A / B: kezi atvezetes erre az oldalra (a LED az atvezetes celjat, illetve a szolo oldalt mutatja)
+        PcPushButton("A", DjEngine.manualTarget === DjEngine.a || (DjEngine.manualTarget == null && DjEngine.crossfader <= 0.02f && DjEngine.a.playing),
+            Modifier.width(30.dp), compact = true, led = false) { DjEngine.manualTransition(DjEngine.a) }
         PcSlider(
             value = DjEngine.crossfader, onChange = { DjEngine.setCrossfaderManual(it) },
             look = plasmaLook("cross", "right", "left"), scale = PcScale.Center, centered = true,
             modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
         )
-        Text("B", color = Pc.Label, fontWeight = FontWeight.Bold, fontSize = 10.sp, fontFamily = PcMono)
+        PcPushButton("B", DjEngine.manualTarget === DjEngine.b || (DjEngine.manualTarget == null && DjEngine.crossfader >= 0.98f && DjEngine.b.playing),
+            Modifier.width(30.dp), compact = true, led = false) { DjEngine.manualTransition(DjEngine.b) }
     }
 }
 
@@ -953,6 +956,8 @@ private fun ColumnScope.MixerSettings(onClose: () -> Unit) {
             listOf(0 to "Ki", -14 to "-14 LUFS", -11 to "-11 LUFS", -9 to "-9 LUFS"), s.djAutoGain) { v -> Settings.update { it.copy(djAutoGain = v) } }
         Option("Átvezetés után a kimenő lemez", null,
             listOf(0 to "Lekerül", 1 to "Megáll", 2 to "Pöröghet tovább"), s.djAfterTransition) { v -> Settings.update { it.copy(djAfterTransition = v) } }
+        Option("Kézi átmenet után a kimenő deck", "A crossfader A / B gombjával indított átvezetés végén.",
+            listOf(0 to "Lekerül", 1 to "Megáll", 2 to "Pörög"), s.djManualEnd) { v -> Settings.update { it.copy(djManualEnd = v) } }
         Option("A következő szám felrakása", null,
             listOf(true to "Automatikusan", false to "Kézzel"), s.djAutoLoad) { v -> Settings.update { it.copy(djAutoLoad = v) } }
         Spacer(Modifier.height(8.dp))

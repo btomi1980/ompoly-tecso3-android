@@ -254,6 +254,10 @@ object DjEngine {
     private var transitionFrom: Deck? = null
     private var transitionStart = 0L
     private var transitionDur = 0L
+    /** A folyamatban levo atvezetes kezi (A/B gombbal inditott). */
+    private var transitionManual = false
+    /** A kezi atvezetes celoldala (a crossfader A/B gombjainak LED-je). */
+    var manualTarget by mutableStateOf<Deck?>(null)
     private var xfFrom = 0f
     private var xfTo = 0f
     // visszakuszas az eredeti tempora
@@ -520,6 +524,8 @@ object DjEngine {
     /** Kezi crossfader-mozgatas: a folyamatban levo automatikus atvezetest atveszi. */
     fun setCrossfaderManual(v: Float) {
         transitionFrom = null
+        transitionManual = false
+        manualTarget = null
         crossfader = v.coerceIn(0f, 1f)
         applyGains()
     }
@@ -562,11 +568,14 @@ object DjEngine {
         // folyamatban levo atvezetes
         transitionFrom?.let { from ->
             val t = ((now - transitionStart).toFloat() / transitionDur).coerceIn(0f, 1f)
-            crossfader = xfFrom + (xfTo - xfFrom) * t
+            crossfader = xfFrom + (xfTo - xfFrom) * smooth(t)
             if (t >= 1f) {
                 transitionFrom = null
-                if (Settings.current.djAfterTransition != 2) from.player.pause()
-                afterOutgoing(from, ended = false)
+                val mode = if (transitionManual) Settings.current.djManualEnd else Settings.current.djAfterTransition
+                if (mode != 2) from.player.pause()
+                if (transitionManual) { if (mode == 0) from.eject() } else afterOutgoing(from, ended = false)
+                transitionManual = false
+                manualTarget = null
                 val to = if (from === a) b else a
                 startTempoReturn(to, now)
             }
@@ -602,7 +611,60 @@ object DjEngine {
         }
     }
 
+    /**
+     * Kezi atvezetes a crossfader A / B gombjaval (a PC-s "Kezi A/B valtas"): ugyanaz a mozdulat,
+     * mint az automixnel (tempo- es hangnem-illesztes, utemre igazitott belepes, lagy gorbe),
+     * csak azonnal indul, nem var a szam vegere.
+     */
+    fun manualTransition(target: Deck) {
+        if (!initialized) return
+        val from = if (target === a) b else a
+        when {
+            target.track == null -> return
+            // mar szol: csak a crossfadert visszuk at szepen
+            target.playing -> {
+                transitionFrom = if (from.playing) from else null
+                if (transitionFrom == null) { glideCrossfader(target); return }
+                transitionManual = true
+                manualTarget = target
+                transitionStart = System.currentTimeMillis()
+                transitionDur = Settings.current.djTransitionSec * 1000L
+                xfFrom = crossfader
+                xfTo = if (target === a) 0f else 1f
+            }
+            // semmi nem szol: elinditjuk es odavisszuk a crossfadert
+            !from.playing -> { play(target); glideCrossfader(target) }
+            else -> {
+                startTransition(from, target, Settings.current.djTransitionSec * 1000L)
+                transitionManual = true
+                manualTarget = target
+            }
+        }
+    }
+
+    /** A crossfader rovid (1,2 mp), lagy atuszasa az adott oldalra, ki- es bevezetes nelkul. */
+    private fun glideCrossfader(target: Deck) {
+        transitionFrom = null
+        manualTarget = target
+        val from = crossfader
+        val to = if (target === a) 0f else 1f
+        scope.launch {
+            val t0 = System.currentTimeMillis()
+            while (true) {
+                val t = ((System.currentTimeMillis() - t0) / 1200f).coerceIn(0f, 1f)
+                crossfader = from + (to - from) * smooth(t)
+                applyGains()
+                if (t >= 1f) break
+                delay(16)
+            }
+            manualTarget = null
+        }
+    }
+
+    private fun smooth(t: Float) = t * t * (3f - 2f * t)
+
     private fun startTransition(from: Deck, to: Deck, durMs: Long) {
+        transitionManual = false
         val s = Settings.current
         // BPM-illesztes (fel/dupla tempot is figyelembe veve), a beallitott tartomanyon belul
         if (s.djBpmSync) {
@@ -615,7 +677,18 @@ object DjEngine {
         }
         if (s.djKeySync) to.keyShift = keySyncShift(from.keyNow, to.track?.analysis?.keyIndex)
         to.applyParams()
-        to.player.seekTo(to.track?.analysis?.startMs ?: 0L)
+        // utemre igazitott belepes: a bejovo szam ugyanabban az utemfazisban indul, mint a kimeno
+        // (a kar leereszkedesenek idejet is beszamitva), igy a ket szam lepesei egybeesnek
+        val toStart = to.track?.analysis?.startMs ?: 0L
+        val fromBeat = from.beatMs.toFloat()
+        val toBeat = to.beatMs.toFloat()
+        val entry = if (from.playing && fromBeat > 0f && toBeat > 0f) {
+            val origin = from.track?.analysis?.startMs ?: 0L
+            val posAtDrop = from.player.currentPosition + (ARM_DROP_MS * from.speed).toLong() - origin
+            val frac = ((posAtDrop.coerceAtLeast(0L) % fromBeat.toLong().coerceAtLeast(1L)) / fromBeat)
+            toStart + (frac * toBeat).toLong()
+        } else toStart
+        to.player.seekTo(entry)
         play(to)
         transitionFrom = from
         transitionStart = System.currentTimeMillis()

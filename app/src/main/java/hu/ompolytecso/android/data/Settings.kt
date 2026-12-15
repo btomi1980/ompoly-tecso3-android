@@ -45,6 +45,8 @@ data class AppSettings(
     /** Atvezetes utan a kimeno lemez lekerul (true) vagy megall (false). */
     /** Atvezetes utan a kimeno lemez: 0 = lekerul, 1 = megall, 2 = nemán tovabb porog. */
     val djAfterTransition: Int = 0,
+    /** Kezi (A/B gombos) atvezetes utan a kimeno lemez: 0 = lekerul, 1 = megall, 2 = porog tovabb. */
+    val djManualEnd: Int = 0,
     /** A kovetkezo szam automatikusan felkerul az ures deckre. */
     val djAutoLoad: Boolean = true,
     /** Lemez a tanyeron: -1 = veletlen, kulonben a lemezlista indexe. */
@@ -87,6 +89,7 @@ object Settings {
             djKeySync = prefs.getBoolean("djKeySync", false),
             djKeylock = prefs.getBoolean("djKeylock", true),
             djAutoGain = prefs.getInt("djAutoGain", -9),
+            djManualEnd = prefs.getInt("djManualEnd", 0),
             djAfterTransition = prefs.getInt("djAfterTransition", if (prefs.getBoolean("djAfterTransitionEject", true)) 0 else 1),
             djAutoLoad = prefs.getBoolean("djAutoLoad", true),
             djVinyl = prefs.getInt("djVinyl", -1),
@@ -121,6 +124,7 @@ object Settings {
             .putBoolean("djKeylock", s.djKeylock)
             .putInt("djAutoGain", s.djAutoGain)
             .putInt("djAfterTransition", s.djAfterTransition)
+            .putInt("djManualEnd", s.djManualEnd)
             .putBoolean("djAutoLoad", s.djAutoLoad)
             .putInt("djVinyl", s.djVinyl)
             .putString("djLight", s.djLight)
