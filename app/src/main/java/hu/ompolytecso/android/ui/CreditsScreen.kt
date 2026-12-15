@@ -108,7 +108,17 @@ private val SECTIONS = listOf(
         CreditItem("Két bakelit-deck automixszel", note = "BPM- és hangnem-illesztés, hangerő-kiegyenlítés, átvezetés"),
         CreditItem("Bakelitek, lemezjátszó, stúdiófények", by = "Ompoly-Tecső 3 (PC) · eXpert miXer"),
         CreditItem("Plazmafény és pontmátrix-kijelző", by = "Ompoly-Tecső 3 (PC) · eXpert miXer",
-            note = "A PC-s fényeffekt és betűkészlet androidra átírva")
+            note = "A PC-s fényeffekt és betűkészlet androidra átírva"),
+        CreditItem("Szkreccs: Feszes · Ringó · Fürge", by = "Ompoly-Tecső 3 (PC) · eXpert miXer",
+            note = "A PC-s tányér- és slipmat-modell androidra átírva"),
+        CreditItem("Ütemkeresés és ütemrács", by = "Ompoly-Tecső 3 (PC) · eXpert miXer",
+            note = "Tempó és az első ütés helye – ehhez igazodik a loop, a slicer, az FX és az átvezetés"),
+        CreditItem("SLICER · LOOP · JUMP · CUE-HOT · FX", by = "Ompoly-Tecső 3 (PC) · eXpert miXer",
+            note = "12 effekt a PC-s görbék szerint, DEPTH-szel"),
+        CreditItem("Lemezfeltétel, lemezelnyelő rés, robotkar", by = "Ompoly-Tecső 3 Android",
+            note = "Az androidos változat saját animációi"),
+        CreditItem("Freeverb", by = "Jezar (Dreampoint)", license = "közkincs",
+            note = "A REVERB effekt alapja, egyszerűsítve")
     )),
     CreditSection("A Credits zenéje", listOf(
         CreditItem("The Secret of Monkey Island – The Carnival", by = "Michael Z. Land · © 1990 LucasArts",
@@ -122,8 +132,8 @@ private val SECTIONS = listOf(
     CreditSection("YouTube és letöltés", listOf(
         CreditItem("NewPipe Extractor", "https://github.com/TeamNewPipe/NewPipeExtractor", "Team NewPipe", "GPLv3"),
         CreditItem("OkHttp", "https://square.github.io/okhttp/", "Square, Inc.", "Apache-2.0"),
-        CreditItem("LAME 3.100", "https://lame.sourceforge.io", "The LAME Project", "LGPL",
-            note = "MP3-kódolás · androidra fordítva a huzongyao/AndroidLameEncoder alapján")
+        CreditItem("LAME 3.100", "https://lame.sourceforge.io", "The LAME Project", "LGPL-2.0+",
+            note = "MP3-kódolás · a LAME forrása a huzongyao/AndroidLameEncoder csomagolásából, saját JNI-réteggel")
     )),
     CreditSection("Lejátszás és átalakítás", listOf(
         CreditItem("AndroidX Media3 · ExoPlayer", "https://developer.android.com/media/media3", "Google", "Apache-2.0"),
@@ -137,11 +147,17 @@ private val SECTIONS = listOf(
         CreditItem("Material Icons", "https://fonts.google.com/icons", "Google", "Apache-2.0"),
         CreditItem("Inter", "https://rsms.me/inter/", "Rasmus Andersson", "SIL Open Font License 1.1"),
         CreditItem("DSEG", "https://www.keshikan.net/fonts-e.html", "keshikan", "SIL Open Font License 1.1"),
-        CreditItem("Day Of The Tentacle betűtípus", by = "Jenny Barck (1997)", note = "A Credits címsorainak betűje")
+        CreditItem("Day Of The Tentacle betűtípus", by = "Jenny Barck (1997)", license = "Freeware, nem kereskedelmi",
+            note = "A Credits címsorainak betűje")
     )),
     CreditSection("Fordítás és kiadás", listOf(
         CreditItem("GitHub Actions", "https://github.com/features/actions", "GitHub", note = "A változatok fordítása"),
-        CreditItem("Gradle · Android NDK · CMake", "https://developer.android.com/ndk", "Gradle Inc. · Google · Kitware", "Apache-2.0 · BSD")
+        CreditItem("Gradle · Android NDK · CMake", "https://developer.android.com/ndk", "Gradle Inc. · Google · Kitware", "Apache-2.0 · BSD"),
+        CreditItem("Kiadás és frissítések", "https://ompolytecso.hu", "ompolytecso.hu", note = "A kiadott változat innen töltődik le és frissül")
+    )),
+    CreditSection("Támogatás", listOf(
+        CreditItem("Stripe", "https://stripe.com", "Stripe, Inc.",
+            note = "A támogatás fizetése a Stripe rendszerén át · a Stripe név és logó a Stripe, Inc. védjegye")
     ))
 )
 
@@ -334,7 +350,7 @@ private fun CreditsBody(open: (String) -> Unit) {
     }
     Text(
         "Az Ompoly-Tecső 3 Android szabad szoftver (GPLv3). " +
-            "A felhasznált komponensek licencei a fenti linkeken olvashatók.",
+            "A felhasznált komponensek licencei a fenti linkeken, illetve a forráskódban olvashatók.",
         color = CMuted, fontSize = 11.sp, lineHeight = 18.sp, textAlign = TextAlign.Center,
         modifier = Modifier.widthIn(max = 480.dp).padding(top = 16.dp)
     )
