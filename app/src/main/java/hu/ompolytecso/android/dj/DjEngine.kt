@@ -87,6 +87,10 @@ class Deck(val name: Char, ctx: Context) {
     var holdSince = 0L
     /** A tartas alatt kezzel kert lemez: a tartas vegen kerul fel. */
     var pendingLoad: DjTrack? = null
+    /** Felulet: a nyitott pad-ful (SLICER, JUMP, LOOP, CUE-HOT, FX) es a hossz-valasztok. */
+    var padTab by mutableStateOf<String?>(null)
+    var padSliceLen by mutableFloatStateOf(1f)
+    var padFxLen by mutableFloatStateOf(1f)
     val proc = DeckProcessor()
 
     /** A deck sajat, PCM-bol jatszo lejatszoja (mintara pontos hurok, SLICER, visszajatszas). */

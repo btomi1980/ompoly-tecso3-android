@@ -213,7 +213,12 @@ fun MixerScreen(onClose: () -> Unit) {
                     DeckBlock(DjEngine.a, Modifier.weight(1f).fillMaxHeight(), compact = true)
                     Column(Modifier.weight(0.9f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         CrossfaderPanel()
-                        QueueBlock(Modifier.weight(1f), lazy = true)
+                        // nyitott pad-ful eseten a lejatszasi lista helyen a pad-panel (A balra, B jobbra)
+                        val openPads = listOf(DjEngine.a, DjEngine.b).filter { it.padTab != null }
+                        if (openPads.isEmpty()) QueueBlock(Modifier.weight(1f), lazy = true)
+                        else Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            for (pd in openPads) CenterPadPanel(pd, Modifier.weight(1f).fillMaxHeight())
+                        }
                     }
                     DeckBlock(DjEngine.b, Modifier.weight(1f).fillMaxHeight(), compact = true)
                 }
@@ -946,7 +951,8 @@ private fun DeckBlock(d: Deck, modifier: Modifier, compact: Boolean) {
         DeckDisplay(d, compact)
         TransportPanel(d)
         TempoRow(d)
-        PadBar(d)
+        // fekvoben a deck csak a fuleket tartja; a pad-panel a kozepso oszlopban nyilik (a lemezjatszo nem zsugorodik)
+        PadBar(d, showContent = false)
     }
 }
 
@@ -1054,19 +1060,27 @@ private fun TempoRow(d: Deck, compact: Boolean = false) {
 
 /** SLICER / JUMP / LOOP / CUE-HOT / FX forrasgombsor, alatta a kivalasztott pad-sor. */
 @Composable
-private fun PadBar(d: Deck) {
-    var tab by remember { mutableStateOf<String?>(null) }
-    var sliceLen by remember { mutableFloatStateOf(1f) }
-    var fxLen by remember { mutableFloatStateOf(1f) }
+private fun PadBar(d: Deck, showContent: Boolean = true) {
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Row(
             Modifier.fillMaxWidth().pcBox().padding(horizontal = 4.dp, vertical = 5.dp),
             horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             for (t in listOf("SLICER", "JUMP", "LOOP", "CUE-HOT", "FX")) {
-                PcPushButton(t, tab == t, Modifier.weight(1f), compact = true, offRed = true) { tab = if (tab == t) null else t }
+                PcPushButton(t, d.padTab == t, Modifier.weight(1f), compact = true, offRed = true) { d.padTab = if (d.padTab == t) null else t }
             }
         }
+        if (showContent) PadContent(d)
+    }
+}
+
+/** A nyitott pad-ful tartalma (allo nezetben a deck alatt, fekvoben a kozepso oszlopban). */
+@Composable
+private fun PadContent(d: Deck) {
+    val tab = d.padTab
+    var sliceLen by d::padSliceLen
+    var fxLen by d::padFxLen
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         when (tab) {
             "JUMP" -> PadRow(listOf("8 ◀", "4 ◀", "▶ 4", "▶ 8")) { i -> DjEngine.jump(d, listOf(-8, -4, 4, 8)[i]) }
             "LOOP" -> PadRow(listOf("1", "2", "4", "8"), active = listOf(1, 2, 4, 8).indexOf(d.loopBeats)) { i ->
@@ -1092,6 +1106,22 @@ private fun PadBar(d: Deck) {
                 }
             }
         }
+    }
+}
+
+/** Fekvo nezet: egy deck pad-panelje a kozepso oszlopban, fejleccel (melyik deck, melyik ful, bezaras). */
+@Composable
+private fun CenterPadPanel(d: Deck, modifier: Modifier) {
+    Column(modifier.pcBox().padding(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "${d.name} · ${d.padTab ?: ""}", color = if (d.name == 'A') Ex.Orange else Color(0xFF6E9BFF),
+                fontSize = 9.sp, fontFamily = PcMono, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp
+            )
+            Spacer(Modifier.weight(1f))
+            Text("✕", color = Ex.Muted, fontSize = 12.sp, modifier = Modifier.clip(CircleShape).clickable { d.padTab = null }.padding(horizontal = 6.dp))
+        }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { PadContent(d) }
     }
 }
 
