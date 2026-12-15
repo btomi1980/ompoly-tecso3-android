@@ -82,6 +82,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.positionInRoot
@@ -661,6 +663,32 @@ private fun ArmDepartFlight(d: Deck, f: hu.ompolytecso.android.dj.VinylDepart, o
     val cy = sy + (ty - sy) * c
     val s = sink.value
     val lift = with(density) { (14.dp * liftA.value * (1f - s)).toPx() }
+    // a robotkar: valall- es konyokizulettel (2 szegmens), krom hengerek arnyekkal
+    val gripPt = Offset(cx, cy - R * (1f - 0.16f * s))
+    val startPt = Offset(sx, sy - R)
+    val armEnd = when {
+        reach.value < 1f -> hub + (startPt - hub) * reach.value
+        retract.value > 0f -> gripPt + (hub - gripPt) * retract.value
+        else -> gripPt
+    }
+    val segL = remember(f) { maxOf((startPt - hub).getDistance(), (Offset(tx, ty - R) - hub).getDistance()) * 0.56f }
+    // milyen magasan jar a kar vege (a lemez felemelesevel egyutt) - ebbol az arnyek tavolsaga es a parallaxis
+    val height = (if (reach.value < 1f) 0.35f else 0.35f + 0.65f * liftA.value) * (1f - s * 0.6f) * (1f - retract.value)
+    val jawOpen = 1f - grip.value
+    val showArm = retract.value < 1f
+    val elbow = armElbow(hub, armEnd, segL)
+    // 1. reteg (a lemez ALATT): a kar arnyeka es az also pofa
+    if (showArm) Canvas(Modifier.fillMaxSize()) {
+        drawIntoCanvas { cv ->
+            val nc = cv.nativeCanvas
+            val sh = Offset(2.dp.toPx() + 9.dp.toPx() * height, 3.dp.toPx() + 11.dp.toPx() * height)
+            val blur = 1.5.dp.toPx() + 3.dp.toPx() * height
+            rodShadow(nc, hub + sh * 0.25f, elbow + sh * 0.7f, 3.2.dp.toPx(), blur)
+            rodShadow(nc, elbow + sh * 0.7f, armEnd + sh, 2.6.dp.toPx(), blur)
+            // also pofa: a lemez alatt, csak a szelen tul latszik
+            jaw(nc, armEnd, armEnd - hub, 1f, this)
+        }
+    }
     // a mely res: sullyedeskor a lemez sotetedik es (perspektivaban) kicsit kisebb lesz
     if (s < 1f) {
         FlyingDisc(f.record, cx, cy, size * (1f - 0.16f * s), f.angle, lift, flip = flip.value, dim = s, alpha = 1f - s * s)
@@ -674,41 +702,136 @@ private fun ArmDepartFlight(d: Deck, f: hu.ompolytecso.android.dj.VinylDepart, o
             }
         }
     }
-    // a robotkar: krom, teleszkopos, ket ujjal a vegen
-    val gripPt = Offset(cx, cy - R * (1f - 0.16f * s))
-    val startPt = Offset(sx, sy - R)
-    val armEnd = when {
-        reach.value < 1f -> hub + (startPt - hub) * reach.value
-        retract.value > 0f -> gripPt + (hub - gripPt) * retract.value
-        else -> gripPt
-    }
-    if (retract.value < 1f) Canvas(Modifier.fillMaxSize()) {
-        val v = armEnd - hub
-        val len = v.getDistance()
-        if (len < 1f) return@Canvas
-        val dir = v / len
-        val nrm = Offset(-dir.y, dir.x)
-        val w = 2.6.dp.toPx()
-        // arnyek
-        drawLine(Color.Black.copy(alpha = 0.35f), hub + Offset(2f, 3f), armEnd + Offset(2f, 3f), w + 1.5f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-        // ket szegmensu teleszkop: vastagabb also, vekonyabb felso cso
-        val mid = hub + v * 0.55f
-        drawLine(Brush.linearGradient(listOf(Color(0xFF5E6562), Color(0xFFEFF2F1), Color(0xFF6A716E)), start = hub - nrm * w, end = hub + nrm * w),
-            hub, mid, w * 1.25f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-        drawLine(Brush.linearGradient(listOf(Color(0xFF5E6562), Color(0xFFF6F8F7), Color(0xFF6A716E)), start = mid - nrm * w, end = mid + nrm * w),
-            mid, armEnd, w * 0.85f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-        drawCircle(Color(0xFF2A2F2D), w * 0.75f, mid)
-        drawCircle(Color(0xFFCDD2D0), w * 0.45f, mid)
-        // fogo: ket ujj a lemez szele korul (nyitva / zarva)
-        val open = (1f - grip.value) * 3.2.dp.toPx() + 1.1.dp.toPx()
-        val fl = 5.dp.toPx()
-        for (sgn in listOf(-1f, 1f)) {
-            val base = armEnd + nrm * (open * sgn)
-            drawLine(Color(0xFFDDE2E0), armEnd, base, 1.6.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
-            drawLine(Color(0xFFDDE2E0), base, base + dir * fl, 1.6.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+    // 2. reteg (a lemez FELETT): hengerek, izuletek, fej, felso pofa
+    if (showArm) Canvas(Modifier.fillMaxSize()) {
+        drawIntoCanvas { cv ->
+            val nc = cv.nativeCanvas
+            // talpazat: lapos, forgo torony
+            sphere(nc, hub, 5.4.dp.toPx(), true)
+            rod(nc, hub, elbow, 3.2.dp.toPx())
+            sphere(nc, elbow, 3.6.dp.toPx(), false)
+            val k = 1f + 0.1f * height   // a kozelebbi (magasabban jaro) alkar kicsit nagyobbnak latszik
+            rod(nc, elbow, armEnd, 2.6.dp.toPx() * k)
+            gripperHead(nc, armEnd, armEnd - elbow, k, this)
+            // felso pofa: nyitaskor felemelkedik (parallaxis + arnyek)
+            val lift = Offset(-1f, -1.2f) * (jawOpen * 3.dp.toPx())
+            jaw(nc, armEnd + lift, armEnd - elbow, k, this, shadowLift = jawOpen)
         }
-        drawCircle(Color(0xFF8A918E), 1.6.dp.toPx(), armEnd)
     }
+}
+
+/** Konyok helye ket egyforma szegmensnel (a konyok mindig a kepernyo teteje fele hajlik). */
+private fun armElbow(s: Offset, t: Offset, l: Float): Offset {
+    val v = t - s
+    val d = v.getDistance().coerceIn(0.001f, l * 1.998f)
+    val base = kotlin.math.atan2(v.y, v.x)
+    val a = kotlin.math.acos((d / (2 * l)).coerceIn(-1f, 1f))
+    val e1 = s + Offset(kotlin.math.cos(base + a), kotlin.math.sin(base + a)) * l
+    val e2 = s + Offset(kotlin.math.cos(base - a), kotlin.math.sin(base - a)) * l
+    return if (e1.y < e2.y) e1 else e2
+}
+
+private fun shadowPaint(blur: Float) = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+    color = android.graphics.Color.argb(110, 0, 0, 0)
+    if (blur > 0.5f) maskFilter = android.graphics.BlurMaskFilter(blur, android.graphics.BlurMaskFilter.Blur.NORMAL)
+}
+
+private fun rodShadow(nc: android.graphics.Canvas, a: Offset, b: Offset, r: Float, blur: Float) {
+    val p = shadowPaint(blur).apply { strokeWidth = r * 2; strokeCap = android.graphics.Paint.Cap.ROUND; style = android.graphics.Paint.Style.STROKE }
+    nc.drawLine(a.x, a.y, b.x, b.y, p)
+}
+
+/** Krom henger felulnezetben: keresztiranyu fem-szinatmenet, csillanassal, lekerekitett vegekkel. */
+private fun rod(nc: android.graphics.Canvas, a: Offset, b: Offset, r: Float) {
+    val v = b - a
+    val len = v.getDistance()
+    if (len < 0.5f) return
+    nc.save()
+    nc.translate(a.x, a.y)
+    nc.rotate(Math.toDegrees(kotlin.math.atan2(v.y, v.x).toDouble()).toFloat())
+    val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    p.shader = android.graphics.LinearGradient(
+        0f, -r, 0f, r,
+        intArrayOf(0xFF2E3331.toInt(), 0xFF8E9693.toInt(), 0xFFFAFCFB.toInt(), 0xFFC3CAC7.toInt(), 0xFF6B7370.toInt(), 0xFF262A29.toInt()),
+        floatArrayOf(0f, 0.18f, 0.32f, 0.5f, 0.78f, 1f), android.graphics.Shader.TileMode.CLAMP
+    )
+    nc.drawRoundRect(0f, -r, len, r, r, r, p)
+    // kontur, hogy elvaljon a hattertol
+    val o = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        style = android.graphics.Paint.Style.STROKE; strokeWidth = r * 0.12f; color = 0x66000000
+    }
+    nc.drawRoundRect(0f, -r, len, r, r, r, o)
+    nc.restore()
+}
+
+/** Gomb-izulet (felulrol): balra-fent csillano fem gomb, a talpazatnal sotet peremmel es csavarokkal. */
+private fun sphere(nc: android.graphics.Canvas, c: Offset, r: Float, base: Boolean) {
+    val sp = shadowPaint(r * 0.5f)
+    nc.drawCircle(c.x + r * 0.25f, c.y + r * 0.35f, r * 1.05f, sp)
+    val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    p.shader = android.graphics.RadialGradient(
+        c.x - r * 0.35f, c.y - r * 0.4f, r * 1.5f,
+        intArrayOf(0xFFFFFFFF.toInt(), 0xFFC9CFCC.toInt(), 0xFF6C7471.toInt(), 0xFF1E2221.toInt()),
+        floatArrayOf(0f, 0.25f, 0.65f, 1f), android.graphics.Shader.TileMode.CLAMP
+    )
+    nc.drawCircle(c.x, c.y, r, p)
+    if (base) {
+        val ring = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            style = android.graphics.Paint.Style.STROKE; strokeWidth = r * 0.16f; color = 0xAA111413.toInt()
+        }
+        nc.drawCircle(c.x, c.y, r * 0.62f, ring)
+        val bolt = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF3A403E.toInt() }
+        for (i in 0 until 4) {
+            val an = Math.PI / 4 + i * Math.PI / 2
+            nc.drawCircle(c.x + (kotlin.math.cos(an) * r * 0.82f).toFloat(), c.y + (kotlin.math.sin(an) * r * 0.82f).toFloat(), r * 0.09f, bolt)
+        }
+    }
+}
+
+/** A fogofej: kis hasab a kar vegen (a pofak tartoja). */
+private fun gripperHead(nc: android.graphics.Canvas, end: Offset, dirV: Offset, k: Float, d: androidx.compose.ui.unit.Density) {
+    val len = dirV.getDistance(); if (len < 0.5f) return
+    val w = with(d) { 4.4.dp.toPx() } * k
+    val l = with(d) { 5.dp.toPx() } * k
+    nc.save()
+    nc.translate(end.x, end.y)
+    nc.rotate(Math.toDegrees(kotlin.math.atan2(dirV.y, dirV.x).toDouble()).toFloat())
+    val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    p.shader = android.graphics.LinearGradient(0f, -w, 0f, w,
+        intArrayOf(0xFF3A403E.toInt(), 0xFFE3E8E6.toInt(), 0xFF9AA19E.toInt(), 0xFF2A2F2D.toInt()),
+        floatArrayOf(0f, 0.3f, 0.6f, 1f), android.graphics.Shader.TileMode.CLAMP)
+    nc.drawRoundRect(-l, -w, l * 0.15f, w, w * 0.35f, w * 0.35f, p)
+    val o = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        style = android.graphics.Paint.Style.STROKE; strokeWidth = w * 0.1f; color = 0x77000000
+    }
+    nc.drawRoundRect(-l, -w, l * 0.15f, w, w * 0.35f, w * 0.35f, o)
+    // piros jelzo-csik a fejen
+    val red = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFC2453A.toInt() }
+    nc.drawRect(-l * 0.75f, -w * 0.12f, -l * 0.45f, w * 0.12f, red)
+    nc.restore()
+}
+
+/** Egy pofa: a fejbol elore nyulo, lapos, gumipapucsos ujj (a lemez szelere csippent). */
+private fun jaw(nc: android.graphics.Canvas, end: Offset, dirV: Offset, k: Float, d: androidx.compose.ui.unit.Density, shadowLift: Float = 0f) {
+    val len = dirV.getDistance(); if (len < 0.5f) return
+    val w = with(d) { 2.6.dp.toPx() } * k
+    val l = with(d) { 7.dp.toPx() } * k
+    nc.save()
+    nc.translate(end.x, end.y)
+    nc.rotate(Math.toDegrees(kotlin.math.atan2(dirV.y, dirV.x).toDouble()).toFloat())
+    if (shadowLift > 0f) {
+        val sp = shadowPaint(with(d) { 1.2.dp.toPx() })
+        nc.drawRoundRect(0f + shadowLift * w, -w + shadowLift * w * 1.2f, l + shadowLift * w, w + shadowLift * w * 1.2f, w * 0.6f, w * 0.6f, sp)
+    }
+    val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    p.shader = android.graphics.LinearGradient(0f, -w, 0f, w,
+        intArrayOf(0xFF4A504E.toInt(), 0xFFF2F5F4.toInt(), 0xFFAEB5B2.toInt(), 0xFF333836.toInt()),
+        floatArrayOf(0f, 0.3f, 0.65f, 1f), android.graphics.Shader.TileMode.CLAMP)
+    nc.drawRoundRect(0f, -w, l, w, w * 0.6f, w * 0.6f, p)
+    // fekete gumipapucs a hegyen
+    val rub = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF151716.toInt() }
+    nc.drawRoundRect(l * 0.62f, -w * 0.85f, l, w * 0.85f, w * 0.5f, w * 0.5f, rub)
+    nc.restore()
 }
 
 /** Allo nezet: lemezjatszo + fader egy sorban (B-nel tukrozve), alatta a HI / MID / LO. */
