@@ -77,6 +77,8 @@ class DjTrack(
 
 @OptIn(UnstableApi::class)
 class Deck(val name: Char, ctx: Context) {
+    /** A lemez kepi szoge (csak a feluletnek), hogy kepernyovaltaskor ne nullazodjon. */
+    var uiAngle = 0f
     val proc = DeckProcessor()
 
     /** A deck sajat, PCM-bol jatszo lejatszoja (mintara pontos hurok, SLICER, visszajatszas). */

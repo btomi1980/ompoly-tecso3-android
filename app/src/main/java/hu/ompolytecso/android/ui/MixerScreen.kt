@@ -68,6 +68,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -590,7 +591,9 @@ private const val ARM_INNER = 38.5f
 @Composable
 private fun Turntable(d: Deck) {
     val s by Settings.state.collectAsState()
-    var angle by remember { mutableFloatStateOf(0f) }
+    // a lemez szoge a deckben el, igy a beallitasokbol visszaterve sem ugrik nullara
+    var angle by remember { mutableFloatStateOf(d.uiAngle) }
+    DisposableEffect(d) { onDispose { d.uiAngle = angle } }
     var handOn by remember { mutableStateOf(false) }
     // a lemez forgasa: lejatszaskor a tempoval; szkreccs utan a lemez valodi (fizikai) sebessegevel;
     // amig a kez rajta van, a kez forgatja (lasd lent)
@@ -615,7 +618,9 @@ private fun Turntable(d: Deck) {
     // (50%-nal a kar is a hasznos ut feleben jar). A szogek a lemez itteni meretehez
     // vannak atszamolva, a forgaspont a PC-s 84,2% / 24,5%.
     val target = if (d.track != null && d.armOn && d.durationMs > 0) ARM_OUTER + progress * (ARM_INNER - ARM_OUTER) else 0f
-    val armAnim = remember { androidx.compose.animation.core.Animatable(0f) }
+    // a kar ott jelenik meg, ahol a lejatszas szerint allnia kell (nincs ujabb tuletetel-animacio,
+    // ha a kepernyo csak ujra felepul, pl. a beallitasokbol visszaterve)
+    val armAnim = remember { androidx.compose.animation.core.Animatable(target) }
     LaunchedEffect(target) {
         val diff = target - armAnim.value
         when {
