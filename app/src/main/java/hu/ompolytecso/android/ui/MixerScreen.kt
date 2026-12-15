@@ -1100,10 +1100,26 @@ private fun PadContent(d: Deck) {
                 }
             }
             "FX" -> {
-                LengthRow(listOf(0.25f to "1/4", 0.5f to "1/2", 1f to "1", 2f to "2", 4f to "4"), fxLen) { fxLen = it }
+                LengthRow(listOf(0.25f to "1/4", 0.5f to "1/2", 1f to "1", 2f to "2", 4f to "4"), fxLen) {
+                    fxLen = it
+                    // a futo effekt azonnal az uj hosszal megy tovabb
+                    if (d.fxActive != 0) DjEngine.fxOn(d, d.fxActive, it)
+                }
+                // DEPTH (PC: CUT FX melyseg)
+                Row(Modifier.fillMaxWidth().pcBox().padding(horizontal = 6.dp, vertical = 3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("DEPTH", color = Pc.Label, fontSize = 7.sp, fontFamily = PcMono, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    PcSlider(
+                        value = d.fxDepth, onChange = { v -> d.fxDepth = v; d.proc.fxDepth = v },
+                        look = plasmaLook("tempo${d.name}"), modifier = Modifier.weight(1f).height(22.dp)
+                    )
+                    Text("${(d.fxDepth * 100).toInt()}%", color = Ex.Text, fontSize = 8.sp, fontFamily = PcMono,
+                        modifier = Modifier.width(30.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                }
                 val fx = DeckProcessor.FX_LIST
+                // koppintasra be / ki (mint a PC-n): masik gombra atvalt, ugyanarra kikapcsol
                 HoldGrid(fx.map { it.second }, 4, active = { i -> d.fxActive == fx[i].first }) { i, down ->
-                    if (down) DjEngine.fxOn(d, fx[i].first, fxLen) else DjEngine.fxOff(d, fx[i].first)
+                    if (down) DjEngine.fxToggle(d, fx[i].first, fxLen)
                 }
             }
         }

@@ -91,6 +91,8 @@ class Deck(val name: Char, ctx: Context) {
     var padTab by mutableStateOf<String?>(null)
     var padSliceLen by mutableFloatStateOf(1f)
     var padFxLen by mutableFloatStateOf(1f)
+    /** FX DEPTH (PC: 82% alap). */
+    var fxDepth by mutableFloatStateOf(0.82f)
     val proc = DeckProcessor()
 
     /** A deck sajat, PCM-bol jatszo lejatszoja (mintara pontos hurok, SLICER, visszajatszas). */
@@ -463,13 +465,14 @@ object DjEngine {
         d.player.seekTo(back.coerceIn(0L, d.durationMs))
     }
 
-    // ---- FX: nyomva tartva szol; a hossz utemben (1/4 .. 4), az utemracshoz igazitva
+    // ---- FX (a PC szerint): koppintasra be / ki (nem kell nyomva tartani), a hossz utemben
+    // (1/4 .. 4), az utemracshoz igazitva; a DEPTH a deck sajat melysege
     fun fxOn(d: Deck, type: Int, beats: Float) {
         if (d.track == null) return
-        if (type == DeckProcessor.FX_BACKSPIN) { startBackspin(d, beats); return }
         val periodMs = (d.beatD * beats).coerceAtLeast(20.0)
         val rel = d.player.positionExact - d.gridMs
         val phaseMs = ((rel % periodMs) + periodMs) % periodMs
+        d.proc.fxDepth = d.fxDepth
         d.proc.fxOffset = (phaseMs / 1000.0 / d.speed).toFloat()
         d.proc.fxPeriod = (periodMs / 1000.0 / d.speed).toFloat()
         d.proc.fxType = type
@@ -477,44 +480,12 @@ object DjEngine {
     }
 
     fun fxOff(d: Deck, type: Int) {
-        if (type == DeckProcessor.FX_BACKSPIN) { stopBackspin(d); return }
         if (d.fxActive == type) { d.proc.fxType = 0; d.fxActive = 0 }
     }
 
-    /** Backspin: a lemez gyorsulva visszapörög (a hang visszafele "szaggat"), a hossz utan elnemul. */
-    private fun startBackspin(d: Deck, beats: Float) {
-        if (!d.playing || d.backspin) return
-        val p0 = d.player.currentPosition
-        val t0 = android.os.SystemClock.elapsedRealtime()
-        d.spinFrom = p0 to t0
-        d.backspin = true
-        d.fxActive = DeckProcessor.FX_BACKSPIN
-        val lenMs = (d.beatMs * beats / d.speed).toLong().coerceAtLeast(150L)
-        // a mar lejatszott hang visszafele, gyorsulva (1x -> 4x), a hossz vegen elnemul
-        d.spinJob = scope.launch {
-            var v = 1f
-            d.player.rateMul = -v
-            while (true) {
-                delay(30)
-                val el = android.os.SystemClock.elapsedRealtime() - t0
-                if (el >= lenMs) { d.proc.fxType = DeckProcessor.FX_MUTE; d.player.rateMul = 0f; break }
-                v = (v * 1.12f).coerceAtMost(4f)
-                d.player.rateMul = -v
-            }
-        }
-    }
-
-    private fun stopBackspin(d: Deck) {
-        if (!d.backspin) return
-        d.spinJob?.cancel(); d.spinJob = null
-        d.backspin = false
-        d.player.rateMul = 1f
-        d.proc.fxType = 0
-        d.fxActive = 0
-        val (p0, t0) = d.spinFrom ?: return
-        d.spinFrom = null
-        val back = p0 + ((android.os.SystemClock.elapsedRealtime() - t0) * d.speed).toLong()
-        d.player.seekTo(back.coerceIn(0L, d.durationMs))
+    /** PC: toggleCutFx - ugyanarra koppintva kikapcsol, masikra atvalt. */
+    fun fxToggle(d: Deck, type: Int, beats: Float) {
+        if (d.fxActive == type) fxOff(d, type) else fxOn(d, type, beats)
     }
 
     fun pause(d: Deck) {
