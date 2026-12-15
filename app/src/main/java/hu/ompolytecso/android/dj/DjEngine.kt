@@ -85,6 +85,17 @@ class Deck(val name: Char, ctx: Context) {
         ): AudioSink = DefaultAudioSink.Builder(context)
             .setAudioProcessors(arrayOf(proc))
             .setEnableAudioTrackPlaybackParams(true)
+            .apply {
+                // Alacsony keses: kis kimeneti puffer (~80-120 ms), igy a visszajatszas, az FX, a SLICER
+                // es az EQ szinte azonnal hallatszik. "Normal": a lejatszo alapja (~250-750 ms).
+                if (Settings.current.djLowLatency) setAudioTrackBufferSizeProvider(
+                    androidx.media3.exoplayer.audio.DefaultAudioTrackBufferSizeProvider.Builder()
+                        .setMinPcmBufferDurationUs(80_000)
+                        .setMaxPcmBufferDurationUs(120_000)
+                        .setPcmBufferMultiplicationFactor(1)
+                        .build()
+                )
+            }
             .build()
     }.setEnableAudioTrackPlaybackParams(true))
         // a ket deck egyszerre szol: a hangfokuszt mi kezeljuk (nem veszik el egymastol)
