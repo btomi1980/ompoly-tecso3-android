@@ -1094,7 +1094,7 @@ private fun PadContent(d: Deck) {
             "SLICER" -> {
                 // 8 szelet nyomva tartva; a szamlalo LED mutatja, hol jar a lejatszas
                 val cur = if (d.playing) DjEngine.slicerCurrentSlot(d) else -1
-                LengthRow(listOf(0.5f to "1/2", 1f to "1", 2f to "2"), sliceLen) { sliceLen = it }
+                LengthRow(listOf(1f to "1", 2f to "2", 3f to "3", 4f to "4"), sliceLen) { sliceLen = it }
                 HoldGrid((1..8).map { "$it" }, 4, active = { i -> d.slicerSlot == i || (d.slicerSlot < 0 && cur == i) }) { i, down ->
                     if (down) DjEngine.slicerDown(d, i, sliceLen) else DjEngine.slicerUp(d, i)
                 }
