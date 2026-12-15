@@ -745,12 +745,25 @@ object DjEngine {
         val toStart = to.track?.analysis?.startMs ?: 0L
         val fromBeat = from.beatMs.toFloat()
         val toBeat = to.beatMs.toFloat()
+        // A PC-hez hasonloan: ha a bejovo lemez mar a szam kozepen all (megallitottak), ott folytatja,
+        // csak a legkozelebbi utemfazisra igazitva (+-fel utem). Az elejerol csak akkor indul, ha meg
+        // az elejen all, vagy mar olyan kozel van a vegehez, hogy az atmenet sem ferne bele.
+        val cur = to.player.currentPosition
+        val dur = to.durationMs
+        val midTrack = cur > toStart + 500 && (dur <= 0 || dur - cur > durMs + 5_000)
+        val base = if (midTrack) cur else toStart
         val entry = if (from.playing && fromBeat > 0f && toBeat > 0f) {
             val origin = from.track?.analysis?.startMs ?: 0L
             val posAtDrop = from.player.currentPosition + (ARM_DROP_MS * from.speed).toLong() - origin
             val frac = ((posAtDrop.coerceAtLeast(0L) % fromBeat.toLong().coerceAtLeast(1L)) / fromBeat)
-            toStart + (frac * toBeat).toLong()
-        } else toStart
+            if (midTrack) {
+                val myPhase = (((base - toStart).toFloat() / toBeat) % 1f + 1f) % 1f
+                var diff = frac - myPhase
+                if (diff > 0.5f) diff -= 1f
+                if (diff < -0.5f) diff += 1f
+                (base + (diff * toBeat).toLong()).coerceIn(0L, if (dur > 0) dur - 1 else Long.MAX_VALUE)
+            } else toStart + (frac * toBeat).toLong()
+        } else base
         to.player.seekTo(entry)
         play(to)
         transitionFrom = from
