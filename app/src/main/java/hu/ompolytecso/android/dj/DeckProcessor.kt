@@ -37,6 +37,9 @@ class DeckProcessor : BaseAudioProcessor() {
     @Volatile var fxPeriod = 0.5f
     /** Az utemracshoz igazitas: az effekt periodusan belul hol jar most a szam (mp). */
     @Volatile var fxOffset = 0f
+    /** Minden fxOn noveli: a processzor ebbol tudja, hogy a fazist ujra kell igazitani (pl. hosszvaltasnal). */
+    @Volatile var fxGen = 0
+    private var fxGenSeen = 0
     /**
      * Visszajatszas: 0 = ki; > 0 = a mar lejatszott hang visszafele, ekkora sebesseggel
      * (1 = valos ido, a backspinnel gyorsul). Az utolso ~12 mp-et folyamatosan felvesszuk.
@@ -98,6 +101,12 @@ class DeckProcessor : BaseAudioProcessor() {
     private val svfLow = DoubleArray(2); private val svfBand = DoubleArray(2)
     private val ph = Array(2) { DoubleArray(4) }; private val phOut = DoubleArray(2)
     private val hold = DoubleArray(2); private var holdN = 0
+    private val frameIn = DoubleArray(2)
+    private var lastL = 0.0; private var lastR = 0.0
+    // FILTER: RBJ alulatereszto, 16 mintankent ujraszamolt egyutthatokkal
+    private val flX1 = DoubleArray(2); private val flX2 = DoubleArray(2)
+    private val flY1 = DoubleArray(2); private val flY2 = DoubleArray(2)
+    private var flB0 = 1.0; private var flB1 = 0.0; private var flB2 = 0.0; private var flA1 = 0.0; private var flA2 = 0.0
     private val vinLp = DoubleArray(2)
     // Lo-Fi alulatereszto (RBJ biquad) allapota csatornankent
     private val lfX1 = DoubleArray(2); private val lfX2 = DoubleArray(2)
@@ -115,7 +124,7 @@ class DeckProcessor : BaseAudioProcessor() {
     private var revLeft = 0.0        // ennyi keret van meg a felvetelben visszafele
 
     private fun ensureDelay() {
-        val need = (rate * 2.6).toInt()
+        val need = (rate * 3.9).toInt()   // az ECHO a PC-n 3,8 mp-ig kesleltet
         if (dl[0].size != need) { dl = Array(2) { FloatArray(need) }; dlPos = 0 }
     }
 
@@ -125,45 +134,78 @@ class DeckProcessor : BaseAudioProcessor() {
         combs.forEach { l -> l.forEach { it.clear() } }; aps.forEach { l -> l.forEach { it.clear() } }
         svfLow.fill(0.0); svfBand.fill(0.0); ph.forEach { it.fill(0.0) }; phOut.fill(0.0); vinLp.fill(0.0)
         lfX1.fill(0.0); lfX2.fill(0.0); lfY1.fill(0.0); lfY2.fill(0.0)
+        flX1.fill(0.0); flX2.fill(0.0); flY1.fill(0.0); flY2.fill(0.0)
     }
 
     /** Egy minta az effekten at (c: csatorna, t: mp az effekt eleje ota, p: periodus mp). */
     private fun fx(type: Int, c: Int, x: Double, t: Double, p: Double): Double {
         val ph01 = (t / p) % 1.0
         return when (type) {
-            FX_CHOPPA -> x * gate((t / (p / 4)) % 1.0)
-            FX_CUT -> x * gate(ph01)
-            FX_PAN -> {
-                val a = (0.5 + 0.5 * sin(2 * PI * t / p)) * PI / 2
-                if (channels == 1) x else if (c == 0) x * cos(a) * 1.41 else x * sin(a) * 1.41
+            // ---- kapuk: a PC cutFxGainAt gorbei (a DEPTH a tiszta-effektes keverekben: low = 1 - depth)
+            FX_CHOPPA -> {
+                val pattern = CHOPPA
+                val scaled = ph01 * 8
+                val idx = scaled.toInt() % 8
+                val local = scaled - kotlin.math.floor(scaled)
+                val cur = pattern[idx]; val next = pattern[(idx + 1) % 8]
+                val blend = if (local > 0.84) smooth((local - 0.84) / 0.16) else 0.0
+                x * (cur + (next - cur) * blend)
             }
-            FX_PUMPER -> x * (0.12 + 0.88 * sqrt(ph01))
+            FX_CUT -> x * when {
+                ph01 < 0.46 -> 1.0
+                ph01 < 0.54 -> 1 - smooth((ph01 - 0.46) / 0.08)
+                ph01 < 0.94 -> 0.0
+                else -> smooth((ph01 - 0.94) / 0.06)
+            }
+            FX_PUMPER -> x * (if (ph01 < 0.12) 0.0 else smooth((ph01 - 0.12) / 0.68))
+            // PC: StereoPanner, pan = sin(2*pi*fazis) * DEPTH (itt belul kezelve)
+            FX_PAN -> {
+                if (channels == 1) x else {
+                    val pan = sin(2 * PI * ph01) * fxDepth
+                    // a Web Audio StereoPanner sztereo jelre: a tulso oldal atfolyik
+                    val l = lastL; val r = lastR
+                    if (pan <= 0) {
+                        val a = (pan + 1) * PI / 2
+                        if (c == 0) l + r * cos(a) else r * sin(a)
+                    } else {
+                        val a = pan * PI / 2
+                        if (c == 0) l * cos(a) else r + l * sin(a)
+                    }
+                }
+            }
             FX_ECHO -> x + echo(c, x, p)
             FX_REVERB -> {
                 var wet = 0.0
                 for (cb in combs[c]) wet += cb.process(x * 0.25)
                 for (ap in aps[c]) wet = ap.process(wet)
-                x * 0.75 + wet * 0.55
+                // PC: tiszta 1 - 0,18*d, zengo 0,85*d (itt belul kezelve)
+                x * (1 - 0.18 * fxDepth) + wet * 0.85 * fxDepth
             }
             FX_FILTER -> {
-                // alulatereszto soepres: nyitva -> 250 Hz -> nyitva, egy periodus alatt
-                val tri = if (ph01 < 0.5) ph01 * 2 else (1 - ph01) * 2
-                val fc = 18000.0 * (250.0 / 18000.0).pow(tri)
-                val f = 2 * sin(PI * (fc / rate).coerceAtMost(0.24))
-                val q = 0.6
-                svfLow[c] += f * svfBand[c]
-                val high = x - svfLow[c] - q * svfBand[c]
-                svfBand[c] += f * high
-                svfLow[c]
+                // PC cutFxFilterFrequencyAt: koszinuszos soepres, a periodus elejen zart (260 Hz)
+                if (c == 0 && (fxT and 15L) == 0L) {
+                    val sweep = (1 - cos(ph01 * PI * 2)) / 2
+                    val f0 = 20000.0 * (260.0 / 20000.0).pow(fxDepth * (1 - sweep))
+                    val w = 2 * PI * (f0 / rate).coerceAtMost(0.45)
+                    val al = sin(w) / (2 * 0.9)
+                    val cw = cos(w)
+                    val a0 = 1 + al
+                    flB0 = (1 - cw) / 2 / a0; flB1 = (1 - cw) / a0; flB2 = flB0
+                    flA1 = -2 * cw / a0; flA2 = (1 - al) / a0
+                }
+                val y = flB0 * x + flB1 * flX1[c] + flB2 * flX2[c] - flA1 * flY1[c] - flA2 * flY2[c]
+                flX2[c] = flX1[c]; flX1[c] = x; flY2[c] = flY1[c]; flY1[c] = y
+                y
             }
             FX_FLANGER -> {
-                val d = (0.001 + 0.003 * (0.5 + 0.5 * sin(2 * PI * t / p))) * rate
+                // PC: 6 ms +- 4,5 ms * DEPTH kesleltetes, 1/periodus LFO, tiszta 0,72 + effekt 0,72 * DEPTH
+                val d = (0.006 + 0.0045 * fxDepth * sin(2 * PI * t / p)) * rate
                 val i = d.toInt(); val fr = d - i
                 val sz = dl[c].size
-                val a = dl[c][(dlPos - i + sz) % sz]; val b = dl[c][(dlPos - i - 1 + sz) % sz]
+                val a = dl[c][(dlPos - i + sz * 2) % sz]; val b = dl[c][(dlPos - i - 1 + sz * 2) % sz]
                 val r = a + (b - a) * fr
-                dl[c][dlPos] = (x + r * 0.55).toFloat()
-                (x + r) * 0.7
+                dl[c][dlPos] = x.toFloat()
+                x * 0.72 + r * 0.72 * fxDepth
             }
             FX_PHASER -> {
                 val lfo = 0.5 + 0.5 * sin(2 * PI * t / p)
@@ -218,10 +260,12 @@ class DeckProcessor : BaseAudioProcessor() {
 
     /** Utemre igazitott visszhang; a visszaadott ertek csak a visszhang (a tiszta jel nelkul). */
     private fun echo(c: Int, input: Double, p: Double): Double {
-        val n = (p * rate).toInt().coerceIn(1, dl[c].size - 1)
+        // PC: kesleltetes = periodus (0,02..3,8 mp), visszacsatolas 0,12 + 0,7*d, effekt 0,78*d
+        val d = fxDepth.toDouble()
+        val n = (p.coerceIn(0.02, 3.8) * rate).toInt().coerceIn(1, dl[c].size - 1)
         val r = dl[c][(dlPos - n + dl[c].size) % dl[c].size].toDouble()
-        dl[c][dlPos] = (input + r * 0.5).toFloat()
-        return r * 0.6
+        dl[c][dlPos] = (input + r * (0.12 + 0.7 * d)).toFloat()
+        return r * 0.78 * d
     }
 
     /** Lagy kapu: az ido elso feleben nyitva, 3 ms-os el. */
@@ -249,7 +293,11 @@ class DeckProcessor : BaseAudioProcessor() {
         val want = fxType
         if (want != 0 && want != fxCur) {
             if (want == FX_ECHO || want == FX_FLANGER || want == FX_BACKSPIN) ensureDelay()
-            resetFx(); fxCur = want
+            resetFx(); fxCur = want; fxGenSeen = fxGen
+        } else if (want != 0 && fxGen != fxGenSeen) {
+            // ugyanaz az effekt uj hosszal / ujraigazitott fazissal: csak a fazis all at, a pufferek maradnak
+            fxGenSeen = fxGen
+            fxT = (fxOffset * rate).toLong().coerceAtLeast(0)
         }
         // az Echo elengedes utan lecsengeti a visszhangot (2,5 mp)
         if (want == 0 && fxCur == FX_ECHO && echoTail == 0L) echoTail = (rate * 2.5).toLong()
@@ -279,15 +327,22 @@ class DeckProcessor : BaseAudioProcessor() {
             // erosites simitasa a pufferen belul (nincs pattogas)
             val g = start + (target - start) * (f + 1) / frames
             var mono = 0.0
+            // a keret mindket csatornaja elore (EQ utan) - a PAN-nak egyszerre kell a bal es a jobb
             for (c in 0 until channels) {
-                var x = input.short / 32768.0
-                if (eqOn) x = high[c].process(mid[c].process(low[c].process(x)))
+                var v = input.short / 32768.0
+                if (eqOn) v = high[c].process(mid[c].process(low[c].process(v)))
+                frameIn[c] = v
+            }
+            lastL = frameIn[0]; lastR = if (channels > 1) frameIn[1] else frameIn[0]
+            for (c in 0 until channels) {
+                var x = frameIn[c]
                 if (fxCur == FX_ECHO) {
-                    x += echo(c, if (want == FX_ECHO) x else 0.0, period) * (depth / 0.82).coerceAtMost(1.2)
+                    x += echo(c, if (want == FX_ECHO) x else 0.0, period)
                 } else if (fxCur != 0) {
                     val wet = fx(fxCur, c, x, fxT.toDouble() / rate, period)
-                    // a DEPTH a tiszta es az effektes hang aranya (a Backspin maga kezeli)
-                    val amt = if (fxCur == FX_BACKSPIN) fxMix else fxMix * depth
+                    // a kapuknal es a Lo-Fi-nal a DEPTH a tiszta es az effektes hang aranya (PC: low = 1 - d);
+                    // a tobbi effekt a PC-s kepletek szerint maga kezeli
+                    val amt = if (fxCur in SELF_DEPTH) fxMix else fxMix * depth
                     x = x + (wet - x) * amt
                 }
                 // felvetel (csak elore jatszaskor), illetve visszafele olvasas a felvetelbol
@@ -445,6 +500,9 @@ class DeckProcessor : BaseAudioProcessor() {
             FX_LOFI to "LO-FI", FX_PHASER to "PHASER", FX_BACKSPIN to "BACKSPIN", FX_VINYL to "BAKELIT"
         )
         fun dbToLin(db: Float) = 10f.pow(db / 20f)
+        private val CHOPPA = doubleArrayOf(1.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0)
+        private val SELF_DEPTH = setOf(FX_PAN, FX_ECHO, FX_REVERB, FX_FILTER, FX_FLANGER, FX_BACKSPIN)
+        private fun smooth(v: Double): Double { val x = v.coerceIn(0.0, 1.0); return x * x * (3 - 2 * x) }
         @Suppress("unused") fun maxOf3(a: Float, b: Float, c: Float) = max(a, max(b, c))
     }
 }

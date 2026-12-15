@@ -93,6 +93,8 @@ class Deck(val name: Char, ctx: Context) {
     var padFxLen by mutableFloatStateOf(1f)
     /** FX DEPTH (PC: 82% alap). */
     var fxDepth by mutableFloatStateOf(0.82f)
+    var fxBeats = 1f
+    var fxSpeed = 1f
     val proc = DeckProcessor()
 
     /** A deck sajat, PCM-bol jatszo lejatszoja (mintara pontos hurok, SLICER, visszajatszas). */
@@ -476,7 +478,10 @@ object DjEngine {
         d.proc.fxOffset = (phaseMs / 1000.0 / d.speed).toFloat()
         d.proc.fxPeriod = (periodMs / 1000.0 / d.speed).toFloat()
         d.proc.fxType = type
+        d.proc.fxGen++
         d.fxActive = type
+        d.fxBeats = beats
+        d.fxSpeed = d.speed
     }
 
     fun fxOff(d: Deck, type: Int) {
@@ -637,6 +642,8 @@ object DjEngine {
         for (d in decks) {
             if (d.track != null) d.positionMs = d.player.currentPosition
             d.applyParams()
+            // tempovaltaskor a futo effekt ritmusa ujra a lemez utemere all
+            if (d.fxActive != 0 && kotlin.math.abs(d.speed - d.fxSpeed) > 0.0005f) fxOn(d, d.fxActive, d.fxBeats)
         }
         applyGains()
 
