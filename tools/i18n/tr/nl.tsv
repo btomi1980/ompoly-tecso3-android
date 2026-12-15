@@ -1,0 +1,180 @@
+0	+ VAN TELEFOON
+1	10 s
+2	Boven 1080p levert YouTube VP9/AV1-video: het 4K-bestand is groot en op oudere telefoons kan niet elke speler het aan.
+3	12 effecten volgens de pc-curves, met DEPTH
+4	15 s
+5	20 s
+6	5 s
+7	Voor het mixen van de Credits-muziek
+8	De knop Afspelen op het tabblad Downloads / Video opent video’s hiermee.
+9	De knop Afspelen op het tabblad Downloads / Muziek opent muziek hiermee.
+10	Het lichteffect en lettertype van de pc, naar Android gebracht
+11	Het startscherm van het pc-programma en het vinyldeel van eXpert miXer, naar de telefoon gebracht
+12	Het pc-model van draaitafel en slipmat, naar Android gebracht
+13	De basis van het REVERB-effect, vereenvoudigd
+14	Past de toonsoort van het inkomende nummer met hooguit ±2 halve tonen aan het uitgaande aan (volgens Camelot).
+15	Aan het eind van een overgang gestart met de crossfader-knoppen A / B.
+16	De betaalpagina is in je browser geopend. Bedankt voor je steun! Na een geslaagde betaling krijg je daar ook de licentiesleutel – die kun je in het pc-programma activeren.
+17	Het bestand staat niet meer op de telefoon.
+18	Het bestand staat niet meer op de telefoon · {0}
+19	Het bestand kan niet worden verwijderd.
+20	De uitgebrachte versie wordt hiervandaan gedownload en bijgewerkt
+21	De mixer speelt
+22	Dempen vraagt toestemming: zet in de lijst die opent Ompoly-Tecső 3 aan (toegang tot ‘Niet storen’) en ga daarna terug.
+23	Het programma is onverwacht gestopt. Stuur dit verslag (screenshot of Kopiëren):
+24	De nummers uit de wachtrij volgen elkaar vanzelf op, met overgangen.
+25	De steun wordt betaald via Stripe · de naam en het logo van Stripe zijn merken van Stripe, Inc.
+26	Bouwen van de versies
+27	De muziek speelt ook met vergrendeld scherm; dit bepaalt alleen of de mixer zichtbaar blijft.
+28	Plek van de nummers gedownload met ‘+ DJ’. Als die vol is, worden de langst niet gebruikte nummers verwijderd; die op de decks en in de wachtrij niet. Nu in gebruik: {0}
+29	Cadeau: de licentiesleutel die je na je steun krijgt, ontgrendelt in de computerversie (pc) van Ompoly-Tecső 3 de extra’s voor supporters (Iris, draaitafels, vinyl, lade, meters), als je het programma op een pc downloadt.
+30	Android-standaard
+31	Auto Gain (volume-egalisatie)
+32	Ompoly-Tecső 3 Android is vrije software (GPLv3). De licenties van de gebruikte onderdelen staan bij de links hierboven en in de broncode.
+33	De Android-versie van Ompoly-Tecső 3 is helemaal gratis – er valt niets te ontgrendelen. Als je het programma leuk vindt en de ontwikkeling wilt steunen, kan dat hier. Het geld gaat naar de universitaire studie van mijn kinderen. Bedankt!
+34	De Android-versie
+35	Eigen animaties van de Android-versie
+36	Na de overgang glijdt het nummer langzaam terug naar zijn eigen tempo.
+37	BPM- en toonsoortafstemming, volume-egalisatie, overgangen
+38	BPM-afstemming (BPM-knop)
+39	Vinyl (Normal-collectie)
+40	Vinyl, draaitafel, studiolampen
+41	Interne opslag › {0}
+42	Afspeellijst echt wissen? ({0} nummers)
+43	Op basis van idee, ontwerp en controle van Boros Tamás
+44	Alleen uit de lijst
+45	Stille modus en updates
+46	Grootte van de DJ-cache
+47	Voor dit nummer is geen downloadbare video
+48	Toestemming geven
+49	Sta ‘Onbekende apps installeren’ toe en tik daarna op Installeren.
+50	Sta ‘Onbekende apps installeren’ toe en tik daarna opnieuw op Installeren.
+51	Expert Jam – INSTELLINGEN
+52	Dit is de nieuwste versie.
+53	Toegevoegd aan de wachtrij van de mixer · {0}
+54	Vrijgemaakt: {0}
+55	Strak: zware draaitafel, stopt direct en keert precies terug. Wiegend: riemaandrijving, zachte aanloop, lange uitloop. Vlot: lichte draaitafel, vrijwel directe reactie.
+56	Bouwen en uitbrengen
+57	Freeware, niet-commercieel
+58	Nu naar updates zoeken
+59	Bestand verwijderen
+60	Startscherm – Canopy
+61	General MIDI-arrangement: Quest Studios
+62	FOUT BIJ DE VORIGE KEER
+63	LENGTE
+64	Geluidsbibliotheek en mixdown
+65	Zoekfout: {0}
+66	Ongeldige versiebeschrijving
+67	Netwerkfout
+68	Oproepen tijdens muziek
+69	Ja
+70	Favorieten
+71	Zoeken op YouTube…
+72	Aantal zoekresultaten
+73	Keylock (KEY-knop)
+74	Wie mag bellen zodat de telefoon overgaat.
+75	Uitgave en updates
+76	Wiens berichten geluid mogen geven.
+77	Gekozen
+78	Tik op een kleur om die te wijzigen
+79	Tik op een bedrag – de betaalpagina opent in je browser, waar je je e-mailadres nog eens ziet.
+80	Scherm aan laten
+81	Ik vraag om de pc-licentie direct na de betaling aan te maken.
+82	Klaar · {0} · {1}
+83	Twee vinyldecks met automix
+84	DOWNLOADS
+85	Geen geluiden van andere apps tijdens het afspelen · nieuwe versie vanuit de app
+86	Tijdens het afspelen
+87	Afspelen en omzetten
+88	Afspeellijst wissen
+89	Plaat opleggen, vinylsleuf, robotarm
+90	Download
+91	Downloaden: {0}% · {1}
+92	Downloads
+93	Downloadfout: {0}. Probeer het opnieuw.
+94	Gedownloade video’s afspelen met
+95	Gedownloade muziek afspelen met
+96	MP3 128–320 kbps met hoes en tags · MP4 tot 4K
+97	MP3-DOWNLOAD ·
+98	MP3-kwaliteit
+99	MP3- en MP4-download
+100	MP3-codering · LAME-broncode uit het pakket huzongyao/AndroidLameEncoder, met een eigen JNI-laag
+101	MP3-coderingsfout ({0})
+102	MP4-DOWNLOAD ·
+103	MP4-downloadkwaliteit (max.)
+104	Openen met
+105	Afgebroken
+106	Elk nummer speelt even hard. De pc-standaard is -9 LUFS.
+107	Iedereen
+108	Altijd
+109	Altijd vragen
+110	Mixerinstellingen
+111	Mosterd
+112	Geluiden van andere apps tijdens muziek
+113	Kopiëren
+114	Nog geen videodownloads.
+115	Nog geen muziekdownloads.
+116	Het bestand kon niet worden gemaakt
+117	Controle mislukt: {0}
+118	Geen audiospoor in het bestand
+119	Geen app kan dit soort bestand afspelen.
+120	Taal
+121	Open in Bestanden: Interne opslag/{0}
+122	Druk nog een keer om af te sluiten
+123	Bij dempen zwijgen ze alleen tijdens het afspelen, daarna wordt alles hersteld. Meldingen verschijnen wel, alleen zonder geluid. De wekker gaat altijd.
+124	Over
+125	Contacten
+126	Olie
+127	Ompoly-Tecső 3 steunen
+128	Ompoly-Tecső 3 – muziek speelt
+129	PROGRAMMA-UPDATE
+130	Plasmalicht en dotmatrixdisplay
+131	Bij het starten naar updates zoeken
+132	Mag doordraaien
+133	Sms en berichten tijdens muziek
+134	WACHTRIJ
+135	Niemand
+136	Nooit
+137	Wachtrij leegmaken
+138	Videokwaliteit van stream (max.)
+139	Scratch-karakter
+140	Scratch: Strak · Wiegend · Vlot
+141	Mogen klinken
+142	Beschadigde download – probeer het opnieuw.
+143	Het tempo en de plek van de eerste tel – loop, slicer, FX en overgangen volgen dat
+144	Tempobereik (pitch)
+145	De toonhoogte verandert niet bij tempowisseling.
+146	Steun
+147	Bestand ook van de telefoon verwijderen?
+148	Audiobestand te kort of leeg
+149	Versie: {0}
+150	Video en geluid samen, in stukjes gedownload zodat het niet hapert
+151	Terug
+152	Kies een balk en stel daarna de beweging en het plasma van maximaal drie kleuren in.
+153	Wacht · {0}
+154	YouTube en download
+155	YouTube-zoeken en stream
+156	Muziek
+157	Muziek speelt
+158	[A] Volume
+159	[A] Start
+160	[A] Tempo
+161	[B] Volume
+162	[B] Start
+163	[B] Tempo
+164	publiek domein
+165	Algemene voorwaarden openen
+166	Een vast licht op de draaiende plaat, de lampen van de pc-eXpert miXer.
+167	Omzetten
+168	Omzetten · {0}
+169	Fout bij omzetten: {0}
+170	Voor een overgang volgt het tempo van het inkomende nummer het uitgaande. Dit is de hoofdschakelaar voor alle automatische tempoaanpassingen.
+171	Duur van de overgang
+172	Uitgaande plaat na een overgang
+173	Nieuwe versie beschikbaar: {0} (huidig: {1})
+174	Leeg audiospoor
+175	Leeg antwoord
+176	Tempodetectie en beatgrid
+177	▶ Afspelen
+178	▶ Video
+179	YouTube-engine: {0}

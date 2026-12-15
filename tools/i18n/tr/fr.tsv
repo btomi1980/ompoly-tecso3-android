@@ -1,0 +1,180 @@
+0	+ DU TÉLÉPHONE
+1	10 s
+2	Au-delà de 1080p, YouTube fournit de la vidéo VP9/AV1 : le fichier 4K est lourd, et sur un téléphone ancien tous les lecteurs ne le lisent pas.
+3	12 effets selon les courbes du PC, avec DEPTH
+4	15 s
+5	20 s
+6	5 s
+7	Pour le mixage de la musique des Credits
+8	Le bouton Lecture de l’onglet Téléchargements / Vidéo ouvre les vidéos avec ceci.
+9	Le bouton Lecture de l’onglet Téléchargements / Musique ouvre la musique avec ceci.
+10	L’effet lumineux et la police du PC, portés sur Android
+11	L’accueil du programme PC et la partie vinyle de l’eXpert miXer, adaptés au téléphone
+12	Le modèle platine et feutrine du PC, porté sur Android
+13	La base de l’effet REVERB, simplifiée
+14	Accorde la tonalité du morceau entrant sur le sortant, de ±2 demi-tons au plus (selon Camelot).
+15	À la fin d’une transition lancée avec les boutons A / B du crossfader.
+16	La page de paiement s’est ouverte dans ton navigateur. Merci pour ton soutien ! Après le paiement, tu y recevras aussi la clé de licence – tu peux l’activer dans le programme PC.
+17	Le fichier n’est plus sur le téléphone.
+18	Le fichier n’est plus sur le téléphone · {0}
+19	Impossible de supprimer le fichier.
+20	La version publiée est téléchargée et mise à jour d’ici
+21	Le mixer joue
+22	Le mode muet nécessite une autorisation : dans la liste qui s’ouvre, active Ompoly-Tecső 3 (accès « Ne pas déranger »), puis reviens.
+23	Le programme s’est arrêté de manière inattendue. Envoie ce rapport (capture d’écran ou Copier) :
+24	Les morceaux de la file s’enchaînent tout seuls, avec des transitions.
+25	Le soutien est payé via Stripe · le nom et le logo Stripe sont des marques de Stripe, Inc.
+26	Compilation des versions
+27	La musique joue aussi écran verrouillé ; cela décide seulement si le mixer reste visible.
+28	Emplacement des morceaux téléchargés avec « + DJ ». Quand il est plein, les morceaux les moins utilisés récemment sont supprimés ; pas ceux des decks ni de la file. Occupé : {0}
+29	Cadeau : la clé de licence reçue après ton soutien débloque les extras des soutiens (Iris, platines, vinyles, bac, vumètres) dans la version ordinateur (PC) d’Ompoly-Tecső 3, si tu télécharges le programme sur un PC.
+30	Par défaut d’Android
+31	Auto Gain (égalisation du volume)
+32	Ompoly-Tecső 3 Android est un logiciel libre (GPLv3). Les licences des composants utilisés se trouvent aux liens ci-dessus et dans le code source.
+33	La version Android d’Ompoly-Tecső 3 est entièrement gratuite – il n’y a rien à débloquer. Si le programme te plaît et que tu veux soutenir son développement, tu peux le faire ici. L’argent sert aux études universitaires de mes enfants. Merci !
+34	La version Android
+35	Les animations propres à la version Android
+36	Après la transition, le morceau revient doucement à son propre tempo.
+37	Accord du BPM et de la tonalité, égalisation du volume, transitions
+38	Accord du BPM (bouton BPM)
+39	Vinyle (collection Normal)
+40	Vinyles, platine, lumières de studio
+41	Stockage interne › {0}
+42	Effacer la playlist ? ({0} morceaux)
+43	D’après l’idée, la conception et les tests de Boros Tamás
+44	Seulement de la liste
+45	Mode silencieux et mises à jour
+46	Taille du cache DJ
+47	Aucune vidéo téléchargeable pour ce morceau
+48	Donner l’autorisation
+49	Autorise « Installer des applis inconnues », puis appuie sur Installer.
+50	Autorise « Installer des applis inconnues », puis appuie à nouveau sur Installer.
+51	Expert Jam – RÉGLAGES
+52	C’est la dernière version.
+53	Ajouté à la file du mixer · {0}
+54	Libéré : {0}
+55	Ferme : plateau lourd, s’arrête net et revient avec précision. Balancé : entraînement par courroie, démarrage doux, longue course. Vif : plateau léger, réaction presque instantanée.
+56	Compilation et publication
+57	Freeware, non commercial
+58	Rechercher une mise à jour
+59	Supprimer le fichier
+60	Accueil – Canopy
+61	Arrangement General MIDI : Quest Studios
+62	ERREUR LORS DE LA DERNIÈRE EXÉCUTION
+63	LONGUEUR
+64	Banque de sons et mixage
+65	Erreur de recherche : {0}
+66	Description de version invalide
+67	Erreur réseau
+68	Appels pendant la musique
+69	Oui
+70	Favoris
+71	Rechercher sur YouTube…
+72	Nombre de résultats
+73	Keylock (bouton KEY)
+74	Qui peut appeler en faisant sonner le téléphone.
+75	Publication et mises à jour
+76	Qui peut faire sonner ses messages.
+77	Choisi
+78	Touche une couleur pour la modifier
+79	Touche un montant – la page de paiement s’ouvre dans ton navigateur, où tu revois ton adresse e-mail.
+80	Garder l’écran allumé
+81	Je demande que la licence PC soit créée immédiatement après le paiement.
+82	Terminé · {0} · {1}
+83	Deux decks vinyle avec automix
+84	TÉLÉCHARGEMENTS
+85	Pas de sons des autres applis pendant la lecture · nouvelle version depuis l’appli
+86	Pendant la lecture
+87	Lecture et conversion
+88	Effacer la playlist
+89	Pose du vinyle, fente à vinyles, bras robotisé
+90	Téléchargement
+91	Téléchargement : {0} % · {1}
+92	Téléchargements
+93	Erreur de téléchargement : {0}. Réessaie.
+94	Lire les vidéos téléchargées avec
+95	Lire la musique téléchargée avec
+96	MP3 128–320 kbps avec pochette et tags · MP4 jusqu’en 4K
+97	TÉLÉCHARGEMENT MP3 ·
+98	Qualité MP3
+99	Téléchargement MP3 et MP4
+100	Encodage MP3 · source LAME issue du paquet huzongyao/AndroidLameEncoder, avec notre propre couche JNI
+101	Erreur d’encodage MP3 ({0})
+102	TÉLÉCHARGEMENT MP4 ·
+103	Qualité de téléchargement MP4 (max.)
+104	Ouvrir avec
+105	Annulé
+106	Chaque morceau joue au même volume. La valeur par défaut du PC est -9 LUFS.
+107	Tout le monde
+108	Toujours
+109	Toujours demander
+110	Réglages du mixer
+111	Moutarde
+112	Sons des autres applis pendant la musique
+113	Copier
+114	Aucune vidéo téléchargée.
+115	Aucune musique téléchargée.
+116	Impossible de créer le fichier
+117	Vérification impossible : {0}
+118	Aucune piste audio dans le fichier
+119	Aucune appli ne peut lire ce type de fichier.
+120	Langue
+121	Ouvre dans Fichiers : Stockage interne/{0}
+122	Appuie encore pour quitter
+123	En mode muet, elles se taisent seulement pendant la lecture, puis tout est rétabli. Les notifications s’affichent, sans son. Le réveil sonne toujours.
+124	À propos
+125	Contacts
+126	Huile
+127	Soutenir Ompoly-Tecső 3
+128	Ompoly-Tecső 3 – musique en cours
+129	MISE À JOUR DU PROGRAMME
+130	Lumière plasma et afficheur matriciel
+131	Rechercher les mises à jour au démarrage
+132	Peut continuer à tourner
+133	SMS et messages pendant la musique
+134	FILE
+135	Personne
+136	Jamais
+137	Vider la file
+138	Qualité vidéo du stream (max.)
+139	Caractère du scratch
+140	Scratch : Ferme · Balancé · Vif
+141	Autorisés
+142	Téléchargement endommagé – réessaie.
+143	Le tempo et la position du premier temps – le loop, le slicer, les FX et les transitions s’y calent
+144	Plage de tempo (pitch)
+145	La hauteur ne change pas quand le tempo change.
+146	Soutien
+147	Supprimer aussi le fichier du téléphone ?
+148	Fichier audio trop court ou vide
+149	Version : {0}
+150	Vidéo et son ensemble, téléchargés par morceaux pour éviter les saccades
+151	Retour
+152	Choisis une barre, puis règle son mouvement et son plasma jusqu’à trois couleurs.
+153	En attente · {0}
+154	YouTube et téléchargement
+155	Recherche YouTube et stream
+156	Musique
+157	Musique en cours
+158	[A] Volume
+159	[A] Lecture
+160	[A] Tempo
+161	[B] Volume
+162	[B] Lecture
+163	[B] Tempo
+164	domaine public
+165	Ouvrir les Conditions générales
+166	Une lumière fixe sur le vinyle qui tourne, les lumières de l’eXpert miXer PC.
+167	Conversion
+168	Conversion · {0}
+169	Erreur de conversion : {0}
+170	Avant une transition, le tempo du morceau entrant suit celui du sortant. C’est l’interrupteur général de tous les réglages automatiques de tempo.
+171	Durée de transition
+172	Vinyle sortant après une transition
+173	Nouvelle version disponible : {0} (actuelle : {1})
+174	Piste audio vide
+175	Réponse vide
+176	Détection du tempo et grille de temps
+177	▶ Lecture
+178	▶ Vidéo
+179	Moteur YouTube : {0}

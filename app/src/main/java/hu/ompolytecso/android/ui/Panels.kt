@@ -257,7 +257,7 @@ fun SettingsPanel(onClose: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit, onCr
         ) {
             Text(tr("Névjegy"), color = OmpolyColors.Text, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
             Text(
-                tr("Verzió: {0}\nYouTube-motor: NewPipeExtractor {1}\nMP3: LAME 3.100", BuildConfig.VERSION_NAME, BuildConfig.EXTRACTOR_VERSION),
+                tr("Verzió: {0}", BuildConfig.VERSION_NAME) + "\n" + tr("YouTube-motor: {0}", "NewPipeExtractor " + BuildConfig.EXTRACTOR_VERSION) + "\nMP3: LAME 3.100",
                 color = OmpolyColors.Muted, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 4.dp)
             )
             Spacer(Modifier.height(8.dp))

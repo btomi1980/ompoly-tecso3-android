@@ -1,0 +1,180 @@
+0	+ TELEFONRÓL
+1	10 mp
+2	1080p fölött a YouTube VP9/AV1 képet ad: a 4K fájl nagy, és régebbi telefonon nem minden lejátszó viszi.
+3	12 effekt a PC-s görbék szerint, DEPTH-szel
+4	15 mp
+5	20 mp
+6	5 mp
+7	A Credits zenéjének kikeveréséhez
+8	A Letöltések / Videó fülön a Lejátszás gomb ezzel indítja.
+9	A Letöltések / Zene fülön a Lejátszás gomb ezzel indítja.
+10	A PC-s fényeffekt és betűkészlet androidra átírva
+11	A PC-s program főoldala és az eXpert miXer bakelit-része, telefonra átültetve
+12	A PC-s tányér- és slipmat-modell androidra átírva
+13	A REVERB effekt alapja, egyszerűsítve
+14	A bejövő szám hangnemét legfeljebb ±2 félhanggal a kimenőhöz illeszti (Camelot szerint).
+15	A crossfader A / B gombjával indított átvezetés végén.
+16	A fizetőoldal megnyílt a böngésződben. Köszönöm a támogatást! Sikeres fizetés után ott megkapod a licenckulcsot is – ezt a PC-s programban tudod aktiválni.
+17	A fájl már nem található a telefonon.
+18	A fájl már nincs meg a telefonon · {0}
+19	A fájl nem törölhető.
+20	A kiadott változat innen töltődik le és frissül
+21	A mixer szól
+22	A némításhoz engedély kell: a megnyíló listában kapcsold be az Ompoly-Tecső 3-at („Ne zavarjanak” hozzáférés), majd lépj vissza.
+23	A program váratlanul leállt. Küldd el ezt a leírást (képernyőkép vagy Másolás):
+24	A sorból a számok maguktól követik egymást, átvezetéssel.
+25	A támogatás fizetése a Stripe rendszerén át · a Stripe név és logó a Stripe, Inc. védjegye
+26	A változatok fordítása
+27	A zene lezárt képernyővel is szól; ez csak azt dönti el, hogy a mixer látható maradjon-e.
+28	A „+ DJ” gombbal letöltött hangsávok helye. Ha betelik, a legrégebben használt számok törlődnek; a deckeken és a sorban lévők nem. Most foglalt: {0}
+29	Ajándék: a támogatás után kapott licenckulcs a számítógépes (PC-s) Ompoly-Tecső 3-ban feloldja a támogatói extrákat (Írisz, lemezjátszók, lemezek, tálca, műszerek), ha a programot letöltöd PC-re.
+30	Android alapértelmezett
+31	Auto Gain (hangerő-kiegyenlítés)
+32	Az Ompoly-Tecső 3 Android szabad szoftver (GPLv3). A felhasznált komponensek licencei a fenti linkeken, illetve a forráskódban olvashatók.
+33	Az Ompoly-Tecső 3 Android-változata teljesen ingyenes – nincs benne semmi, amit fel kellene oldani. Ha tetszik a program, és szeretnéd támogatni a fejlesztését, itt megteheted. A befolyó összeg a gyermekeim egyetemi tanulmányaira megy. Köszönöm!
+34	Az androidos változat
+35	Az androidos változat saját animációi
+36	Az átvezetés után a szám fokozatosan visszakúszik a saját tempójára.
+37	BPM- és hangnem-illesztés, hangerő-kiegyenlítés, átvezetés
+38	BPM-illesztés (BPM gomb)
+39	Bakelit (Normal gyűjtemény)
+40	Bakelitek, lemezjátszó, stúdiófények
+41	Belső tárhely › {0}
+42	Biztosan törlöd a lejátszási listát? ({0} szám)
+43	Boros Tamás ötlete, terve és ellenőrzése alapján
+44	Csak a listából
+45	Csendes mód és frissítések
+46	DJ-gyorsítótár mérete
+47	Ehhez a számhoz nincs letölthető videó
+48	Engedély megadása
+49	Engedélyezd az „Ismeretlen alkalmazások telepítése” beállítást, majd nyomd meg a Telepítés gombot.
+50	Engedélyezd az „Ismeretlen alkalmazások telepítése” beállítást, majd nyomd meg újra a Telepítés gombot.
+51	Expert Jam – BEÁLLÍTÁSOK
+52	Ez a legfrissebb verzió.
+53	Felkerült a mixer sorába · {0}
+54	Felszabadult: {0}
+55	Feszes: nehéz tányér, azonnal megáll és pontosan áll vissza. Ringó: szíjhajtás, lágy felfutás, hosszú kifutás. Fürge: könnyű tányér, szinte azonnali reakció.
+56	Fordítás és kiadás
+57	Freeware, nem kereskedelmi
+58	Frissítés keresése most
+59	Fájl törlése
+60	Főoldal – Lombkorona
+61	General MIDI átirat: Quest Studios
+62	HIBA AZ ELŐZŐ FUTÁSBAN
+63	HOSSZ
+64	Hangtár és kikeverés
+65	Hiba a keresésben: {0}
+66	Hibás kiadási leíró
+67	Hálózati hiba
+68	Hívások zene közben
+69	Igen
+70	Kedvencek
+71	Keresés a YouTube-on…
+72	Keresési találatok száma
+73	Keylock (KEY gomb)
+74	Ki hívhat úgy, hogy a csengés megszólal.
+75	Kiadás és frissítések
+76	Kinek az üzenete szólalhat meg.
+77	Kiválasztott
+78	Koppints a színre a módosításhoz
+79	Koppints egy összegre – a fizetőoldal a böngésződben nyílik meg, ott még egyszer látod az e-mail címed.
+80	Képernyő ébren tartása
+81	Kérem, hogy a PC-s licenc a fizetés után azonnal elkészüljön.
+82	Kész · {0} · {1}
+83	Két bakelit-deck automixszel
+84	LETÖLTÉSEK
+85	Lejátszás alatt nem pittyegnek más alkalmazások · új változat az alkalmazásból
+86	Lejátszás közben
+87	Lejátszás és átalakítás
+88	Lejátszási lista törlése
+89	Lemezfeltétel, lemezelnyelő rés, robotkar
+90	Letöltés
+91	Letöltés: {0}% · {1}
+92	Letöltések
+93	Letöltési hiba: {0}. Próbáld újra.
+94	Letöltött videó lejátszása
+95	Letöltött zene lejátszása
+96	MP3 128–320 kbps, borítóval és címkékkel · MP4 akár 4K-ig
+97	MP3 LETÖLTÉS ·
+98	MP3 minőség
+99	MP3 és MP4 letöltés
+100	MP3-kódolás · a LAME forrása a huzongyao/AndroidLameEncoder csomagolásából, saját JNI-réteggel
+101	MP3-kódolási hiba ({0})
+102	MP4 LETÖLTÉS ·
+103	MP4 letöltés minősége (legfeljebb)
+104	Megnyitás ezzel
+105	Megszakítva
+106	Minden szám ugyanolyan hangosan szól. A PC-s alapérték -9 LUFS.
+107	Mindenki
+108	Mindig
+109	Mindig kérdezzen
+110	Mixer beállításai
+111	Mustár
+112	Más alkalmazások hangjelzései zene közben
+113	Másolás
+114	Még nincs videó letöltés.
+115	Még nincs zene letöltés.
+116	Nem sikerült a fájlt létrehozni
+117	Nem sikerült ellenőrizni: {0}
+118	Nincs hangsáv a fájlban
+119	Nincs ilyen fájlt lejátszó alkalmazás.
+120	Nyelv
+121	Nyisd meg a Fájlkezelőben: Belső tárhely/{0}
+122	Nyomd meg még egyszer a kilépéshez
+123	Némításnál csak lejátszás alatt hallgatnak el, utána minden visszaáll. Az értesítés látszik, csak nem szól. Az ébresztő mindig szól.
+124	Névjegy
+125	Névjegyek
+126	Olaj
+127	Ompoly-Tecső 3 támogatása
+128	Ompoly-Tecső 3 – zene szól
+129	PROGRAMFRISSÍTÉS
+130	Plazmafény és pontmátrix-kijelző
+131	Programfrissítés keresése induláskor
+132	Pöröghet tovább
+133	SMS és üzenetek zene közben
+134	SOR
+135	Senki
+136	Soha
+137	Sor törlése
+138	Stream videóminőség (legfeljebb)
+139	Szkreccs karakter
+140	Szkreccs: Feszes · Ringó · Fürge
+141	Szólhatnak
+142	Sérült letöltés – próbáld újra.
+143	Tempó és az első ütés helye – ehhez igazodik a loop, a slicer, az FX és az átvezetés
+144	Tempótartomány (pitch)
+145	Tempóváltásnál a hangmagasság nem változik.
+146	Támogatás
+147	Törlöd a fájlt a telefonról is?
+148	Túl rövid vagy üres hangfájl
+149	Verzió: {0}
+150	Videó és hang együtt, darabolt letöltéssel, hogy ne akadjon
+151	Vissza
+152	Válaszd ki a sávot, majd állítsd be a mozgását és legfeljebb háromszínű plazmáját.
+153	Várakozik · {0}
+154	YouTube és letöltés
+155	YouTube-kereső és stream
+156	Zene
+157	Zene szól
+158	[A] Hangerő
+159	[A] Indító
+160	[A] Tempó
+161	[B] Hangerő
+162	[B] Indító
+163	[B] Tempó
+164	közkincs
+165	ÁSZF megnyitása
+166	Álló fény a forgó lemezen, a PC-s eXpert miXer fényei.
+167	Átalakítás
+168	Átalakítás · {0}
+169	Átalakítási hiba: {0}
+170	Átvezetés előtt a bejövő szám tempója a kimenőhöz igazodik. Ez minden automatikus tempóállítás főkapcsolója.
+171	Átvezetés hossza
+172	Átvezetés után a kimenő lemez
+173	Új verzió érhető el: {0} (jelenlegi: {1})
+174	Üres hangsáv
+175	Üres válasz
+176	Ütemkeresés és ütemrács
+177	▶ Lejátszás
+178	▶ Videó
+179	YouTube-motor: {0}

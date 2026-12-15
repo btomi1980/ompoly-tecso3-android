@@ -1,0 +1,180 @@
+0	+ DO TELEMÓVEL
+1	10 s
+2	Acima de 1080p, o YouTube fornece vídeo VP9/AV1: o ficheiro 4K é grande e em telemóveis mais antigos nem todos os leitores o conseguem reproduzir.
+3	12 efeitos segundo as curvas do PC, com DEPTH
+4	15 s
+5	20 s
+6	5 s
+7	Para a mistura da música dos Credits
+8	O botão Reproduzir do separador Transferências / Vídeo abre os vídeos com isto.
+9	O botão Reproduzir do separador Transferências / Música abre a música com isto.
+10	O efeito de luz e o tipo de letra do PC, trazidos para Android
+11	O ecrã inicial do programa de PC e a parte de vinil do eXpert miXer, trazidos para o telemóvel
+12	O modelo de prato e slipmat do PC, trazido para Android
+13	A base do efeito REVERB, simplificada
+14	Ajusta a tonalidade da faixa que entra à que sai em no máximo ±2 meios-tons (segundo Camelot).
+15	No fim de uma transição iniciada com os botões A / B do crossfader.
+16	A página de pagamento abriu-se no teu navegador. Obrigado pelo teu apoio! Depois do pagamento recebes lá também a chave de licença – podes ativá-la no programa de PC.
+17	O ficheiro já não está no telemóvel.
+18	O ficheiro já não está no telemóvel · {0}
+19	Não é possível eliminar o ficheiro.
+20	A versão publicada é transferida e atualizada a partir daqui
+21	O mixer está a tocar
+22	Para silenciar é preciso permissão: na lista que se abre, ativa o Ompoly-Tecső 3 (acesso «Não incomodar») e depois volta.
+23	O programa terminou inesperadamente. Envia este relatório (captura de ecrã ou Copiar):
+24	As faixas da fila sucedem-se sozinhas, com transições.
+25	O apoio é pago através da Stripe · o nome e o logótipo Stripe são marcas da Stripe, Inc.
+26	Compilação das versões
+27	A música continua a tocar com o ecrã bloqueado; isto só decide se o mixer fica visível.
+28	Local das faixas transferidas com «+ DJ». Quando enche, são eliminadas as faixas usadas há mais tempo; as dos decks e da fila não. Ocupado agora: {0}
+29	Oferta: a chave de licença que recebes depois de apoiar desbloqueia os extras para apoiantes (Iris, gira-discos, vinis, bandeja, medidores) na versão para computador (PC) do Ompoly-Tecső 3, se transferires o programa para um PC.
+30	Predefinição do Android
+31	Auto Gain (nivelamento de volume)
+32	O Ompoly-Tecső 3 Android é software livre (GPLv3). As licenças dos componentes usados estão nas ligações acima e no código-fonte.
+33	A versão Android do Ompoly-Tecső 3 é totalmente gratuita – não há nada para desbloquear. Se gostas do programa e queres apoiar o seu desenvolvimento, podes fazê-lo aqui. O dinheiro vai para os estudos universitários dos meus filhos. Obrigado!
+34	A versão Android
+35	Animações próprias da versão Android
+36	Depois da transição, a faixa volta aos poucos ao seu próprio tempo.
+37	Ajuste de BPM e tonalidade, nivelamento de volume, transições
+38	Ajuste de BPM (botão BPM)
+39	Vinil (coleção Normal)
+40	Vinis, gira-discos, luzes de estúdio
+41	Armazenamento interno › {0}
+42	Apagar a lista de reprodução? ({0} faixas)
+43	Segundo a ideia, o design e os testes de Boros Tamás
+44	Só da lista
+45	Modo silencioso e atualizações
+46	Tamanho da cache DJ
+47	Não há vídeo transferível para esta faixa
+48	Dar permissão
+49	Permite «Instalar apps desconhecidas» e depois toca em Instalar.
+50	Permite «Instalar apps desconhecidas» e depois toca novamente em Instalar.
+51	Expert Jam – DEFINIÇÕES
+52	Esta é a versão mais recente.
+53	Adicionado à fila do mixer · {0}
+54	Libertado: {0}
+55	Firme: prato pesado, para de imediato e volta com precisão. Balanço: tração por correia, arranque suave, paragem longa. Ágil: prato leve, resposta quase instantânea.
+56	Compilação e publicação
+57	Freeware, não comercial
+58	Procurar atualizações agora
+59	Eliminar ficheiro
+60	Início – Copa da Árvore
+61	Arranjo General MIDI: Quest Studios
+62	ERRO NA EXECUÇÃO ANTERIOR
+63	DURAÇÃO
+64	Biblioteca de sons e mistura
+65	Erro na pesquisa: {0}
+66	Descrição de versão inválida
+67	Erro de rede
+68	Chamadas durante a música
+69	Sim
+70	Favoritos
+71	Pesquisar no YouTube…
+72	Número de resultados
+73	Keylock (botão KEY)
+74	Quem pode ligar fazendo tocar o telemóvel.
+75	Publicação e atualizações
+76	De quem as mensagens podem tocar.
+77	Selecionado
+78	Toca numa cor para a alterar
+79	Toca num valor – a página de pagamento abre-se no navegador, onde voltas a ver o teu e-mail.
+80	Manter o ecrã ligado
+81	Peço que a licença de PC seja criada logo após o pagamento.
+82	Concluído · {0} · {1}
+83	Dois decks de vinil com automix
+84	TRANSFERÊNCIAS
+85	Sem sons de outras apps durante a reprodução · nova versão a partir da app
+86	Durante a reprodução
+87	Reprodução e conversão
+88	Apagar a lista de reprodução
+89	Colocação do vinil, ranhura de vinis, braço robótico
+90	Transferir
+91	A transferir: {0}% · {1}
+92	Transferências
+93	Erro de transferência: {0}. Tenta novamente.
+94	Reproduzir vídeos transferidos com
+95	Reproduzir música transferida com
+96	MP3 de 128–320 kbps com capa e etiquetas · MP4 até 4K
+97	TRANSFERÊNCIA MP3 ·
+98	Qualidade MP3
+99	Transferência MP3 e MP4
+100	Codificação MP3 · código do LAME do pacote huzongyao/AndroidLameEncoder, com camada JNI própria
+101	Erro de codificação MP3 ({0})
+102	TRANSFERÊNCIA MP4 ·
+103	Qualidade da transferência MP4 (máx.)
+104	Abrir com
+105	Cancelado
+106	Todas as faixas tocam ao mesmo volume. A predefinição do PC é -9 LUFS.
+107	Todos
+108	Sempre
+109	Perguntar sempre
+110	Definições do mixer
+111	Mostarda
+112	Sons de outras apps durante a música
+113	Copiar
+114	Ainda não há vídeos transferidos.
+115	Ainda não há música transferida.
+116	Não foi possível criar o ficheiro
+117	Não foi possível verificar: {0}
+118	Não há faixa de áudio no ficheiro
+119	Nenhuma app consegue reproduzir este tipo de ficheiro.
+120	Idioma
+121	Abre em Ficheiros: Armazenamento interno/{0}
+122	Prime novamente para sair
+123	Quando silenciadas só ficam caladas durante a reprodução; depois tudo volta ao normal. As notificações aparecem, só não tocam. O alarme toca sempre.
+124	Sobre
+125	Contactos
+126	Óleo
+127	Apoiar o Ompoly-Tecső 3
+128	Ompoly-Tecső 3 – música a tocar
+129	ATUALIZAÇÃO DO PROGRAMA
+130	Luz de plasma e ecrã de matriz de pontos
+131	Procurar atualizações ao iniciar
+132	Pode continuar a girar
+133	SMS e mensagens durante a música
+134	FILA
+135	Ninguém
+136	Nunca
+137	Esvaziar a fila
+138	Qualidade de vídeo do stream (máx.)
+139	Carácter do scratch
+140	Scratch: Firme · Balanço · Ágil
+141	Podem tocar
+142	Transferência danificada – tenta novamente.
+143	O tempo e a posição da primeira batida – o loop, o slicer, os FX e as transições seguem-nos
+144	Gama de tempo (pitch)
+145	A afinação não muda quando o tempo muda.
+146	Apoio
+147	Eliminar também o ficheiro do telemóvel?
+148	Ficheiro de áudio demasiado curto ou vazio
+149	Versão: {0}
+150	Vídeo e som juntos, transferidos por partes para não falhar
+151	Voltar
+152	Escolhe uma barra e depois define o seu movimento e o seu plasma até três cores.
+153	Em espera · {0}
+154	YouTube e transferência
+155	Pesquisa e stream do YouTube
+156	Música
+157	Música a tocar
+158	[A] Volume
+159	[A] Início
+160	[A] Tempo
+161	[B] Volume
+162	[B] Início
+163	[B] Tempo
+164	domínio público
+165	Abrir Termos e Condições
+166	Uma luz fixa sobre o vinil que gira, as luzes do eXpert miXer de PC.
+167	Conversão
+168	Conversão · {0}
+169	Erro de conversão: {0}
+170	Antes de uma transição, o tempo da faixa que entra acompanha o da que sai. É o interruptor geral de todos os ajustes automáticos de tempo.
+171	Duração da transição
+172	Vinil que sai após uma transição
+173	Nova versão disponível: {0} (atual: {1})
+174	Faixa de áudio vazia
+175	Resposta vazia
+176	Deteção de tempo e grelha de batidas
+177	▶ Reproduzir
+178	▶ Vídeo
+179	Motor do YouTube: {0}

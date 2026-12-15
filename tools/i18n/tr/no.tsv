@@ -1,0 +1,180 @@
+0	+ FRA TELEFONEN
+1	10 s
+2	Over 1080p gir YouTube VP9/AV1-video: 4K-filen er stor, og på eldre telefoner klarer ikke alle avspillere den.
+3	12 effekter etter PC-kurvene, med DEPTH
+4	15 s
+5	20 s
+6	5 s
+7	Til miksingen av musikken i Credits
+8	Spill av-knappen på fanen Nedlastinger / Video åpner videoer med dette.
+9	Spill av-knappen på fanen Nedlastinger / Musikk åpner musikk med dette.
+10	PC-lyseffekten og skrifttypen, overført til Android
+11	PC-programmets startside og vinyldelen av eXpert miXer, overført til telefonen
+12	PC-modellen av platetallerken og slipmat, overført til Android
+13	Grunnlaget for REVERB-effekten, forenklet
+14	Tilpasser tonearten i den innkommende låten til den utgående med høyst ±2 halvtoner (etter Camelot).
+15	På slutten av en overgang startet med crossfaderens A / B-knapper.
+16	Betalingssiden er åpnet i nettleseren din. Takk for støtten! Etter betalingen får du også lisensnøkkelen der – du kan aktivere den i PC-programmet.
+17	Filen finnes ikke lenger på telefonen.
+18	Filen finnes ikke lenger på telefonen · {0}
+19	Filen kan ikke slettes.
+20	Den utgitte versjonen lastes ned og oppdateres herfra
+21	Mikseren spiller
+22	Demping krever tillatelse: slå på Ompoly-Tecső 3 i listen som åpnes (tilgang til «Ikke forstyrr»), og gå så tilbake.
+23	Programmet stoppet uventet. Send denne rapporten (skjermbilde eller Kopier):
+24	Låtene i køen følger hverandre av seg selv, med overganger.
+25	Støtten betales via Stripe · navnet og logoen Stripe er varemerker for Stripe, Inc.
+26	Bygging av versjonene
+27	Musikken spiller også med låst skjerm; dette avgjør bare om mikseren forblir synlig.
+28	Plass for låter lastet ned med «+ DJ». Når den blir full, slettes de låtene som ikke er brukt på lengst; de på deckene og i køen slettes ikke. Brukt nå: {0}
+29	Gave: lisensnøkkelen du får etter støtten låser opp supporterekstraene (Iris, platespillere, vinyler, brett, målere) i datamaskinversjonen (PC) av Ompoly-Tecső 3, hvis du laster ned programmet til en PC.
+30	Android-standard
+31	Auto Gain (lydnivåutjevning)
+32	Ompoly-Tecső 3 Android er fri programvare (GPLv3). Lisensene for komponentene som brukes, står ved lenkene over og i kildekoden.
+33	Android-versjonen av Ompoly-Tecső 3 er helt gratis – det er ingenting å låse opp. Hvis du liker programmet og vil støtte utviklingen, kan du gjøre det her. Pengene går til barna mine sine universitetsstudier. Takk!
+34	Android-versjonen
+35	Android-versjonens egne animasjoner
+36	Etter overgangen glir låten sakte tilbake til sitt eget tempo.
+37	BPM- og toneartstilpasning, lydnivåutjevning, overganger
+38	BPM-tilpasning (BPM-knappen)
+39	Vinyl (Normal-samlingen)
+40	Vinyler, platespiller, studiolys
+41	Intern lagring › {0}
+42	Tømme spillelisten? ({0} låter)
+43	Etter idé, design og testing av Boros Tamás
+44	Bare fra listen
+45	Stillemodus og oppdateringer
+46	Størrelse på DJ-hurtigbufferen
+47	Det finnes ingen nedlastbar video for denne låten
+48	Gi tillatelse
+49	Tillat «Installer ukjente apper», og trykk deretter på Installer.
+50	Tillat «Installer ukjente apper», og trykk deretter på Installer igjen.
+51	Expert Jam – INNSTILLINGER
+52	Dette er den nyeste versjonen.
+53	Lagt til i mikserens kø · {0}
+54	Frigjort: {0}
+55	Stram: tung tallerken, stopper med en gang og går nøyaktig tilbake. Gyngende: reimdrift, myk start, lang utrulling. Kvikk: lett tallerken, nesten umiddelbar respons.
+56	Bygging og utgivelse
+57	Freeware, ikke-kommersiell
+58	Se etter oppdateringer nå
+59	Slett fil
+60	Start – Trekronen
+61	General MIDI-arrangement: Quest Studios
+62	FEIL VED FORRIGE KJØRING
+63	LENGDE
+64	Lydbibliotek og miksing
+65	Søkefeil: {0}
+66	Ugyldig versjonsbeskrivelse
+67	Nettverksfeil
+68	Anrop mens musikken spiller
+69	Ja
+70	Favoritter
+71	Søk på YouTube…
+72	Antall søkeresultater
+73	Keylock (KEY-knappen)
+74	Hvem som kan ringe slik at telefonen ringer.
+75	Utgivelse og oppdateringer
+76	Hvem sine meldinger kan gi lyd.
+77	Valgt
+78	Trykk på en farge for å endre den
+79	Trykk på et beløp – betalingssiden åpnes i nettleseren, der du ser e-postadressen din en gang til.
+80	Hold skjermen på
+81	Jeg ber om at PC-lisensen lages rett etter betalingen.
+82	Ferdig · {0} · {1}
+83	To vinyldecker med automix
+84	NEDLASTINGER
+85	Ingen lyder fra andre apper under avspilling · ny versjon rett fra appen
+86	Under avspilling
+87	Avspilling og konvertering
+88	Tøm spillelisten
+89	Platepålegging, plateåpning, robotarm
+90	Last ned
+91	Laster ned: {0} % · {1}
+92	Nedlastinger
+93	Nedlastingsfeil: {0}. Prøv igjen.
+94	Spill av nedlastede videoer med
+95	Spill av nedlastet musikk med
+96	MP3 128–320 kbps med omslag og tagger · MP4 opptil 4K
+97	MP3-NEDLASTING ·
+98	MP3-kvalitet
+99	MP3- og MP4-nedlasting
+100	MP3-koding · LAME-kildekode fra pakken huzongyao/AndroidLameEncoder, med eget JNI-lag
+101	MP3-kodingsfeil ({0})
+102	MP4-NEDLASTING ·
+103	MP4-nedlastingskvalitet (maks.)
+104	Åpne med
+105	Avbrutt
+106	Alle låter spiller like høyt. PC-standarden er -9 LUFS.
+107	Alle
+108	Alltid
+109	Spør alltid
+110	Mikserinnstillinger
+111	Sennep
+112	Lyder fra andre apper mens musikken spiller
+113	Kopier
+114	Ingen videonedlastinger ennå.
+115	Ingen musikknedlastinger ennå.
+116	Kunne ikke opprette filen
+117	Kunne ikke sjekke: {0}
+118	Ingen lydspor i filen
+119	Ingen app kan spille av denne typen fil.
+120	Språk
+121	Åpne i Filer: Intern lagring/{0}
+122	Trykk igjen for å avslutte
+123	Når de dempes, er de bare stille under avspillingen, så blir alt som før. Varsler vises, bare uten lyd. Alarmen ringer alltid.
+124	Om
+125	Kontakter
+126	Olje
+127	Støtt Ompoly-Tecső 3
+128	Ompoly-Tecső 3 – musikk spilles
+129	PROGRAMOPPDATERING
+130	Plasmalys og punktmatriseskjerm
+131	Se etter oppdateringer ved oppstart
+132	Får snurre videre
+133	SMS og meldinger mens musikken spiller
+134	KØ
+135	Ingen
+136	Aldri
+137	Tøm køen
+138	Videokvalitet for strømming (maks.)
+139	Scratch-karakter
+140	Scratch: Stram · Gyngende · Kvikk
+141	Får lage lyd
+142	Skadet nedlasting – prøv igjen.
+143	Tempoet og plasseringen av første slag – loop, slicer, FX og overganger følger det
+144	Tempoområde (pitch)
+145	Tonehøyden endres ikke når tempoet endres.
+146	Støtte
+147	Slette filen fra telefonen også?
+148	Lydfilen er for kort eller tom
+149	Versjon: {0}
+150	Video og lyd sammen, lastet ned i biter så det ikke hakker
+151	Tilbake
+152	Velg en glidebryter, og still deretter inn bevegelsen og plasmaen med opptil tre farger.
+153	Venter · {0}
+154	YouTube og nedlasting
+155	YouTube-søk og strømming
+156	Musikk
+157	Musikk spilles
+158	[A] Volum
+159	[A] Start
+160	[A] Tempo
+161	[B] Volum
+162	[B] Start
+163	[B] Tempo
+164	allemannseie
+165	Åpne Brukervilkår
+166	Et fast lys på den snurrende platen, lysene fra PC-versjonens eXpert miXer.
+167	Konvertering
+168	Konvertering · {0}
+169	Konverteringsfeil: {0}
+170	Før en overgang følger tempoet i den innkommende låten den utgående. Dette er hovedbryteren for alle automatiske tempoendringer.
+171	Overgangens lengde
+172	Utgående plate etter en overgang
+173	Ny versjon tilgjengelig: {0} (nåværende: {1})
+174	Tomt lydspor
+175	Tomt svar
+176	Tempogjenkjenning og slagrutenett
+177	▶ Spill av
+178	▶ Video
+179	YouTube-motor: {0}

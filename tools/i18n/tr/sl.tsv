@@ -1,0 +1,180 @@
+0	+ S TELEFONA
+1	10 s
+2	Nad 1080p YouTube daje video VP9/AV1: datoteka 4K je velika in na starejših telefonih je ne zmore vsak predvajalnik.
+3	12 učinkov po krivuljah s PC-ja, z DEPTH
+4	15 s
+5	20 s
+6	5 s
+7	Za miksanje glasbe iz Credits
+8	Gumb Predvajaj na zavihku Prenosi / Video odpira videe s tem.
+9	Gumb Predvajaj na zavihku Prenosi / Glasba odpira glasbo s tem.
+10	Svetlobni učinek in pisava s PC-ja, preneseni na Android
+11	Domača stran programa za PC in vinilni del eXpert miXerja, preneseni na telefon
+12	Model krožnika in slipmata s PC-ja, prenesen na Android
+13	Osnova učinka REVERB, poenostavljena
+14	Tonaliteto prihajajoče skladbe prilagodi odhajajoči za največ ±2 poltona (po Camelotu).
+15	Ob koncu prehoda, sproženega z gumboma A / B crossfaderja.
+16	Stran za plačilo se je odprla v brskalniku. Hvala za podporo! Po uspešnem plačilu boš tam dobil tudi licenčni ključ – aktiviraš ga lahko v programu za PC.
+17	Datoteke ni več v telefonu.
+18	Datoteke ni več v telefonu · {0}
+19	Datoteke ni mogoče izbrisati.
+20	Izdana različica se prenaša in posodablja od tod
+21	Mešalnik igra
+22	Za utišanje je potrebno dovoljenje: na seznamu, ki se odpre, vklopi Ompoly-Tecső 3 (dostop »Ne moti«), nato se vrni.
+23	Program se je nepričakovano ustavil. Pošlji ta opis (posnetek zaslona ali Kopiraj):
+24	Skladbe iz vrste si same sledijo, s prehodi.
+25	Podpora se plača prek Stripa · ime in logotip Stripe sta blagovni znamki družbe Stripe, Inc.
+26	Gradnja različic
+27	Glasba igra tudi pri zaklenjenem zaslonu; to le določa, ali mešalnik ostane viden.
+28	Mesto skladb, prenesenih z gumbom »+ DJ«. Ko se napolni, se izbrišejo najdlje neuporabljene skladbe; tiste na deckih in v vrsti ne. Zasedeno: {0}
+29	Darilo: licenčni ključ, ki ga dobiš po podpori, odklene dodatke za podpornike (Iris, gramofoni, plošče, pladenj, merilniki) v računalniški (PC) različici Ompoly-Tecső 3, če program preneseš na PC.
+30	Privzeto v Androidu
+31	Auto Gain (izenačevanje glasnosti)
+32	Ompoly-Tecső 3 Android je prosto programje (GPLv3). Licence uporabljenih komponent so na zgornjih povezavah in v izvorni kodi.
+33	Različica Ompoly-Tecső 3 za Android je povsem brezplačna – v njej ni ničesar za odklepanje. Če ti je program všeč in želiš podpreti njegov razvoj, lahko to storiš tukaj. Denar gre za univerzitetni študij mojih otrok. Hvala!
+34	Različica za Android
+35	Lastne animacije različice za Android
+36	Po prehodu se skladba počasi vrne k svojemu tempu.
+37	Ujemanje BPM in tonalitete, izenačevanje glasnosti, prehodi
+38	Ujemanje BPM (gumb BPM)
+39	Vinil (zbirka Normal)
+40	Plošče, gramofon, studijske luči
+41	Notranji pomnilnik › {0}
+42	Res izbrišem seznam predvajanja? ({0} skladb)
+43	Po zamisli, zasnovi in preverjanju Boros Tamása
+44	Samo s seznama
+45	Tihi način in posodobitve
+46	Velikost predpomnilnika DJ
+47	Za to skladbo ni videa za prenos
+48	Daj dovoljenje
+49	Dovoli »Nameščanje neznanih aplikacij«, nato tapni Namesti.
+50	Dovoli »Nameščanje neznanih aplikacij«, nato znova tapni Namesti.
+51	Expert Jam – NASTAVITVE
+52	To je najnovejša različica.
+53	Dodano v vrsto mešalnika · {0}
+54	Sproščeno: {0}
+55	Čvrsto: težek krožnik, takoj se ustavi in natančno vrne. Zibajoče: jermenski pogon, mehak zagon, dolgo ustavljanje. Okretno: lahek krožnik, skoraj takojšen odziv.
+56	Gradnja in izdaja
+57	Freeware, nekomercialno
+58	Poišči posodobitve zdaj
+59	Izbriši datoteko
+60	Domov – Krošnja
+61	Priredba za General MIDI: Quest Studios
+62	NAPAKA PRI PREJŠNJEM ZAGONU
+63	DOLŽINA
+64	Zvočna knjižnica in miksanje
+65	Napaka pri iskanju: {0}
+66	Neveljaven opis izdaje
+67	Napaka omrežja
+68	Klici med glasbo
+69	Da
+70	Priljubljeni
+71	Išči na YouTubu…
+72	Število zadetkov
+73	Keylock (gumb KEY)
+74	Kdo lahko kliče tako, da telefon zazvoni.
+75	Izdaja in posodobitve
+76	Čigava sporočila smejo zazveneti.
+77	Izbrano
+78	Tapni barvo, da jo spremeniš
+79	Tapni znesek – stran za plačilo se odpre v brskalniku, kjer še enkrat vidiš svoj e-naslov.
+80	Zaslon vedno prižgan
+81	Prosim, da se licenca za PC ustvari takoj po plačilu.
+82	Končano · {0} · {1}
+83	Dva vinilna decka z automixom
+84	PRENOSI
+85	Brez zvokov drugih aplikacij med predvajanjem · nova različica kar iz aplikacije
+86	Med predvajanjem
+87	Predvajanje in pretvorba
+88	Izbriši seznam predvajanja
+89	Nalaganje plošče, reža za plošče, robotska roka
+90	Prenos
+91	Prenašanje: {0} % · {1}
+92	Prenosi
+93	Napaka pri prenosu: {0}. Poskusi znova.
+94	Predvajaj prenesene videe v
+95	Predvajaj preneseno glasbo v
+96	MP3 128–320 kbps z ovitkom in oznakami · MP4 do 4K
+97	PRENOS MP3 ·
+98	Kakovost MP3
+99	Prenos MP3 in MP4
+100	Kodiranje MP3 · izvorna koda LAME iz paketa huzongyao/AndroidLameEncoder, z lastno plastjo JNI
+101	Napaka pri kodiranju MP3 ({0})
+102	PRENOS MP4 ·
+103	Kakovost prenosa MP4 (največ)
+104	Odpri z
+105	Prekinjeno
+106	Vsaka skladba igra enako glasno. Privzeta vrednost na PC-ju je -9 LUFS.
+107	Vsi
+108	Vedno
+109	Vedno vprašaj
+110	Nastavitve mešalnika
+111	Gorčica
+112	Zvoki drugih aplikacij med glasbo
+113	Kopiraj
+114	Še ni prenesenih videov.
+115	Še ni prenesene glasbe.
+116	Datoteke ni bilo mogoče ustvariti
+117	Preverjanje ni uspelo: {0}
+118	V datoteki ni zvočnega posnetka
+119	Nobena aplikacija ne more predvajati te vrste datoteke.
+120	Jezik
+121	Odpri v Datotekah: Notranji pomnilnik/{0}
+122	Pritisni še enkrat za izhod
+123	Ko so utišane, molčijo le med predvajanjem, potem se vse povrne. Obvestila se prikažejo, le brez zvoka. Budilka zvoni vedno.
+124	O aplikaciji
+125	Stiki
+126	Olje
+127	Podpri Ompoly-Tecső 3
+128	Ompoly-Tecső 3 – igra glasba
+129	POSODOBITEV PROGRAMA
+130	Plazemska luč in točkovni prikazovalnik
+131	Ob zagonu poišči posodobitve
+132	Sme se vrteti naprej
+133	SMS in sporočila med glasbo
+134	VRSTA
+135	Nihče
+136	Nikoli
+137	Izprazni vrsto
+138	Kakovost videa pretoka (največ)
+139	Značaj scratcha
+140	Scratch: Čvrsto · Zibajoče · Okretno
+141	Smejo zveneti
+142	Poškodovan prenos – poskusi znova.
+143	Tempo in mesto prve dobe – loop, slicer, FX in prehodi se ravnajo po njem
+144	Obseg tempa (pitch)
+145	Pri spremembi tempa se višina tona ne spremeni.
+146	Podpora
+147	Izbrišem datoteko tudi s telefona?
+148	Zvočna datoteka je prekratka ali prazna
+149	Različica: {0}
+150	Video in zvok skupaj, prenesena po delih, da ne zatika
+151	Nazaj
+152	Izberi drsnik, nato nastavi njegovo gibanje in največ tribarvno plazmo.
+153	Čaka · {0}
+154	YouTube in prenos
+155	Iskanje po YouTubu in pretok
+156	Glasba
+157	Igra glasba
+158	[A] Glasnost
+159	[A] Zagon
+160	[A] Tempo
+161	[B] Glasnost
+162	[B] Zagon
+163	[B] Tempo
+164	javna last
+165	Odpri Pogoje uporabe
+166	Mirujoča luč na vrteči se plošči, luči eXpert miXerja s PC-ja.
+167	Pretvorba
+168	Pretvorba · {0}
+169	Napaka pri pretvorbi: {0}
+170	Pred prehodom se tempo prihajajoče skladbe prilagodi odhajajoči. To je glavno stikalo vseh samodejnih sprememb tempa.
+171	Dolžina prehoda
+172	Odhajajoča plošča po prehodu
+173	Na voljo je nova različica: {0} (trenutna: {1})
+174	Prazen zvočni posnetek
+175	Prazen odgovor
+176	Zaznavanje tempa in mreža dob
+177	▶ Predvajaj
+178	▶ Video
+179	Pogon YouTube: {0}

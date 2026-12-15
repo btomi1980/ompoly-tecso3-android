@@ -1,0 +1,180 @@
+0	+ FROM PHONE
+1	10 s
+2	Above 1080p YouTube serves VP9/AV1 video: the 4K file is large, and not every player on older phones can handle it.
+3	12 effects with the PC curves, with DEPTH
+4	15 s
+5	20 s
+6	5 s
+7	For mixing down the Credits music
+8	The Play button on the Downloads / Video tab opens videos with this.
+9	The Play button on the Downloads / Music tab opens music with this.
+10	The PC light effect and font, ported to Android
+11	The PC program's home screen and the vinyl part of eXpert miXer, brought to the phone
+12	The PC platter and slipmat model, ported to Android
+13	The basis of the REVERB effect, simplified
+14	Matches the incoming track's key to the outgoing one by at most ±2 semitones (Camelot).
+15	At the end of a transition started with the crossfader A / B buttons.
+16	The payment page has opened in your browser. Thank you for your support! After a successful payment you'll also get the license key there – you can activate it in the PC program.
+17	The file is no longer on the phone.
+18	The file is no longer on the phone · {0}
+19	The file can't be deleted.
+20	The released version is downloaded and updated from here
+21	The mixer is playing
+22	Muting needs permission: in the list that opens, turn on Ompoly-Tecső 3 ("Do Not Disturb" access), then come back.
+23	The program stopped unexpectedly. Please send this report (screenshot or Copy):
+24	Tracks from the queue follow each other automatically, with transitions.
+25	Support payments go through Stripe · the Stripe name and logo are trademarks of Stripe, Inc.
+26	Building the versions
+27	Music keeps playing with the screen locked; this only decides whether the mixer stays visible.
+28	Where the tracks downloaded with "+ DJ" are kept. When it's full, the least recently used tracks are deleted; those on the decks and in the queue are not. In use now: {0}
+29	Gift: the license key you get after supporting unlocks the supporter extras (Iris, turntables, vinyls, tray, meters) in the computer (PC) version of Ompoly-Tecső 3, if you download the program to a PC.
+30	Android default
+31	Auto Gain (loudness matching)
+32	Ompoly-Tecső 3 Android is free software (GPLv3). The licenses of the components used can be read at the links above and in the source code.
+33	The Android version of Ompoly-Tecső 3 is completely free – there's nothing in it to unlock. If you like the program and want to support its development, you can do it here. The money goes towards my children's university studies. Thank you!
+34	The Android version
+35	The Android version's own animations
+36	After the transition the track slowly glides back to its own tempo.
+37	BPM and key matching, loudness matching, transitions
+38	BPM matching (BPM button)
+39	Vinyl (Normal collection)
+40	Vinyls, turntable, studio lights
+41	Internal storage › {0}
+42	Clear the playlist? ({0} tracks)
+43	Based on the idea, design and testing of Boros Tamás
+44	Only from the list
+45	Quiet mode and updates
+46	DJ cache size
+47	There's no downloadable video for this track
+48	Grant permission
+49	Allow "Install unknown apps", then tap Install.
+50	Allow "Install unknown apps", then tap Install again.
+51	Expert Jam – SETTINGS
+52	This is the latest version.
+53	Added to the mixer queue · {0}
+54	Freed: {0}
+55	Tight: heavy platter, stops instantly and returns precisely. Bouncy: belt drive, soft start, long run-out. Nimble: light platter, almost instant response.
+56	Build and release
+57	Freeware, non-commercial
+58	Check for updates now
+59	Delete file
+60	Home – Canopy
+61	General MIDI arrangement: Quest Studios
+62	ERROR IN THE PREVIOUS RUN
+63	LENGTH
+64	Sound library and mixdown
+65	Search error: {0}
+66	Invalid release descriptor
+67	Network error
+68	Calls while music plays
+69	Yes
+70	Favorites
+71	Search YouTube…
+72	Number of search results
+73	Keylock (KEY button)
+74	Who can call so that the phone rings.
+75	Release and updates
+76	Whose messages can make a sound.
+77	Selected
+78	Tap a color to change it
+79	Tap an amount – the payment page opens in your browser, where you'll see your e-mail address once more.
+80	Keep screen on
+81	Please create the PC license immediately after payment.
+82	Done · {0} · {1}
+83	Two vinyl decks with automix
+84	DOWNLOADS
+85	No beeping from other apps during playback · new version from inside the app
+86	While playing
+87	Playback and conversion
+88	Clear playlist
+89	Loading vinyls, vinyl slot, robot arm
+90	Download
+91	Downloading: {0}% · {1}
+92	Downloads
+93	Download error: {0}. Please try again.
+94	Play downloaded videos with
+95	Play downloaded music with
+96	MP3 128–320 kbps with cover and tags · MP4 up to 4K
+97	MP3 DOWNLOAD ·
+98	MP3 quality
+99	MP3 and MP4 download
+100	MP3 encoding · LAME source from the huzongyao/AndroidLameEncoder package, with our own JNI layer
+101	MP3 encoding error ({0})
+102	MP4 DOWNLOAD ·
+103	MP4 download quality (max.)
+104	Open with
+105	Cancelled
+106	Every track plays equally loud. The PC default is -9 LUFS.
+107	Everyone
+108	Always
+109	Always ask
+110	Mixer settings
+111	Mustard
+112	Other apps' sounds while music plays
+113	Copy
+114	No video downloads yet.
+115	No music downloads yet.
+116	Couldn't create the file
+117	Couldn't check: {0}
+118	No audio track in the file
+119	No app can play this kind of file.
+120	Language
+121	Open in Files: Internal storage/{0}
+122	Press again to exit
+123	When muted they only stay silent during playback, then everything is restored. Notifications still appear, they just don't sound. Alarms always sound.
+124	About
+125	Contacts
+126	Oil
+127	Support Ompoly-Tecső 3
+128	Ompoly-Tecső 3 – music playing
+129	PROGRAM UPDATE
+130	Plasma light and dot-matrix display
+131	Check for updates at startup
+132	Keeps spinning
+133	SMS and messages while music plays
+134	QUEUE
+135	No one
+136	Never
+137	Clear queue
+138	Stream video quality (max.)
+139	Scratch character
+140	Scratch: Tight · Bouncy · Nimble
+141	Allowed
+142	Corrupted download – please try again.
+143	Tempo and the position of the first beat – the loop, slicer, FX and transitions follow it
+144	Tempo range (pitch)
+145	Pitch stays the same when the tempo changes.
+146	Support
+147	Delete the file from the phone too?
+148	Audio file too short or empty
+149	Version: {0}
+150	Video and audio together, downloaded in chunks so it doesn't stutter
+151	Back
+152	Choose a bar, then set its motion and its plasma of up to three colors.
+153	Waiting · {0}
+154	YouTube and download
+155	YouTube search and stream
+156	Music
+157	Music playing
+158	[A] Volume
+159	[A] Play
+160	[A] Tempo
+161	[B] Volume
+162	[B] Play
+163	[B] Tempo
+164	public domain
+165	Open Terms and Conditions
+166	A fixed light on the spinning vinyl, the lights of the PC eXpert miXer.
+167	Converting
+168	Converting · {0}
+169	Conversion error: {0}
+170	Before a transition the incoming track's tempo follows the outgoing one. This is the master switch for all automatic tempo changes.
+171	Transition length
+172	Outgoing vinyl after a transition
+173	New version available: {0} (current: {1})
+174	Empty audio track
+175	Empty response
+176	Beat detection and beat grid
+177	▶ Play
+178	▶ Video
+179	YouTube engine: {0}

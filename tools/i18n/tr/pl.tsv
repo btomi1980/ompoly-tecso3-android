@@ -1,0 +1,180 @@
+0	+ Z TELEFONU
+1	10 s
+2	Powyżej 1080p YouTube daje obraz VP9/AV1: plik 4K jest duży i na starszych telefonach nie każdy odtwarzacz go obsłuży.
+3	12 efektów według krzywych z PC, z DEPTH
+4	15 s
+5	20 s
+6	5 s
+7	Do zmiksowania muzyki z Credits
+8	Przycisk Odtwórz na karcie Pobrane / Wideo otwiera nim filmy.
+9	Przycisk Odtwórz na karcie Pobrane / Muzyka otwiera nim muzykę.
+10	Efekt świetlny i czcionka z PC, przeniesione na Androida
+11	Strona główna programu na PC i część winylowa eXpert miXer, przeniesione na telefon
+12	Model talerza i slipmaty z PC, przeniesiony na Androida
+13	Podstawa efektu REVERB, uproszczona
+14	Dopasowuje tonację wchodzącego utworu do wychodzącego o najwyżej ±2 półtony (według Camelot).
+15	Na końcu przejścia uruchomionego przyciskami A / B crossfadera.
+16	Strona płatności otworzyła się w twojej przeglądarce. Dziękuję za wsparcie! Po udanej płatności dostaniesz tam też klucz licencyjny – możesz go aktywować w programie na PC.
+17	Pliku nie ma już w telefonie.
+18	Pliku nie ma już w telefonie · {0}
+19	Nie można usunąć pliku.
+20	Wydana wersja jest stąd pobierana i aktualizowana
+21	Mikser gra
+22	Wyciszanie wymaga uprawnienia: na liście, która się otworzy, włącz Ompoly-Tecső 3 (dostęp do „Nie przeszkadzać”), a potem wróć.
+23	Program nieoczekiwanie się zamknął. Wyślij ten raport (zrzut ekranu lub Kopiuj):
+24	Utwory z kolejki same następują po sobie, z przejściami.
+25	Wsparcie jest opłacane przez Stripe · nazwa i logo Stripe są znakami towarowymi Stripe, Inc.
+26	Budowanie wersji
+27	Muzyka gra także przy zablokowanym ekranie; to decyduje tylko o tym, czy mikser ma być widoczny.
+28	Miejsce utworów pobranych przyciskiem „+ DJ”. Gdy się zapełni, usuwane są najdawniej używane utwory; te na deckach i w kolejce nie. Zajęte teraz: {0}
+29	Prezent: klucz licencyjny otrzymany po wsparciu odblokowuje dodatki dla wspierających (Iris, gramofony, płyty, taca, mierniki) w wersji komputerowej (PC) Ompoly-Tecső 3, jeśli pobierzesz program na PC.
+30	Domyślne Androida
+31	Auto Gain (wyrównanie głośności)
+32	Ompoly-Tecső 3 Android to wolne oprogramowanie (GPLv3). Licencje użytych komponentów są pod linkami powyżej i w kodzie źródłowym.
+33	Wersja Ompoly-Tecső 3 na Androida jest całkowicie darmowa – nie ma w niej nic do odblokowania. Jeśli program ci się podoba i chcesz wesprzeć jego rozwój, możesz to zrobić tutaj. Pieniądze idą na studia moich dzieci. Dziękuję!
+34	Wersja na Androida
+35	Własne animacje wersji na Androida
+36	Po przejściu utwór powoli wraca do swojego tempa.
+37	Dopasowanie BPM i tonacji, wyrównanie głośności, przejścia
+38	Dopasowanie BPM (przycisk BPM)
+39	Winyl (kolekcja Normal)
+40	Płyty, gramofon, światła studyjne
+41	Pamięć wewnętrzna › {0}
+42	Na pewno wyczyścić playlistę? ({0} utworów)
+43	Według pomysłu, projektu i testów Boros Tamás
+44	Tylko z listy
+45	Tryb cichy i aktualizacje
+46	Rozmiar pamięci podręcznej DJ
+47	Dla tego utworu nie ma wideo do pobrania
+48	Nadaj uprawnienie
+49	Zezwól na „Instalowanie nieznanych aplikacji”, a potem stuknij Zainstaluj.
+50	Zezwól na „Instalowanie nieznanych aplikacji”, a potem ponownie stuknij Zainstaluj.
+51	Expert Jam – USTAWIENIA
+52	To najnowsza wersja.
+53	Dodano do kolejki miksera · {0}
+54	Zwolniono: {0}
+55	Sztywny: ciężki talerz, zatrzymuje się natychmiast i wraca precyzyjnie. Kołyszący: napęd paskowy, miękki rozruch, długi wybieg. Zwinny: lekki talerz, niemal natychmiastowa reakcja.
+56	Budowanie i wydanie
+57	Freeware, niekomercyjne
+58	Szukaj aktualizacji teraz
+59	Usuń plik
+60	Strona główna – Korona drzewa
+61	Aranżacja General MIDI: Quest Studios
+62	BŁĄD W POPRZEDNIM URUCHOMIENIU
+63	DŁUGOŚĆ
+64	Biblioteka dźwięków i miks
+65	Błąd wyszukiwania: {0}
+66	Nieprawidłowy opis wydania
+67	Błąd sieci
+68	Połączenia podczas muzyki
+69	Tak
+70	Ulubione
+71	Szukaj w YouTube…
+72	Liczba wyników wyszukiwania
+73	Keylock (przycisk KEY)
+74	Kto może dzwonić tak, żeby telefon zadzwonił.
+75	Wydanie i aktualizacje
+76	Czyje wiadomości mogą dać dźwięk.
+77	Wybrany
+78	Stuknij kolor, aby go zmienić
+79	Stuknij kwotę – strona płatności otworzy się w przeglądarce, gdzie jeszcze raz zobaczysz swój e-mail.
+80	Nie wygaszaj ekranu
+81	Proszę o utworzenie licencji na PC zaraz po płatności.
+82	Gotowe · {0} · {1}
+83	Dwa decki winylowe z automiksem
+84	POBRANE
+85	Bez dźwięków innych aplikacji podczas odtwarzania · nowa wersja z poziomu aplikacji
+86	Podczas odtwarzania
+87	Odtwarzanie i konwersja
+88	Wyczyść playlistę
+89	Nakładanie płyty, szczelina na płyty, ramię robota
+90	Pobieranie
+91	Pobieranie: {0}% · {1}
+92	Pobrane
+93	Błąd pobierania: {0}. Spróbuj ponownie.
+94	Odtwarzaj pobrane wideo w
+95	Odtwarzaj pobraną muzykę w
+96	MP3 128–320 kbps z okładką i tagami · MP4 do 4K
+97	POBIERANIE MP3 ·
+98	Jakość MP3
+99	Pobieranie MP3 i MP4
+100	Kodowanie MP3 · źródło LAME z pakietu huzongyao/AndroidLameEncoder, z własną warstwą JNI
+101	Błąd kodowania MP3 ({0})
+102	POBIERANIE MP4 ·
+103	Jakość pobierania MP4 (maks.)
+104	Otwórz za pomocą
+105	Przerwano
+106	Każdy utwór gra równie głośno. Domyślna wartość na PC to -9 LUFS.
+107	Wszyscy
+108	Zawsze
+109	Zawsze pytaj
+110	Ustawienia miksera
+111	Musztarda
+112	Dźwięki innych aplikacji podczas muzyki
+113	Kopiuj
+114	Jeszcze nie ma pobranych filmów.
+115	Jeszcze nie ma pobranej muzyki.
+116	Nie udało się utworzyć pliku
+117	Nie udało się sprawdzić: {0}
+118	W pliku nie ma ścieżki audio
+119	Żadna aplikacja nie odtworzy tego typu pliku.
+120	Język
+121	Otwórz w Plikach: Pamięć wewnętrzna/{0}
+122	Naciśnij jeszcze raz, aby wyjść
+123	Po wyciszeniu milkną tylko na czas odtwarzania, potem wszystko wraca. Powiadomienia się pokazują, tylko bez dźwięku. Budzik dzwoni zawsze.
+124	O programie
+125	Kontakty
+126	Olej
+127	Wesprzyj Ompoly-Tecső 3
+128	Ompoly-Tecső 3 – gra muzyka
+129	AKTUALIZACJA PROGRAMU
+130	Światło plazmowe i wyświetlacz matrycowy
+131	Szukaj aktualizacji przy starcie
+132	Może się dalej kręcić
+133	SMS-y i wiadomości podczas muzyki
+134	KOLEJKA
+135	Nikt
+136	Nigdy
+137	Wyczyść kolejkę
+138	Jakość wideo streamu (maks.)
+139	Charakter scratchu
+140	Scratch: Sztywny · Kołyszący · Zwinny
+141	Mogą dzwonić
+142	Uszkodzone pobieranie – spróbuj ponownie.
+143	Tempo i miejsce pierwszego uderzenia – loop, slicer, FX i przejścia się do tego dopasowują
+144	Zakres tempa (pitch)
+145	Wysokość dźwięku nie zmienia się przy zmianie tempa.
+146	Wsparcie
+147	Usunąć plik także z telefonu?
+148	Plik audio za krótki lub pusty
+149	Wersja: {0}
+150	Obraz i dźwięk razem, pobierane w kawałkach, żeby nie przycinało
+151	Wstecz
+152	Wybierz suwak, a potem ustaw jego ruch i maksymalnie trzykolorową plazmę.
+153	Czeka · {0}
+154	YouTube i pobieranie
+155	Wyszukiwarka YouTube i stream
+156	Muzyka
+157	Gra muzyka
+158	[A] Głośność
+159	[A] Start
+160	[A] Tempo
+161	[B] Głośność
+162	[B] Start
+163	[B] Tempo
+164	domena publiczna
+165	Otwórz Regulamin
+166	Stałe światło na obracającej się płycie, światła eXpert miXer z PC.
+167	Konwersja
+168	Konwersja · {0}
+169	Błąd konwersji: {0}
+170	Przed przejściem tempo wchodzącego utworu dopasowuje się do wychodzącego. To główny przełącznik wszystkich automatycznych zmian tempa.
+171	Długość przejścia
+172	Płyta wychodząca po przejściu
+173	Dostępna nowa wersja: {0} (obecna: {1})
+174	Pusta ścieżka audio
+175	Pusta odpowiedź
+176	Wykrywanie tempa i siatka uderzeń
+177	▶ Odtwórz
+178	▶ Wideo
+179	Silnik YouTube: {0}
