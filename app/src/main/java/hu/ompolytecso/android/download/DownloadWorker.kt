@@ -41,6 +41,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import okhttp3.Request
+import org.schabi.newpipe.extractor.MediaFormat
 import org.schabi.newpipe.extractor.stream.Stream
 import java.io.File
 import java.io.FileOutputStream
@@ -88,9 +89,10 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                 val total = (vLen.coerceAtLeast(1) + aLen.coerceAtLeast(1)).toDouble()
                 val vPart = File(cache, "dl_${key}_v.part")
                 val aPart = File(cache, "dl_${key}_a.part")
-                download(video, vLen, vPart) { done -> report((done / total * 85).toInt()) }
-                download(streams.audio, aLen, aPart) { done -> report(((vLen + done) / total * 85).toInt()) }
-                report(85)
+                // A letoltes a munka nagy resze: az osszefuzes csak masol, ezert az kapja a sav veget
+                download(video, vLen, vPart) { done -> report((done / total * 95).toInt()) }
+                download(streams.audio, aLen, aPart) { done -> report(((vLen + done) / total * 95).toInt()) }
+                report(95)
                 out = File(cache, "dl_${key}.mp4")
                 transform(
                     listOf(
@@ -101,7 +103,11 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                             listOf(EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(aPart))).setRemoveVideo(true).build())
                         )
                     ),
-                    out, 85, 100
+                    out, 95, 100,
+                    // Kep: ujrakodolas nelkul, csak atmasolva (ket bemenetnel a Media3 alapbol ujrakodolna)
+                    transmuxVideo = true,
+                    // Hang: az AAC-t (M4A) is csak atmasoljuk, mas formatumot AAC-re alakitunk
+                    transmuxAudio = streams.audio.format == MediaFormat.M4A
                 )
                 vPart.delete(); aPart.delete()
                 fileName = safeName(title) + ".mp4"
@@ -192,7 +198,14 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
     }
 
     /** Szabvanyos M4A/MP4 keszitese (fo szalon kell inditani). */
-    private suspend fun transform(sequences: List<EditedMediaItemSequence>, out: File, from: Int, to: Int) {
+    private suspend fun transform(
+        sequences: List<EditedMediaItemSequence>,
+        out: File,
+        from: Int,
+        to: Int,
+        transmuxVideo: Boolean = false,
+        transmuxAudio: Boolean = false
+    ) {
         out.delete()
         withContext(Dispatchers.Main) {
             var transformerRef: Transformer? = null
@@ -211,7 +224,7 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
             suspendCancellableCoroutine { cont ->
                 val transformer = Transformer.Builder(applicationContext)
                     .setAudioMimeType(MimeTypes.AUDIO_AAC)
-                    // Sajat MP4-iro: a 4K-s VP9/AV1 kepet is ujrakodolas nelkul teszi MP4-be
+                    // Sajat MP4-iro: a 4K-s VP9/AV1 kepet is be tudja tenni MP4-be (atmasolaskor)
                     .setMuxerFactory(InAppMuxer.Factory.Builder().build())
                     .addListener(object : Transformer.Listener {
                         override fun onCompleted(composition: Composition, exportResult: ExportResult) {
@@ -230,7 +243,13 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                     })
                     .build()
                 transformerRef = transformer
-                transformer.start(Composition.Builder(sequences).build(), out.absolutePath)
+                transformer.start(
+                    Composition.Builder(sequences)
+                        .setTransmuxVideo(transmuxVideo)
+                        .setTransmuxAudio(transmuxAudio)
+                        .build(),
+                    out.absolutePath
+                )
                 cont.invokeOnCancellation { transformer.cancel() }
             }
             } finally {
