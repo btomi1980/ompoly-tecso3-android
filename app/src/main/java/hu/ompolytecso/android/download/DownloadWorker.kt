@@ -63,10 +63,11 @@ import kotlin.coroutines.resumeWithException
 class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
 
     private var title = ""
+    private var phase = PHASE_DOWNLOAD
+    private val mode get() = inputData.getString(KEY_MODE) ?: MODE_AUDIO
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val url = inputData.getString(KEY_URL) ?: return@withContext Result.failure()
-        val mode = inputData.getString(KEY_MODE) ?: MODE_AUDIO
         title = inputData.getString(KEY_TITLE) ?: ""
         val key = "${mode}_${url.hashCode()}"
 
@@ -89,10 +90,13 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                 val total = (vLen.coerceAtLeast(1) + aLen.coerceAtLeast(1)).toDouble()
                 val vPart = File(cache, "dl_${key}_v.part")
                 val aPart = File(cache, "dl_${key}_a.part")
-                // A letoltes a munka nagy resze: az osszefuzes csak masol, ezert az kapja a sav veget
-                download(video, vLen, vPart) { done -> report((done / total * 95).toInt()) }
-                download(streams.audio, aLen, aPart) { done -> report(((vLen + done) / total * 95).toInt()) }
-                report(95)
+                // 1. szakasz: letoltes (kep + hang egyutt) 0-100%
+                download(video, vLen, vPart) { done -> report((done / total * 100).toInt()) }
+                download(streams.audio, aLen, aPart) { done -> report(((vLen + done) / total * 100).toInt()) }
+                report(100)
+                // 2. szakasz: osszefuzes ujra 0-rol
+                phase = PHASE_CONVERT
+                report(0)
                 out = File(cache, "dl_${key}.mp4")
                 transform(
                     listOf(
@@ -103,7 +107,7 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                             listOf(EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(aPart))).setRemoveVideo(true).build())
                         )
                     ),
-                    out, 95, 100,
+                    out, 0, 100,
                     // Kep: ujrakodolas nelkul, csak atmasolva (ket bemenetnel a Media3 alapbol ujrakodolna)
                     transmuxVideo = true,
                     // Hang: az AAC-t (M4A) is csak atmasoljuk, mas formatumot AAC-re alakitunk
@@ -116,9 +120,12 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                 val aLen = contentLength(streams.audio)
                 val aPart = File(cache, "dl_${key}_a.part")
                 download(streams.audio, aLen, aPart) { done ->
-                    report(if (aLen > 0) (done * 75 / aLen).toInt() else 0)
+                    report(if (aLen > 0) (done * 100 / aLen).toInt() else 0)
                 }
-                report(75)
+                report(100)
+                // 2. szakasz: atalakitas MP3-ra ujra 0-rol (a csomagolas es a borito az elejen)
+                phase = PHASE_CONVERT
+                report(0)
                 // 1. DASH-darabolt hang -> szabvanyos M4A (a dekodolo ezt biztosan olvassa)
                 val m4a = File(cache, "dl_${key}.m4a")
                 transform(
@@ -127,16 +134,16 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                             listOf(EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(aPart))).build())
                         )
                     ),
-                    m4a, 75, 80
+                    m4a, 0, 5
                 )
                 aPart.delete()
-                report(80)
+                report(5)
                 // 2. M4A -> MP3 (LAME, a beallitott bitrataval), cimmel, eloadoval, boritokeppel
                 out = File(cache, "dl_${key}.mp3")
                 val cover = runCatching { coverJpeg(streams.thumbnail) }.getOrNull()
                 var last = -1
                 Mp3Converter.convert(m4a, out, title, streams.uploader, cover, Settings.current.mp3Bitrate) { f ->
-                    val p = 80 + (f * 20).toInt()
+                    val p = 5 + (f * 95).toInt()
                     if (p != last) { last = p; progressAsync(p) }
                 }
                 m4a.delete()
@@ -158,12 +165,12 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
 
     private suspend fun report(pct: Int) {
         val p = pct.coerceIn(0, 100)
-        setProgress(workDataOf(KEY_PROGRESS to p, KEY_TITLE to title))
+        setProgress(workDataOf(KEY_PROGRESS to p, KEY_TITLE to title, KEY_PHASE to phase))
         runCatching { setForeground(foregroundInfo(p)) }
     }
 
     private fun progressAsync(pct: Int) {
-        setProgressAsync(workDataOf(KEY_PROGRESS to pct.coerceIn(0, 100), KEY_TITLE to title))
+        setProgressAsync(workDataOf(KEY_PROGRESS to pct.coerceIn(0, 100), KEY_TITLE to title, KEY_PHASE to phase))
     }
 
     /** A YouTube-bélyegkép JPEG-ként (max. 720 px széles), az MP3 borítójához. */
@@ -315,6 +322,13 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         val n = NotificationCompat.Builder(applicationContext, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle(title.ifEmpty { tr("Letöltés") })
+            .setContentText(
+                when {
+                    phase == PHASE_DOWNLOAD -> tr("Letöltés")
+                    mode == MODE_VIDEO -> tr("Összefűzés")
+                    else -> tr("Átalakítás MP3-ra")
+                }
+            )
             .setProgress(100, pct, pct == 0)
             .setOngoing(true)
             .build()
@@ -329,6 +343,10 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         const val KEY_MODE = "mode"
         const val KEY_TITLE = "title"
         const val KEY_PROGRESS = "progress"
+        /** A futo szakasz: letoltes, majd atalakitas (MP3) / osszefuzes (MP4); mindketto 0-100% */
+        const val KEY_PHASE = "phase"
+        const val PHASE_DOWNLOAD = "download"
+        const val PHASE_CONVERT = "convert"
         const val KEY_FILE = "file"
         const val KEY_ERROR = "error"
         const val KEY_URI = "uri"

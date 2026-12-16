@@ -29,6 +29,10 @@ object OmpolyColors {
     val Danger = Color(0xFFFF796F)
     val Warning = Color(0xFFF4BF62)
     val Neon = Color(0xFF69FF45)
+    // Letoltes szakaszai: letoltes sarga, atalakitas/osszefuzes narancs, kesz zold
+    val DlYellow = Color(0xFFFFE14D)
+    val DlOrange = Color(0xFFFF9B2F)
+    val DlDone = Color(0xFF4CE06A)
     val BrandBg = Color(0xFF07110C)
 }
 

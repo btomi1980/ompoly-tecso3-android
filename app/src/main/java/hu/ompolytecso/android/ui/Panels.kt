@@ -356,13 +356,18 @@ fun DownloadsPanel(onClose: () -> Unit) {
             }
             val mime = info.outputData.getString(DownloadWorker.KEY_MIME)?.takeIf { it.isNotEmpty() }
                 ?: mimeOf(fileName ?: "", isVideo)
+            val converting = info.progress.getString(DownloadWorker.KEY_PHASE) == DownloadWorker.PHASE_CONVERT
             val (status, color) = when (info.state) {
                 WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> tr("Várakozik · {0}", fmt) to OmpolyColors.Muted
                 WorkInfo.State.RUNNING ->
-                    (if (pct >= (if (isVideo) 85 else 75)) tr("Átalakítás · {0}", fmt) else tr("Letöltés: {0}% · {1}", pct, fmt)) to OmpolyColors.Accent
+                    when {
+                        !converting -> tr("Letöltés: {0}% · {1}", pct, fmt) to OmpolyColors.DlYellow
+                        isVideo -> tr("Összefűzés: {0}% · {1}", pct, fmt) to OmpolyColors.DlOrange
+                        else -> tr("Átalakítás MP3-ra: {0}%", pct) to OmpolyColors.DlOrange
+                    }
                 WorkInfo.State.SUCCEEDED ->
                     if (uri == null) tr("A fájl már nincs meg a telefonon · {0}", fmt) to OmpolyColors.Muted
-                    else tr("Kész · {0} · {1}", fmt, if (isVideo) VIDEO_FOLDER else MUSIC_FOLDER) to OmpolyColors.Water
+                    else "✓ " + tr("Kész · {0} · {1}", fmt, if (isVideo) VIDEO_FOLDER else MUSIC_FOLDER) to OmpolyColors.DlDone
                 WorkInfo.State.FAILED ->
                     "Hiba: " + (info.outputData.getString(DownloadWorker.KEY_ERROR) ?: "") to OmpolyColors.Danger
                 WorkInfo.State.CANCELLED -> tr("Megszakítva") to OmpolyColors.Muted
@@ -383,7 +388,7 @@ fun DownloadsPanel(onClose: () -> Unit) {
                 if (info.state == WorkInfo.State.RUNNING) {
                     LinearProgressIndicator(
                         progress = { pct / 100f },
-                        color = OmpolyColors.Accent,
+                        color = color,
                         trackColor = OmpolyColors.LineStrong,
                         modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(4.dp).clip(RoundedCornerShape(2.dp))
                     )

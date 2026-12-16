@@ -45,6 +45,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Search
@@ -310,6 +311,21 @@ private fun TopBar(onMixerClick: () -> Unit, onDownloadsClick: () -> Unit, onSet
         .collectAsState(initial = emptyList())
     val running = infos.firstOrNull { it.state == WorkInfo.State.RUNNING }
     val queued = infos.count { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.BLOCKED }
+    val converting = running?.progress?.getString(DownloadWorker.KEY_PHASE) == DownloadWorker.PHASE_CONVERT
+    val phaseColor = if (converting) OmpolyColors.DlOrange else OmpolyColors.DlYellow
+    // Frissen elkeszult letoltes: a karika par masodpercig zold pipat mutat
+    val doneIds = infos.filter { it.state == WorkInfo.State.SUCCEEDED }.map { it.id }.toSet()
+    var knownDone by remember { mutableStateOf<Set<java.util.UUID>?>(null) }
+    var showDone by remember { mutableStateOf(false) }
+    LaunchedEffect(doneIds) {
+        val before = knownDone
+        knownDone = doneIds
+        if (before != null && (doneIds - before).isNotEmpty()) {
+            showDone = true
+            kotlinx.coroutines.delay(4000)
+            showDone = false
+        }
+    }
     val barShape = RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp)
 
     Row(
@@ -329,9 +345,14 @@ private fun TopBar(onMixerClick: () -> Unit, onDownloadsClick: () -> Unit, onSet
             // Futo letoltes: a PC fejlechez hasonloan kis felirattal a cim alatt
             if (running != null) {
                 val isVideo = running.tags.contains("mode:${DownloadWorker.MODE_VIDEO}")
+                val label = when {
+                    !converting -> if (isVideo) tr("MP4 LETÖLTÉS · ") else tr("MP3 LETÖLTÉS · ")
+                    isVideo -> tr("MP4 ÖSSZEFŰZÉS · ")
+                    else -> tr("MP3 ÁTALAKÍTÁS · ")
+                }
                 Text(
-                    (if (isVideo) tr("MP4 LETÖLTÉS · ") else tr("MP3 LETÖLTÉS · ")) + workTitle(running),
-                    color = OmpolyColors.Accent, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold,
+                    label + workTitle(running),
+                    color = phaseColor, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 0.6.sp, maxLines = 1, modifier = Modifier.padding(top = 3.dp).basicMarquee()
                 )
             }
@@ -340,9 +361,13 @@ private fun TopBar(onMixerClick: () -> Unit, onDownloadsClick: () -> Unit, onSet
         Box(Modifier.clip(CircleShape).clickable(onClick = onDownloadsClick)) {
             if (running != null) {
                 val pct = running.progress.getInt(DownloadWorker.KEY_PROGRESS, 0)
-                ProgressRing(pct / 100f, "$pct")
+                ProgressRing(pct / 100f, "$pct", phaseColor)
+            } else if (queued > 0) {
+                ProgressRing(null, null, OmpolyColors.DlYellow)
+            } else if (showDone) {
+                ProgressRing(1f, null, OmpolyColors.DlDone, done = true)
             } else {
-                ProgressRing(if (queued > 0) null else 0f, null)
+                ProgressRing(0f, null)
             }
         }
         Spacer(Modifier.width(8.dp))
@@ -372,20 +397,21 @@ private fun TopBar(onMixerClick: () -> Unit, onDownloadsClick: () -> Unit, onSet
 }
 
 @Composable
-private fun ProgressRing(progress: Float?, label: String?) {
+private fun ProgressRing(progress: Float?, label: String?, color: Color = OmpolyColors.Accent, done: Boolean = false) {
     Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
         if (progress == null) {
-            CircularProgressIndicator(Modifier.fillMaxSize(), color = OmpolyColors.Accent, strokeWidth = 3.dp)
+            CircularProgressIndicator(Modifier.fillMaxSize(), color = color, strokeWidth = 3.dp)
         } else {
             CircularProgressIndicator(
                 progress = { progress },
                 modifier = Modifier.fillMaxSize(),
-                color = OmpolyColors.Accent,
+                color = color,
                 trackColor = OmpolyColors.LineStrong,
                 strokeWidth = 3.dp
             )
         }
-        if (label != null) Text(label, color = OmpolyColors.Text, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+        if (done) Icon(Icons.Filled.Check, tr("Kész"), tint = OmpolyColors.DlDone, modifier = Modifier.size(20.dp))
+        else if (label != null) Text(label, color = OmpolyColors.Text, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
         else Icon(Icons.Filled.Download, tr("Letöltések"), tint = OmpolyColors.Accent, modifier = Modifier.size(18.dp))
     }
 }
