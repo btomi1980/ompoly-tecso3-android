@@ -328,14 +328,18 @@ private fun TopBar(onMixerClick: () -> Unit, onDownloadsClick: () -> Unit, onSet
     val queued = infos.count { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.BLOCKED }
     val converting = running?.progress?.getString(DownloadWorker.KEY_PHASE) == DownloadWorker.PHASE_CONVERT
     val phaseColor = if (converting) OmpolyColors.DlOrange else OmpolyColors.DlYellow
-    // Frissen elkeszult letoltes: a karika par masodpercig zold pipat mutat
+    // Frissen elkeszult letoltes: a karika par masodpercig zold pipat mutat. Csak olyan
+    // letoltesnel, amit ebben a futasban mi lattunk futni vagy varakozni (a korabban
+    // befejezettek indulaskor ne villantsanak pipat).
+    val activeIds = infos.filter { !it.state.isFinished }.map { it.id }.toSet()
     val doneIds = infos.filter { it.state == WorkInfo.State.SUCCEEDED }.map { it.id }.toSet()
-    var knownDone by remember { mutableStateOf<Set<java.util.UUID>?>(null) }
+    val seenActive = remember { mutableSetOf<java.util.UUID>() }
+    seenActive += activeIds
     var showDone by remember { mutableStateOf(false) }
-    LaunchedEffect(doneIds) {
-        val before = knownDone
-        knownDone = doneIds
-        if (before != null && (doneIds - before).isNotEmpty()) {
+    val justDone = doneIds.filter { it in seenActive }
+    LaunchedEffect(justDone) {
+        if (justDone.isNotEmpty()) {
+            seenActive -= justDone.toSet()
             showDone = true
             kotlinx.coroutines.delay(4000)
             showDone = false
