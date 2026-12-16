@@ -58,6 +58,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -336,10 +337,14 @@ private fun TopBar(onMixerClick: () -> Unit, onDownloadsClick: () -> Unit, onSet
     val seenActive = remember { mutableSetOf<java.util.UUID>() }
     seenActive += activeIds
     var showDone by remember { mutableStateOf(false) }
+    var doneTick by remember { mutableStateOf(0) }
     val justDone = doneIds.filter { it in seenActive }
-    LaunchedEffect(justDone) {
-        if (justDone.isNotEmpty()) {
-            seenActive -= justDone.toSet()
+    if (justDone.isNotEmpty()) {
+        seenActive -= justDone.toSet()
+        SideEffect { doneTick++ }
+    }
+    LaunchedEffect(doneTick) {
+        if (doneTick > 0) {
             showDone = true
             kotlinx.coroutines.delay(4000)
             showDone = false
