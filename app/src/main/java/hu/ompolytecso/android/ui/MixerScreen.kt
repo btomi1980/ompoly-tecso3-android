@@ -1719,7 +1719,7 @@ private fun ColumnScope.MixerSettings(onClose: () -> Unit) {
         // ---- Megjelenes
         PlasmaSettingsSection()
         // ---- Rendszer
-        Option(tr("Képernyő ébren tartása"), tr("A zene lezárt képernyővel is szól; ez csak azt dönti el, hogy a mixer látható maradjon-e."),
+        Option(tr("Expert Jam képernyő ébren tartása"), tr("A zene lezárt képernyővel is szól; ez csak azt dönti el, hogy a mixer látható maradjon-e."),
             listOf(1 to tr("Lejátszás közben"), 2 to tr("Mindig"), 0 to tr("Soha")), s.djKeepScreen) { v -> Settings.update { it.copy(djKeepScreen = v) } }
         CacheSettings(s.djCacheMb)
         Spacer(Modifier.height(8.dp))

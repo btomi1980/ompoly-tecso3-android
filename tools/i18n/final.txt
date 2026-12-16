@@ -184,3 +184,6 @@
 183	Összefűzés: {0}% · {1}
 184	Átalakítás MP3-ra
 185	Összefűzés
+186	Lombkorona lejátszó ébren tartása
+187	Expert Jam képernyő ébren tartása
+188	Videónézéshez hasznos; a zene lezárt képernyővel is szól.

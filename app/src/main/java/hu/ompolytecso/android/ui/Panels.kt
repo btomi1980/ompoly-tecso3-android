@@ -184,6 +184,11 @@ fun SettingsPanel(onClose: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit, onCr
         ) { v -> Settings.update { it.copy(streamMaxHeight = v) } }
 
         Option(
+            tr("Lombkorona lejátszó ébren tartása"), tr("Videónézéshez hasznos; a zene lezárt képernyővel is szól."),
+            listOf(1 to tr("Lejátszás közben"), 2 to tr("Mindig"), 0 to tr("Soha")), s.playerKeepScreen
+        ) { v -> Settings.update { it.copy(playerKeepScreen = v) } }
+
+        Option(
             tr("MP4 letöltés minősége (legfeljebb)"), tr("1080p fölött a YouTube VP9/AV1 képet ad: a 4K fájl nagy, és régebbi telefonon nem minden lejátszó viszi."),
             listOf(480 to "480p", 720 to "720p", 1080 to "1080p", 1440 to "1440p", 2160 to "4K"), s.downloadMaxHeight
         ) { v -> Settings.update { it.copy(downloadMaxHeight = v) } }

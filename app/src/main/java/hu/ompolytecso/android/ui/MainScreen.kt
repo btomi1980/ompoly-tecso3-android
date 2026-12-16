@@ -123,6 +123,7 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
     var update by remember { mutableStateOf<UpdateInfo?>(null) }
     var showMixer by remember { mutableStateOf(false) }
     var showCredits by remember { mutableStateOf(false) }
+    var playing by remember { mutableStateOf(false) }
     var showSupport by remember { mutableStateOf(false) }
     // az Expert Jam mediavezerlojerol nyitva egybol a keverore lepunk
     LaunchedEffect(UiNav.openMixer) {
@@ -150,6 +151,7 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
     DisposableEffect(controller) {
         val c = controller ?: return@DisposableEffect onDispose { }
         fun refresh() {
+            playing = c.isPlaying
             val item = c.currentMediaItem
             now = if (item == null || c.mediaItemCount == 0) NowPlaying(null, false, "", false)
             else {
@@ -166,6 +168,19 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
         }
         c.addListener(l)
         onDispose { c.removeListener(l) }
+    }
+
+    // Lombkorona lejatszo ebren tartasa (kulon az Expert Jam sajat beallitasatol):
+    // amig a mixer nyitva van, az o beallitasa dont, ez nem tartja ebren a kepernyot
+    val playerKeep = Settings.state.collectAsState().value.playerKeepScreen
+    val playerAwake = !showMixer && now.url != null &&
+        (playerKeep == 2 || (playerKeep == 1 && playing))
+    val hostActivity = LocalContext.current as? android.app.Activity
+    DisposableEffect(playerAwake, hostActivity) {
+        val w = hostActivity?.window
+        if (playerAwake) w?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else w?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose { w?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
 
     // Rendszer Vissza gomb – lepcsozetes kiurites:
