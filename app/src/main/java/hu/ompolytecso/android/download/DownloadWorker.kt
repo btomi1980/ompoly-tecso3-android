@@ -2,6 +2,7 @@ package hu.ompolytecso.android.download
 
 import hu.ompolytecso.android.i18n.tr
 
+import android.util.Log
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ContentValues
@@ -98,7 +99,17 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                 phase = PHASE_CONVERT
                 report(0)
                 out = File(cache, "dl_${key}.mp4")
-                transform(
+                // Elsodlegesen az Android sajat MP4-iroja (pontos hangidozites); ha a telefon
+                // nem fogadja a formatumot (pl. VP9/AV1), vagy a hang nem AAC, a Media3 Transformer
+                val merged = streams.audio.format == MediaFormat.M4A && try {
+                    Mp4Merger.merge(vPart, aPart, out, { f -> progressAsync((f * 100).toInt()) }, { isStopped })
+                    true
+                } catch (e: Mp4Merger.UnsupportedException) {
+                    Log.w(TAG, "MediaMuxer nem fogadta, tartalek: Transformer", e)
+                    out.delete()
+                    false
+                }
+                if (!merged) transform(
                     listOf(
                         EditedMediaItemSequence(
                             listOf(EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(vPart))).setRemoveAudio(true).build())
