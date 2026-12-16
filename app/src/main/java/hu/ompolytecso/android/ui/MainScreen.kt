@@ -1,5 +1,14 @@
 package hu.ompolytecso.android.ui
 
+import android.content.pm.ActivityInfo
+import android.view.ViewGroup
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import hu.ompolytecso.android.i18n.tr
 
 import androidx.activity.compose.BackHandler
@@ -404,19 +413,26 @@ private fun PlayerPanel(controller: MediaController, now: NowPlaying) {
             )
         }
         Spacer(Modifier.height(8.dp))
+        // Teljes kepernyo: csak videonal; ilyenkor a kis lejato elengedi a kepet
+        var fullscreen by remember { mutableStateOf(false) }
+        val showFull = fullscreen && now.isVideo
         val mod = if (now.isVideo) Modifier.fillMaxWidth().aspectRatio(16f / 9f)
         else Modifier.fillMaxWidth().height(150.dp)
         AndroidView(
             modifier = mod.clip(RoundedCornerShape(14.dp)).background(Color.Black),
             factory = { ctx ->
                 PlayerView(ctx).apply {
-                    player = controller
                     setShowNextButton(false)
                     setShowPreviousButton(false)
                 }
             },
-            update = { it.player = controller }
+            update = { v ->
+                v.player = if (showFull) null else controller
+                v.setFullscreenButtonClickListener(if (now.isVideo) PlayerView.FullscreenButtonClickListener { fullscreen = true } else null)
+                v.setFullscreenButtonState(false)
+            }
         )
+        if (showFull) FullscreenVideo(controller) { fullscreen = false }
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -424,6 +440,49 @@ private fun PlayerPanel(controller: MediaController, now: NowPlaying) {
                 maxLines = 1, modifier = Modifier.weight(1f).basicMarquee()
             )
         }
+    }
+}
+
+/** Teljes kepernyos video: fekvo videonal fekvo tajolas, rejtett rendszersavok, Vissza = kilepes. */
+@OptIn(UnstableApi::class)
+@Composable
+private fun FullscreenVideo(controller: MediaController, onExit: () -> Unit) {
+    val activity = LocalContext.current as? android.app.Activity
+    Dialog(
+        onDismissRequest = onExit,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        DisposableEffect(Unit) {
+            val oldOrientation = activity?.requestedOrientation
+            val size = controller.videoSize
+            if (size.width > 0 && size.width >= size.height) {
+                activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            }
+            window?.let { w ->
+                w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                WindowCompat.getInsetsController(w, w.decorView).apply {
+                    systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    hide(WindowInsetsCompat.Type.systemBars())
+                }
+            }
+            onDispose {
+                if (oldOrientation != null) activity?.requestedOrientation = oldOrientation
+            }
+        }
+        AndroidView(
+            modifier = Modifier.fillMaxSize().background(Color.Black),
+            factory = { ctx ->
+                PlayerView(ctx).apply {
+                    setShowNextButton(false)
+                    setShowPreviousButton(false)
+                    setFullscreenButtonState(true)
+                    setFullscreenButtonClickListener { onExit() }
+                    player = controller
+                }
+            },
+            onRelease = { it.player = null }
+        )
     }
 }
 
