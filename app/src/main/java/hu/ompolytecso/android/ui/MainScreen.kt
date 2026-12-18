@@ -56,6 +56,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -576,22 +579,29 @@ private fun ModeChip(label: String, selected: Boolean, onClick: () -> Unit) {
 // ---------------------------------------------------------------- kereses
 
 /**
- * (2026-12-18) Egysoros szoveg, amely annyira kicsinyedik (maxSize..minSize sp), hogy
- * mindig kiferjen a rendelkezesre allo szelessegben – minden nyelven. Amig a meret nem
- * vegleges, nem rajzolja ki (nincs villanas).
+ * (2026-12-18) Helyorzo szoveg, amely legfeljebb ket sorba tordelve mindig teljesen kifer a
+ * rendelkezesre allo helyen (szelesseg es magassag), minden nyelven: a legnagyobb olyan
+ * betumeretet valasztja maxSize..minSize kozott, amelynel sem a sorok szama, sem a magassag
+ * nem lep tul. Elore merve, igy nincs villanas.
  */
 @Composable
 private fun FitText(text: String, color: Color, maxSize: Float, minSize: Float) {
-    var size by remember(text) { mutableStateOf(maxSize) }
-    var ready by remember(text) { mutableStateOf(false) }
-    Text(
-        text, color = color, fontSize = size.sp, maxLines = 1, softWrap = false,
-        modifier = Modifier.fillMaxWidth().drawWithContent { if (ready) drawContent() },
-        onTextLayout = { r ->
-            if (r.didOverflowWidth && size > minSize) size = (size - 0.5f).coerceAtLeast(minSize)
-            else ready = true
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+        val c = Constraints(maxWidth = constraints.maxWidth, maxHeight = constraints.maxHeight)
+        val style = remember(text, c) {
+            var size = maxSize
+            var st: TextStyle
+            while (true) {
+                st = TextStyle(fontFamily = Inter, fontSize = size.sp, lineHeight = (size * 1.15f).sp, color = color)
+                val r = measurer.measure(text, st, maxLines = 2, constraints = c)
+                if (!r.hasVisualOverflow || size <= minSize) break
+                size -= 0.5f
+            }
+            st
         }
-    )
+        Text(text, style = style, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 @Composable
@@ -615,7 +625,7 @@ private fun SearchContent(vm: MainViewModel, controller: MediaController?, now: 
             Spacer(Modifier.width(8.dp))
             Box(Modifier.weight(1f)) {
                 if (state.query.isEmpty()) {
-                    FitText(tr("Keresés a YouTube-on… vagy illeszd be a linket"), OmpolyColors.Muted, maxSize = 15f, minSize = 8f)
+                    FitText(tr("Keresés a YouTube-on… vagy illeszd be a linket"), OmpolyColors.Muted, maxSize = 14f, minSize = 7f)
                 }
                 BasicTextField(
                     value = state.query,
