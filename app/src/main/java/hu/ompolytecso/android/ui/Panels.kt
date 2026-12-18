@@ -474,6 +474,12 @@ fun UpdateDialog(info: UpdateInfo, onDismiss: () -> Unit) {
                 tr("Új verzió érhető el: {0}\n(jelenlegi: {1})", info.versionName, BuildConfig.VERSION_NAME),
                 color = OmpolyColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center
             )
+            // (2026-12-18) A Play Protect a nem Play Aruhazbol jovo uj verziot "karteknynak" jelolheti.
+            Spacer(Modifier.height(8.dp))
+            Text(
+                tr("Ha a Google Play Protect figyelmeztet, válaszd a „Telepítés mégis” lehetőséget. A frissítés az Ompoly-Tecső hivatalos oldaláról jön, a program nyílt forráskódú."),
+                color = OmpolyColors.Muted, fontSize = 12.sp, textAlign = TextAlign.Center
+            )
             msg?.let {
                 Spacer(Modifier.height(8.dp))
                 Text(it, color = OmpolyColors.Muted, fontSize = 12.sp, textAlign = TextAlign.Center)

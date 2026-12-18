@@ -284,5 +284,6 @@
 "▶ Stream lejátszás": "▶ Stream afspelen",
 "▶ Videó": "▶ Video",
 "Videó a YouTube-linkről": "Video van de YouTube-link",
-"Ez a YouTube-link nem nyitható meg: {0}": "Deze YouTube-link kan niet worden geopend: {0}"
+"Ez a YouTube-link nem nyitható meg: {0}": "Deze YouTube-link kan niet worden geopend: {0}",
+"Ha a Google Play Protect figyelmeztet, válaszd a „Telepítés mégis” lehetőséget. A frissítés az Ompoly-Tecső hivatalos oldaláról jön, a program nyílt forráskódú.": "Als Google Play Protect een waarschuwing toont, kies dan ‘Toch installeren’. De update komt van de officiële Ompoly-Tecső-website en de app is open source."
 }
