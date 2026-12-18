@@ -282,5 +282,7 @@
 "− irány": "− virziens",
 "▶ Lejátszás": "▶ Atskaņot",
 "▶ Stream lejátszás": "▶ Straumes atskaņošana",
-"▶ Videó": "▶ Video"
+"▶ Videó": "▶ Video",
+"Videó a YouTube-linkről": "Video no YouTube saites",
+"Ez a YouTube-link nem nyitható meg: {0}": "Šo YouTube saiti nevar atvērt: {0}"
 }

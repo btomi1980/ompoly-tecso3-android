@@ -282,5 +282,7 @@
 "− irány": "− kryptis",
 "▶ Lejátszás": "▶ Groti",
 "▶ Stream lejátszás": "▶ Srauto atkūrimas",
-"▶ Videó": "▶ Vaizdo įrašas"
+"▶ Videó": "▶ Vaizdo įrašas",
+"Videó a YouTube-linkről": "Vaizdo įrašas iš YouTube nuorodos",
+"Ez a YouTube-link nem nyitható meg: {0}": "Šios YouTube nuorodos atidaryti nepavyksta: {0}"
 }

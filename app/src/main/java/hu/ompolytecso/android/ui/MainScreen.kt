@@ -637,7 +637,7 @@ private fun SearchContent(vm: MainViewModel, controller: MediaController?, now: 
         state.results.isEmpty() -> JungleTitle()
         else -> {
             Text(
-                tr("{0} találat a dzsungelben", state.results.size),
+                if (state.fromLink) tr("Videó a YouTube-linkről") else tr("{0} találat a dzsungelben", state.results.size),
                 color = OmpolyColors.Muted, fontSize = 11.sp,
                 modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 6.dp)
             )

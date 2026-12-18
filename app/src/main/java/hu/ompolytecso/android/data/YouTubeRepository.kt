@@ -67,6 +67,30 @@ object YouTubeRepository {
             }
     }
 
+    /**
+     * (2026-12-18) Ha a szovegben YouTube-videolink van (youtube.com/watch, youtu.be,
+     * shorts, m./music.youtube.com), visszaadja a videot egyseges alakban; kulonben null.
+     */
+    fun youtubeVideoUrl(text: String): String? {
+        val candidate = Regex("""https?://\S+""").find(text.trim())?.value?.trimEnd('.', ',', ')', ']', '"', '\'')
+            ?: text.trim().takeIf { Regex("""^(www\.|m\.|music\.)?(youtube\.com|youtu\.be)/\S+""").matches(it) }?.let { "https://$it" }
+            ?: return null
+        val factory = service.streamLHFactory
+        return runCatching { if (factory.acceptUrl(candidate)) factory.getUrl(factory.getId(candidate)) else null }.getOrNull()
+    }
+
+    /** Egyetlen video adatai a talalati kartyahoz (megosztott vagy beillesztett link). */
+    suspend fun hitFromUrl(url: String): SearchHit = withContext(Dispatchers.IO) {
+        val info = StreamInfo.getInfo(service, url)
+        SearchHit(
+            url = info.url,
+            title = info.name,
+            uploader = info.uploaderName ?: "",
+            durationSec = info.duration,
+            thumbnail = info.thumbnails.maxByOrNull { it.height }?.url
+        )
+    }
+
     /** Blokkolo hivas: hatter-szalrol hivando. */
     fun resolve(url: String, maxVideoHeight: Int = 1080): ResolvedStreams {
         val info = StreamInfo.getInfo(service, url)

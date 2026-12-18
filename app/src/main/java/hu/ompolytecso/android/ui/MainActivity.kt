@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
         if (intent?.getStringExtra(UiNav.EXTRA_OPEN) == UiNav.OPEN_MIXER) UiNav.openMixer = true
     }
 
-    /** Megosztott YouTube-link: beírjuk a keresőbe és keresünk. */
+    /** Megosztott szöveg: YouTube-link esetén egy kártyán mutatjuk a videót (MainViewModel.search), más szövegre keresünk. */
     private fun handleShare(intent: Intent?) {
         if (intent?.action != Intent.ACTION_SEND) return
         val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return

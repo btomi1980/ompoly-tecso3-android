@@ -282,5 +282,7 @@
 "− irány": "− direzione",
 "▶ Lejátszás": "▶ Riproduci",
 "▶ Stream lejátszás": "▶ Riproduzione stream",
-"▶ Videó": "▶ Video"
+"▶ Videó": "▶ Video",
+"Videó a YouTube-linkről": "Video dal link di YouTube",
+"Ez a YouTube-link nem nyitható meg: {0}": "Impossibile aprire questo link di YouTube: {0}"
 }

@@ -282,5 +282,7 @@
 "− irány": "− smer",
 "▶ Lejátszás": "▶ Predvajaj",
 "▶ Stream lejátszás": "▶ Predvajanje pretoka",
-"▶ Videó": "▶ Video"
+"▶ Videó": "▶ Video",
+"Videó a YouTube-linkről": "Video s povezave YouTube",
+"Ez a YouTube-link nem nyitható meg: {0}": "Te povezave YouTube ni mogoče odpreti: {0}"
 }
