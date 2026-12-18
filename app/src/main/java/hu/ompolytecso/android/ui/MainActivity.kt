@@ -9,6 +9,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -36,6 +38,10 @@ class MainActivity : ComponentActivity() {
             .launch(Manifest.permission.POST_NOTIFICATIONS)
         handleShare(intent)
         handleOpen(intent)
+        // (2026-12-18) Nevtelen inditasi jelzes (forgataskor nem ismetlodik)
+        if (savedInstanceState == null) {
+            lifecycleScope.launch { hu.ompolytecso.android.update.UsagePing.send(this@MainActivity) }
+        }
         setContent {
             OmpolyTheme { MainScreen(vm, controller) }
         }

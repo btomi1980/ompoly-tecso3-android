@@ -286,5 +286,7 @@
 "Videó a YouTube-linkről": "Video no YouTube saites",
 "Ez a YouTube-link nem nyitható meg: {0}": "Šo YouTube saiti nevar atvērt: {0}",
 "Ha a Google Play Protect figyelmeztet, válaszd a „Telepítés mégis” lehetőséget. A frissítés az Ompoly-Tecső hivatalos oldaláról jön, a program nyílt forráskódú.": "Ja Google Play Protect parāda brīdinājumu, izvēlies “Tik un tā instalēt”. Atjauninājums nāk no Ompoly-Tecső oficiālās vietnes, un lietotnei ir atvērts pirmkods.",
-"Keresés a YouTube-on… vagy illeszd be a linket": "Meklēt YouTube… vai ielīmē saiti"
+"Keresés a YouTube-on… vagy illeszd be a linket": "Meklēt YouTube… vai ielīmē saiti",
+"Telepítési szám": "Instalācijas numurs",
+"Telepítési szám: {0}": "Instalācijas numurs: {0}"
 }

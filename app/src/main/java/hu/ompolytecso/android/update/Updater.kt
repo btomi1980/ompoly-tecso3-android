@@ -40,6 +40,8 @@ object Updater {
         val req = Request.Builder().url(MANIFEST)
             .header("User-Agent", "Ompoly-Tecso-3-Android")
             .header("Cache-Control", "no-cache")
+            // (2026-12-18) Az inditast az UsagePing jelzi; a szerver ezt itt nem szamolja kulon.
+            .header("X-Ompoly-Ping", "1")
             .build()
         val body = OkHttpDownloader.instance.client.newCall(req).execute().use {
             if (!it.isSuccessful) throw IOException("HTTP ${it.code}")

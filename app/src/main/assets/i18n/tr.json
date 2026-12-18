@@ -286,5 +286,7 @@
 "Videó a YouTube-linkről": "YouTube bağlantısındaki video",
 "Ez a YouTube-link nem nyitható meg: {0}": "Bu YouTube bağlantısı açılamıyor: {0}",
 "Ha a Google Play Protect figyelmeztet, válaszd a „Telepítés mégis” lehetőséget. A frissítés az Ompoly-Tecső hivatalos oldaláról jön, a program nyílt forráskódú.": "Google Play Protect uyarı gösterirse “Yine de yükle”yi seç. Güncelleme Ompoly-Tecső'nun resmi sitesinden gelir ve uygulama açık kaynaklıdır.",
-"Keresés a YouTube-on… vagy illeszd be a linket": "YouTube'da ara… veya bağlantı yapıştır"
+"Keresés a YouTube-on… vagy illeszd be a linket": "YouTube'da ara… veya bağlantı yapıştır",
+"Telepítési szám": "Kurulum numarası",
+"Telepítési szám: {0}": "Kurulum numarası: {0}"
 }

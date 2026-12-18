@@ -286,5 +286,7 @@
 "Videó a YouTube-linkről": "Vídeo da ligação do YouTube",
 "Ez a YouTube-link nem nyitható meg: {0}": "Não é possível abrir esta ligação do YouTube: {0}",
 "Ha a Google Play Protect figyelmeztet, válaszd a „Telepítés mégis” lehetőséget. A frissítés az Ompoly-Tecső hivatalos oldaláról jön, a program nyílt forráskódú.": "Se o Google Play Protect mostrar um aviso, escolhe «Instalar mesmo assim». A atualização vem do site oficial do Ompoly-Tecső e a app é de código aberto.",
-"Keresés a YouTube-on… vagy illeszd be a linket": "Pesquisar no YouTube… ou colar uma ligação"
+"Keresés a YouTube-on… vagy illeszd be a linket": "Pesquisar no YouTube… ou colar uma ligação",
+"Telepítési szám": "Número de instalação",
+"Telepítési szám: {0}": "Número de instalação: {0}"
 }

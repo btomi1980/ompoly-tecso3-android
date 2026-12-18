@@ -265,6 +265,16 @@ fun SettingsPanel(onClose: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit, onCr
                 tr("Verzió: {0}", BuildConfig.VERSION_NAME) + "\n" + tr("YouTube-motor: {0}", "NewPipeExtractor " + BuildConfig.EXTRACTOR_VERSION) + "\nMP3: LAME 3.100",
                 color = OmpolyColors.Muted, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 4.dp)
             )
+            // (2026-12-18) A nevtelen hasznalati jelzes telepitesi szama (tiltakozaskor kell); koppintasra masolodik
+            val installId = remember { hu.ompolytecso.android.update.UsagePing.installId(ctx) }
+            Text(
+                tr("Telepítési szám: {0}", installId),
+                color = OmpolyColors.Muted, fontSize = 11.sp, lineHeight = 16.sp,
+                modifier = Modifier.clickable {
+                    ctx.getSystemService(android.content.ClipboardManager::class.java)
+                        .setPrimaryClip(android.content.ClipData.newPlainText(tr("Telepítési szám"), installId))
+                }
+            )
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PillButton(tr("Frissítés keresése most")) {
