@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -254,6 +255,9 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
             }
             Spacer(Modifier.height(8.dp))
         }
+        // A sarok-kameleon a panelek FOLOTT (PC: position fixed, z-index 1), kulonben
+        // a panel hattere eltakarja. Kattintast nem fog el, mert nincs rajta kezelo.
+        CornerChameleon()
         if (exitHintUntil > 0L) {
             Box(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = 28.dp), contentAlignment = Alignment.BottomCenter) {
                 Text(
@@ -304,11 +308,20 @@ private fun JungleBackground() {
             Brush.verticalGradient(listOf(Color(0x8806100C), Color(0x3306100C), Color(0x9906100C)))
         )
     )
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
+}
+
+// PC (.corner-chameleon): jobb also sarok, 95 px szeles, right -7 px, bottom -6 px,
+// atlatszosag .92.
+@Composable
+private fun CornerChameleon() {
+    Box(Modifier.fillMaxSize().navigationBarsPadding(), contentAlignment = Alignment.BottomEnd) {
         Image(
             painter = painterResource(R.drawable.corner_chameleon),
             contentDescription = null,
-            modifier = Modifier.width(96.dp).navigationBarsPadding()
+            alpha = 0.92f,
+            modifier = Modifier
+                .offset(x = 7.dp, y = 6.dp)
+                .width(95.dp)
         )
     }
 }
