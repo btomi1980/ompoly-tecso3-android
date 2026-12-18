@@ -71,6 +71,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -574,6 +575,25 @@ private fun ModeChip(label: String, selected: Boolean, onClick: () -> Unit) {
 
 // ---------------------------------------------------------------- kereses
 
+/**
+ * (2026-12-18) Egysoros szoveg, amely annyira kicsinyedik (maxSize..minSize sp), hogy
+ * mindig kiferjen a rendelkezesre allo szelessegben – minden nyelven. Amig a meret nem
+ * vegleges, nem rajzolja ki (nincs villanas).
+ */
+@Composable
+private fun FitText(text: String, color: Color, maxSize: Float, minSize: Float) {
+    var size by remember(text) { mutableStateOf(maxSize) }
+    var ready by remember(text) { mutableStateOf(false) }
+    Text(
+        text, color = color, fontSize = size.sp, maxLines = 1, softWrap = false,
+        modifier = Modifier.fillMaxWidth().drawWithContent { if (ready) drawContent() },
+        onTextLayout = { r ->
+            if (r.didOverflowWidth && size > minSize) size = (size - 0.5f).coerceAtLeast(minSize)
+            else ready = true
+        }
+    )
+}
+
 @Composable
 private fun SearchContent(vm: MainViewModel, controller: MediaController?, now: NowPlaying) {
     val state by vm.state.collectAsState()
@@ -595,7 +615,7 @@ private fun SearchContent(vm: MainViewModel, controller: MediaController?, now: 
             Spacer(Modifier.width(8.dp))
             Box(Modifier.weight(1f)) {
                 if (state.query.isEmpty()) {
-                    Text(tr("Keresés a YouTube-on…"), color = OmpolyColors.Muted, fontSize = 15.sp, maxLines = 1)
+                    FitText(tr("Keresés a YouTube-on… vagy illeszd be a linket"), OmpolyColors.Muted, maxSize = 15f, minSize = 8f)
                 }
                 BasicTextField(
                     value = state.query,
