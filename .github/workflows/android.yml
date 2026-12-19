@@ -40,10 +40,8 @@ jobs:
           gradle :app:assembleRelease --stacktrace
           cp app/build/outputs/apk/release/app-release.apk "Ompoly-Tecso-3-Android-0.1.${GITHUB_RUN_NUMBER}.apk"
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ompoly-tecso3-apk
-          path: Ompoly-Tecso-3-Android-*.apk
+      # (2026-12-19) Nincs kulon artifact-feltoltes: az APK a kiadasban (Releases) van,
+      # az android-kiadas.cmd is onnan veszi; az artifactok toltottek meg az Actions-tarhelyet.
 
       # Nullakkal feltoltott cimke: igy a GitHub betusorrendje is helyes (build-00013)
       - name: Kiadas cimkeje
