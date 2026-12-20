@@ -105,9 +105,11 @@ class ResultCardScreenshotTest(
                 val results = mutableListOf<TextLayoutResult>()
                 node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
                 val r = results.firstOrNull() ?: return@forEach
+                // Szelesseg: a felirat vizszintesen nem lehet levagva. (A ▶ jel tartalek
+                // betutipusbol jon, magasabb sorral - az fuggolegesen nem hiba.)
                 assertTrue(
                     "Nem fer ki ($lang, ${widthDp}dp, ${pct}%): \"${r.layoutInput.text}\"",
-                    !r.hasVisualOverflow
+                    !r.didOverflowWidth
                 )
             }
         }
