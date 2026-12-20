@@ -1,5 +1,5 @@
 // A YouTube-kinyero (NewPipeExtractor) verzioja
-val extractorVersion = "v0.27.1"
+val extractorVersion = "v0.27.2"
 
 plugins {
     id("com.android.application")
@@ -58,9 +58,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-    kotlinOptions {
-        jvmTarget = "17"
     }
     buildFeatures {
         compose = true
@@ -129,5 +126,12 @@ tasks.withType<Test>().configureEach {
         events("failed")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
         showStandardStreams = false
+    }
+}
+
+// Kotlin 2.5 (a YouTube-motor, NewPipeExtractor is ezzel keszul; a regi kotlinOptions megszunt)
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
