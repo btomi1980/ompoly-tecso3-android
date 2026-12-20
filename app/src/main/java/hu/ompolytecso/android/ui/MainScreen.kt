@@ -89,6 +89,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.unit.Density
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.buildAnnotatedString
@@ -745,6 +748,12 @@ internal fun ResultCard(
         c.play()
     }
 
+    // A kartyan a betunagyitas legfeljebb 130%: e folott a gombsor egy sorban, fix
+    // magassagu gombokkal nem ferne el (a telefon 200%-os betujevel szetesne).
+    val baseDensity = LocalDensity.current
+    CompositionLocalProvider(
+        LocalDensity provides Density(baseDensity.density, minOf(baseDensity.fontScale, MAX_CARD_FONT_SCALE))
+    ) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -832,7 +841,11 @@ internal fun ResultCard(
             }
         }
     }
+    }
 }
+
+/** A talalati kartya legnagyobb betunagyitasa (a rendszerbeallitas felett is). */
+internal const val MAX_CARD_FONT_SCALE = 1.3f
 
 @Composable
 private fun CardButton(label: String, color: Color, modifier: Modifier, onClick: () -> Unit) {
@@ -859,20 +872,19 @@ internal fun ButtonLabel(label: String, color: Color, maxSp: Float, minSp: Float
         val measurer = rememberTextMeasurer()
         val density = LocalDensity.current
         val maxPx = constraints.maxWidth
-        val size = remember(label, maxPx, density) {
+        // Ugyanaz a stilus a meresnel es a rajzolasnal (a tema betukoze is benne van)
+        val base = LocalTextStyle.current.merge(TextStyle(color = color, fontWeight = FontWeight.ExtraBold, fontFamily = Inter))
+        val size = remember(label, maxPx, density, base) {
             var sp = maxSp
             while (sp > minSp) {
-                val w = measurer.measure(
-                    label, TextStyle(fontSize = sp.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Inter),
-                    maxLines = 1, softWrap = false
-                ).size.width
+                val w = measurer.measure(label, base.copy(fontSize = sp.sp), maxLines = 1, softWrap = false).size.width
                 if (w <= maxPx) break
                 sp -= 0.5f
             }
             sp
         }
         Text(
-            label, color = color, fontSize = size.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Inter,
+            label, style = base.copy(fontSize = size.sp),
             maxLines = 1, softWrap = false, modifier = Modifier.testTag("cardButtonLabel")
         )
     }
