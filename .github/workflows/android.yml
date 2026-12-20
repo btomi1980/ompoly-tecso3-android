@@ -26,6 +26,11 @@ jobs:
       - name: Kepernyo-galeria es kiferes-ellenorzes
         run: gradle :app:testDebugUnitTest --tests '*ResultCardScreenshotTest*' --stacktrace
 
+      # Nem a main agon: a kiadasi APK probaforditasa alairas nelkul (a main-en a build job kesziti)
+      - name: Kiadasi APK probaforditasa
+        if: github.ref != 'refs/heads/main'
+        run: gradle :app:assembleRelease --stacktrace
+
       - name: Galeria-oldal (index.html)
         if: always()
         run: |
