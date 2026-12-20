@@ -66,8 +66,13 @@ object Mp3Library {
 
     private fun collection(): Uri = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
 
-    /** A mappa bejarasa + uj/valtozott fajlok cimkeje. Vissza: videoId -> fajl. */
-    suspend fun refresh(ctx: Context): Map<String, Uri> = withContext(Dispatchers.IO) {
+    /**
+     * A mappa bejarasa + uj/valtozott fajlok cimkeje. Vissza: videoId -> fajl.
+     * A [wanted] azonositoknal (pl. a keresesi talalatok) a fajlt tenylegesen meg is
+     * nyitjuk: ha a MediaStore-bejegyzes mogott nincs fajl (kezzel torolt, vagy osszeakadt
+     * nyilvantartas), nem jelezzuk "megvan"-nak, es a hibas bejegyzest kitakaritjuk.
+     */
+    suspend fun refresh(ctx: Context, wanted: Set<String> = emptySet()): Map<String, Uri> = withContext(Dispatchers.IO) {
         mutex.withLock {
             val resolver = ctx.contentResolver
             val map = load(ctx)
@@ -119,6 +124,18 @@ object Mp3Library {
                     val uri = Uri.parse(uriText)
                     val fileId = runCatching { ContentUris.parseId(uri) }.getOrNull() ?: continue
                     if (fileId in seen) result[vid] = uri to 0L
+                }
+            }
+
+            for (vid in wanted) {
+                val uri = result[vid]?.first ?: continue
+                val ok = runCatching { resolver.openFileDescriptor(uri, "r")?.use { true } ?: false }.getOrDefault(false)
+                if (!ok) {
+                    result.remove(vid)
+                    val fileId = runCatching { ContentUris.parseId(uri) }.getOrNull()
+                    if (fileId != null && map.remove(fileId) != null) save(ctx, map)
+                    // a sajat, fajl nelkuli bejegyzes torolheto (mas app bejegyzesehez nem nyulunk)
+                    runCatching { resolver.delete(uri, null, null) }
                 }
             }
 

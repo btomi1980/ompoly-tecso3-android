@@ -125,7 +125,7 @@ fun TagEditorDialog(hit: SearchHit, uri: Uri, videoId: String, onClose: () -> Un
         runCatching { Mp3TagStore.read(ctx, uri, hit.uploader) }
             .recoverCatching { first ->
                 // Ujrakereses a Zene mappaban a YouTube-kulcs alapjan, friss hivatkozassal
-                val fresh = Mp3Library.refresh(ctx)[videoId]
+                val fresh = Mp3Library.refresh(ctx, setOf(videoId))[videoId]
                 if (fresh == null || fresh == uri) throw first
                 fileUri = fresh
                 Mp3TagStore.read(ctx, fresh, hit.uploader)
@@ -221,7 +221,7 @@ fun TagEditorDialog(hit: SearchHit, uri: Uri, videoId: String, onClose: () -> Un
             runCatching { Mp3TagStore.write(ctx, fileUri, values, covers, videoId) }
                 .onSuccess {
                     Notice.show(tr("MP3 tagek elmentve."))
-                    runCatching { Mp3Library.refresh(ctx) }
+                    runCatching { Mp3Library.refresh(ctx, setOf(videoId)) }
                     onClose()
                 }
                 .onFailure { e ->

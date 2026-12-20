@@ -624,7 +624,7 @@ private fun SearchContent(vm: MainViewModel, controller: MediaController?, now: 
     val doneCount = doneDownloads.count { it.state == WorkInfo.State.SUCCEEDED }
     var tagEditing by remember { mutableStateOf<Pair<SearchHit, android.net.Uri>?>(null) }
     LaunchedEffect(state.results, doneCount) {
-        runCatching { hu.ompolytecso.android.tag.Mp3Library.refresh(libCtx) }
+        runCatching { hu.ompolytecso.android.tag.Mp3Library.refresh(libCtx, state.results.map { it.videoId() }.toSet()) }
     }
     tagEditing?.let { (hit, uri) ->
         TagEditorDialog(hit = hit, uri = uri, videoId = hit.videoId(), onClose = {

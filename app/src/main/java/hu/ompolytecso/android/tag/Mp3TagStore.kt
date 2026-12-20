@@ -126,7 +126,7 @@ object Mp3TagStore {
      */
     suspend fun write(
         ctx: Context, uri: Uri, values: Values, covers: Map<Int, CoverChange>, knownVideoId: String
-    ) = withContext(Dispatchers.IO) {
+    ): Uri = withContext(Dispatchers.IO) {
         val resolver = ctx.contentResolver
         val source = resolver.openInputStream(uri)?.use { it.readBytes() }
             ?: throw IllegalStateException(tr("A fájl nem érhető el – lehet, hogy törölték."))
@@ -172,14 +172,47 @@ object Mp3TagStore {
         val output = tag.toBytes() + source.copyOfRange(audioStart, source.size)
         val backup = File(ctx.cacheDir, "tag_backup.mp3").apply { writeBytes(output) }
         try {
-            guarded(ctx, uri) { resolver.openOutputStream(uri, "wt")?.use { it.write(output) } ?: error(tr("A tagek mentése nem sikerült.")) }
-            if (renaming) {
-                guarded(ctx, uri) { resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, newName) }, null, null) }
+            if (!renaming) {
+                guarded(ctx, uri) { resolver.openOutputStream(uri, "wt")?.use { it.write(output) } ?: error(tr("A tagek mentése nem sikerült.")) }
+                uri
+            } else {
+                // Atnevezes: uj fajl az uj neven, majd a regi torlese. (A MediaStore-bejegyzes
+                // kozvetlen atnevezese egyes telefonokon osszeakad: a bejegyzes nem letezo
+                // fajlra mutat - ENOENT.)
+                // Elobb a regi fajl kapja meg a teljes uj tartalmat (igy semmilyen hibanal nem
+                // vesz el adat), utana keszul az uj nevu fajl.
+                guarded(ctx, uri) { resolver.openOutputStream(uri, "wt")?.use { it.write(output) } ?: error(tr("A tagek mentése nem sikerült.")) }
+                val folder = relativePath(ctx, uri) ?: "${Mp3Library.FOLDER}/"
+                val newUri = resolver.insert(
+                    MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY),
+                    ContentValues().apply {
+                        put(MediaStore.MediaColumns.DISPLAY_NAME, newName)
+                        put(MediaStore.MediaColumns.MIME_TYPE, "audio/mpeg")
+                        put(MediaStore.MediaColumns.RELATIVE_PATH, folder)
+                        put(MediaStore.MediaColumns.IS_PENDING, 1)
+                    }
+                ) ?: error(tr("A tagek mentése nem sikerült."))
+                try {
+                    resolver.openOutputStream(newUri, "w")?.use { it.write(output) } ?: error(tr("A tagek mentése nem sikerült."))
+                    resolver.update(newUri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+                } catch (e: Exception) {
+                    runCatching { resolver.delete(newUri, null, null) }
+                    throw e
+                }
+                // A regi fajl torlese. Ha nem sikerul, az uj marad meg, a regi tartalma pedig
+                // a felulirt (uj tagekkel ellatott) valtozat - adat nem vesz el.
+                runCatching { resolver.delete(uri, null, null) }
+                newUri
             }
         } finally {
             backup.delete()
         }
     }
+
+    private fun relativePath(ctx: Context, uri: Uri): String? =
+        ctx.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.RELATIVE_PATH), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0) else null
+        }
 
     private fun nameTaken(ctx: Context, name: String): Boolean =
         ctx.contentResolver.query(
