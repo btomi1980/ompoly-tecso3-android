@@ -89,6 +89,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -609,6 +611,23 @@ private fun SearchContent(vm: MainViewModel, controller: MediaController?, now: 
     val state by vm.state.collectAsState()
     val focus = LocalFocusManager.current
     val doSearch = { focus.clearFocus(); vm.search() }
+    val libCtx = LocalContext.current
+    // Zene mappa (Music/Ompoly-Tecso 3) <-> talalatok: "MP3 megvan" es "Tag" gomb.
+    // Frissul: uj kereseskor, es ha egy letoltes elkeszult.
+    val ownedMp3 by hu.ompolytecso.android.tag.Mp3Library.owned.collectAsState()
+    val doneDownloads by WorkManager.getInstance(libCtx)
+        .getWorkInfosByTagFlow(DownloadWorker.TAG)
+        .collectAsState(initial = emptyList())
+    val doneCount = doneDownloads.count { it.state == WorkInfo.State.SUCCEEDED }
+    var tagEditing by remember { mutableStateOf<Pair<SearchHit, android.net.Uri>?>(null) }
+    LaunchedEffect(state.results, doneCount) {
+        runCatching { hu.ompolytecso.android.tag.Mp3Library.refresh(libCtx) }
+    }
+    tagEditing?.let { (hit, uri) ->
+        TagEditorDialog(hit = hit, uri = uri, videoId = hit.videoId(), onClose = {
+            tagEditing = null
+        })
+    }
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Row(
@@ -673,7 +692,13 @@ private fun SearchContent(vm: MainViewModel, controller: MediaController?, now: 
             )
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 8.dp)) {
                 items(state.results, key = { it.url }) { hit ->
-                    ResultCard(hit, controller, selected = hit.url == now.url, queue = state.results)
+                    val owned = ownedMp3[hit.videoId()]
+                    ResultCard(
+                        hit, controller, selected = hit.url == now.url, queue = state.results,
+                        ownedMp3 = owned,
+                        onTag = { if (owned != null) tagEditing = hit to owned },
+                        onReveal = { openFolder(libCtx, hu.ompolytecso.android.tag.Mp3Library.FOLDER) }
+                    )
                 }
             }
         }
@@ -700,7 +725,15 @@ private fun JungleTitle() {
 }
 
 @Composable
-private fun ResultCard(hit: SearchHit, controller: MediaController?, selected: Boolean, queue: List<SearchHit> = emptyList()) {
+internal fun ResultCard(
+    hit: SearchHit,
+    controller: MediaController?,
+    selected: Boolean,
+    queue: List<SearchHit> = emptyList(),
+    ownedMp3: android.net.Uri? = null,
+    onTag: () -> Unit = {},
+    onReveal: () -> Unit = {}
+) {
     val ctx = LocalContext.current
     val shape = RoundedCornerShape(16.dp)
 
@@ -755,14 +788,40 @@ private fun ResultCard(hit: SearchHit, controller: MediaController?, selected: B
                     lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(3.dp))
-                Text(hit.uploader, color = OmpolyColors.Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // Csatornanev + "MP3 megvan" cimke egy sorban: a nev kap "..."-ot, a cimke mindig teljes
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        hit.uploader, color = OmpolyColors.Muted, fontSize = 11.sp, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (ownedMp3 != null) {
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            tr("✓ MP3 megvan"), color = OmpolyColors.Accent, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1, softWrap = false,
+                            modifier = Modifier
+                                .testTag("ownedBadge")
+                                .clip(RoundedCornerShape(50))
+                                .background(OmpolyColors.AccentSoft)
+                                .border(1.dp, OmpolyColors.Accent.copy(alpha = 0.45f), RoundedCornerShape(50))
+                                .clickable(onClick = onReveal)
+                                .padding(horizontal = 7.dp, vertical = 1.dp)
+                        )
+                    }
+                }
             }
         }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             CardButton(tr("▶  Stream lejátszás"), OmpolyColors.Coral, Modifier.weight(2f)) { play() }
-            CardButton("♫  MP3", OmpolyColors.Text, Modifier.weight(1f)) {
-                DownloadWorker.enqueue(ctx, hit.url, hit.title, DownloadWorker.MODE_AUDIO)
+            // A gombok szelesseget a sulyok adjak, nem a felirat: a "Tag" gomb pontosan
+            // akkora es ott van, mint az MP3 gomb (kis telefonon, nagy betuvel is).
+            if (ownedMp3 != null) {
+                CardButton(tr("✎  Tag"), OmpolyColors.Accent, Modifier.weight(1f), onClick = onTag)
+            } else {
+                CardButton("♫  MP3", OmpolyColors.Text, Modifier.weight(1f)) {
+                    DownloadWorker.enqueue(ctx, hit.url, hit.title, DownloadWorker.MODE_AUDIO)
+                }
             }
             CardButton("↓  MP4", OmpolyColors.Text, Modifier.weight(1f)) {
                 DownloadWorker.enqueue(ctx, hit.url, hit.title, DownloadWorker.MODE_VIDEO)
@@ -786,7 +845,36 @@ private fun CardButton(label: String, color: Color, modifier: Modifier, onClick:
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(label, color = color, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        FitText(label, color, 11f)
+    }
+}
+
+/**
+ * Egysoros felirat, ami mindig kifer a gombba: ha a betumeret (pl. a telefon nagyitott
+ * betui miatt) tul nagy lenne, lepesenkent kisebb betuvel rajzolja - a gomb merete nem valtozik.
+ */
+@Composable
+internal fun FitText(label: String, color: Color, maxSp: Float, minSp: Float = 7f) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        val maxPx = constraints.maxWidth
+        val size = remember(label, maxPx, density) {
+            var sp = maxSp
+            while (sp > minSp) {
+                val w = measurer.measure(
+                    label, TextStyle(fontSize = sp.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Inter),
+                    maxLines = 1, softWrap = false
+                ).size.width
+                if (w <= maxPx) break
+                sp -= 0.5f
+            }
+            sp
+        }
+        Text(
+            label, color = color, fontSize = size.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Inter,
+            maxLines = 1, softWrap = false, modifier = Modifier.testTag("cardButtonLabel")
+        )
     }
 }
 
@@ -855,3 +943,6 @@ private fun ExpertJamIcon(modifier: Modifier) {
             androidx.compose.ui.geometry.CornerRadius(1.5f * u))
     }
 }
+
+/** A talalat YouTube-azonositoja (a letoltott MP3 rejtett kulcsa ugyanez). */
+internal fun SearchHit.videoId(): String = hu.ompolytecso.android.tag.Id3.youtubeIdFromText(url)

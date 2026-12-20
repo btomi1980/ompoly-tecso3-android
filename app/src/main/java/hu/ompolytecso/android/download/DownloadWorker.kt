@@ -153,7 +153,7 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                 out = File(cache, "dl_${key}.mp3")
                 val cover = runCatching { coverJpeg(streams.thumbnail) }.getOrNull()
                 var last = -1
-                Mp3Converter.convert(m4a, out, title, streams.uploader, cover, Settings.current.mp3Bitrate) { f ->
+                Mp3Converter.convert(m4a, out, title, streams.uploader, cover, Settings.current.mp3Bitrate, url) { f ->
                     val p = 5 + (f * 95).toInt()
                     if (p != last) { last = p; progressAsync(p) }
                 }

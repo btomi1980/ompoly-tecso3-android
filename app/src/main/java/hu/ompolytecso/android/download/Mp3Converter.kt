@@ -1,5 +1,6 @@
 package hu.ompolytecso.android.download
 
+import hu.ompolytecso.android.tag.Id3
 import hu.ompolytecso.android.i18n.tr
 
 import android.media.AudioFormat
@@ -25,6 +26,7 @@ object Mp3Converter {
         artist: String,
         coverJpeg: ByteArray?,
         bitrateKbps: Int = 320,
+        url: String = "",
         onProgress: (Float) -> Unit
     ) {
         val ex = MediaExtractor()
@@ -51,7 +53,7 @@ object Mp3Converter {
         try {
             RandomAccessFile(output, "rw").use { raf ->
                 raf.setLength(0)
-                raf.write(id3v2(title, artist, coverJpeg))
+                raf.write(id3v2(title, artist, coverJpeg, url))
                 val audioStart = raf.filePointer
 
                 var inDone = false
@@ -133,40 +135,17 @@ object Mp3Converter {
 
     // ------------------------------------------------------------ ID3v2.3
 
-    private fun id3v2(title: String, artist: String, coverJpeg: ByteArray?): ByteArray {
-        val frames = ByteArrayOutputStream()
-        if (title.isNotBlank()) frames.write(textFrame("TIT2", title))
-        if (artist.isNotBlank()) frames.write(textFrame("TPE1", artist))
-        if (coverJpeg != null) {
-            val body = ByteArrayOutputStream().apply {
-                write(0)                                  // ISO-8859-1 leiras
-                write("image/jpeg".toByteArray(Charsets.ISO_8859_1)); write(0)
-                write(3)                                  // elolap (front cover)
-                write(0)                                  // ures leiras
-                write(coverJpeg)
-            }.toByteArray()
-            frames.write(frame("APIC", body))
-        }
-        val content = frames.toByteArray()
-        val size = content.size
-        val header = byteArrayOf(
-            'I'.code.toByte(), 'D'.code.toByte(), '3'.code.toByte(), 3, 0, 0,
-            ((size shr 21) and 0x7F).toByte(), ((size shr 14) and 0x7F).toByte(),
-            ((size shr 7) and 0x7F).toByte(), (size and 0x7F).toByte()
-        )
-        return header + content
-    }
-
-    private fun textFrame(id: String, text: String): ByteArray {
-        // UTF-16 BOM-mal: az ekezetes (o, u) betuk miatt
-        val body = byteArrayOf(1, 0xFF.toByte(), 0xFE.toByte()) + text.toByteArray(Charsets.UTF_16LE) + byteArrayOf(0, 0)
-        return frame(id, body)
-    }
-
-    private fun frame(id: String, body: ByteArray): ByteArray {
-        val s = body.size
-        return id.toByteArray(Charsets.ISO_8859_1) + byteArrayOf(
-            (s ushr 24).toByte(), (s ushr 16).toByte(), (s ushr 8).toByte(), s.toByte(), 0, 0
-        ) + body
+    /**
+     * Cim, eloado, elolap - es a "pecset": a rejtett YouTube-kulcs (TXXX), a videolink
+     * a Megjegyzesben es az Ompoly-Tecso URL (WXXX). A kulcsrol ismeri fel a program a
+     * letoltott MP3-at a keresesi talalatok kozott (lasd tag/Mp3Library).
+     */
+    private fun id3v2(title: String, artist: String, coverJpeg: ByteArray?, url: String): ByteArray {
+        val tag = Id3.Tag()
+        tag.setText("TIT2", title)
+        tag.setText("TPE1", artist)
+        tag.stamp(Id3.youtubeIdFromText(url), url)
+        if (coverJpeg != null) tag.setPictures(listOf(Id3.Picture(Id3.FRONT, "image/jpeg", coverJpeg)))
+        return tag.toBytes()
     }
 }

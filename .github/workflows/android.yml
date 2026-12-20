@@ -2,14 +2,72 @@ name: Android build
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'ui/**' ]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
+  # Kepernyo-galeria (Roborazzi): a talalati kartyak kepei tobb telefonmereten,
+  # betumereten es nyelven. Ha egy gombfelirat nem fer ki, piros - es nincs kiadas.
+  ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Kepernyo-galeria es kiferes-ellenorzes
+        run: gradle :app:testDebugUnitTest --tests '*ResultCardScreenshotTest*' --stacktrace
+
+      - name: Galeria-oldal (index.html)
+        if: always()
+        run: |
+          dir=app/build/outputs/roborazzi/gallery
+          mkdir -p "$dir"
+          python3 - "$dir" <<'PY'
+          import os, sys, html
+          d = sys.argv[1]
+          files = sorted(f for f in os.listdir(d) if f.endswith('.png'))
+          langs = sorted({f.split('_')[0] for f in files}, key=lambda x: (x != 'hu', x))
+          widths = sorted({int(f.split('_')[1][:-2]) for f in files})
+          fonts = sorted({int(f.split('_')[2][:-4]) for f in files})
+          out = ['<!doctype html><meta charset="utf-8"><title>Ompoly-Tecso 3 - kepernyo-galeria</title>',
+                 '<style>body{background:#06100c;color:#f3f7e9;font-family:sans-serif}td{vertical-align:top;padding:6px}'
+                 'img{width:260px;border:1px solid #2a4a38}h2{color:#b8ed55}</style>',
+                 '<h1>Kepernyo-galeria</h1><p>Oszlop: telefonszelesseg (dp). Sor: betumeret (%).</p>']
+          for l in langs:
+              out.append(f'<h2>{html.escape(l)}</h2><table><tr><th></th>' + ''.join(f'<th>{w} dp</th>' for w in widths) + '</tr>')
+              for fs in fonts:
+                  row = f'<tr><th>{fs}%</th>'
+                  for w in widths:
+                      name = f'{l}_{w}dp_{fs}.png'
+                      row += f'<td><a href="{name}"><img src="{name}"></a></td>' if name in files else '<td>-</td>'
+                  out.append(row + '</tr>')
+              out.append('</table>')
+          open(os.path.join(d, 'index.html'), 'w', encoding='utf-8').write('\n'.join(out))
+          PY
+
+      # Rovid megorzes (7 nap), hogy ne toltse meg az Actions-tarhelyet
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kepernyo-galeria
+          path: |
+            app/build/outputs/roborazzi/gallery
+            app/build/reports/tests/testDebugUnitTest
+          retention-days: 7
+
   build:
+    # Kiadas csak a main agrol, es csak ha a kepernyo-galeria rendben van
+    needs: ui
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

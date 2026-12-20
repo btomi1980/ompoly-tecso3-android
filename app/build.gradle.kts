@@ -1,5 +1,5 @@
 // A YouTube-kinyero (NewPipeExtractor) verzioja
-val extractorVersion = "v0.27.2"
+val extractorVersion = "v0.27.1"
 
 plugins {
     id("com.android.application")
@@ -66,6 +66,16 @@ android {
         compose = true
         buildConfig = true
     }
+    // Kepernyo-galeria (Roborazzi + Robolectric): a felulet kepei telefon nelkul
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                it.systemProperty("roborazzi.test.record", "true")
+                it.maxHeapSize = "2g"
+            }
+        }
+    }
     packaging {
         resources {
             excludes += setOf("META-INF/*.md", "META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*")
@@ -101,4 +111,14 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.9.0")
+
+    // Kepernyo-galeria es kiferes-ellenorzes (lasd app/src/test, .github/workflows)
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.test:core:1.6.1")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.32.2")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.32.2")
+    testImplementation(composeBom)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
