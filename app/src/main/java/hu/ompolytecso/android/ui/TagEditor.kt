@@ -432,17 +432,22 @@ private fun GenreList(all: List<String>, current: String, onPick: (String) -> Un
     val list = if (needle.isEmpty() || exact) all else all.filter { it.lowercase().contains(needle) }
     if (list.isEmpty()) return
     LazyColumn(
-        Modifier.fillMaxWidth().heightIn(max = (12 * 36).dp).clip(RoundedCornerShape(10.dp))
+        Modifier.fillMaxWidth().heightIn(max = (12 * 40 + 8).dp).clip(RoundedCornerShape(10.dp))
             .background(Color(0xFF0D1D16)).border(1.dp, OmpolyColors.LineStrong, RoundedCornerShape(10.dp)).padding(4.dp)
     ) {
         items(list) { g ->
             val on = g.lowercase() == needle
-            Text(
-                g, color = if (on) OmpolyColors.Accent else OmpolyColors.Text, fontSize = 13.sp,
-                fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Normal, maxLines = 1,
-                modifier = Modifier.fillMaxWidth().height(36.dp).clip(RoundedCornerShape(6.dp))
-                    .clickable { onPick(g) }.padding(horizontal = 10.dp, vertical = 9.dp)
-            )
+            // A sor kozepere igazitott felirat (fix sormagassag mellett sem vagodik le)
+            Box(
+                Modifier.fillMaxWidth().heightIn(min = 40.dp).clip(RoundedCornerShape(6.dp))
+                    .clickable { onPick(g) }.padding(horizontal = 10.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                Text(
+                    g, color = if (on) OmpolyColors.Accent else OmpolyColors.Text, fontSize = 14.sp,
+                    fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Normal, maxLines = 1
+                )
+            }
         }
     }
 }
