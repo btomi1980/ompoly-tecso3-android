@@ -54,15 +54,22 @@ jobs:
           open(os.path.join(d, 'index.html'), 'w', encoding='utf-8').write('\n'.join(out))
           PY
 
-      # Rovid megorzes (7 nap), hogy ne toltse meg az Actions-tarhelyet
-      - uses: actions/upload-artifact@v4
+      # A galeria a "kepernyo-galeria" agra kerul (nem foglal Actions-tarhelyet; a GitHubon
+      # bongeszheto: Code > kepernyo-galeria ag). Minden futas felulirja az elozot.
+      - name: Galeria feltoltese a kepernyo-galeria agra
         if: always()
-        with:
-          name: kepernyo-galeria
-          path: |
-            app/build/outputs/roborazzi/gallery
-            app/build/reports/tests/testDebugUnitTest
-          retention-days: 7
+        run: |
+          dir=app/build/outputs/roborazzi/gallery
+          ls "$dir"/*.png >/dev/null 2>&1 || exit 0
+          tmp=$(mktemp -d)
+          cp "$dir"/* "$tmp"/
+          cd "$tmp"
+          git init -q -b kepernyo-galeria
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Kepernyo-galeria: ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" kepernyo-galeria
 
   build:
     # Kiadas csak a main agrol, es csak ha a kepernyo-galeria rendben van
