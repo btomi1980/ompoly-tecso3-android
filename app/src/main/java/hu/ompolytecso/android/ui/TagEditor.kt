@@ -292,7 +292,7 @@ fun TagEditorDialog(hit: SearchHit, uri: Uri, videoId: String, onClose: () -> Un
                         Text(".mp3", color = OmpolyColors.Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp))
                     }
                     // Kulon sorban, hogy a fajlnevnek tobb hely maradjon
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                         SmallButton(tr("Előadó - Cím")) {
                             val n = listOf(artist.trim(), title.trim()).filter { it.isNotEmpty() }.joinToString(" - ")
                             if (n.isNotEmpty()) fileName = Mp3TagStore.sanitizeFileName(n)
