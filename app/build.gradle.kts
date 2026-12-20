@@ -1,5 +1,5 @@
 // A YouTube-kinyero (NewPipeExtractor) verzioja
-val extractorVersion = "v0.27.1"
+val extractorVersion = "v0.27.2"
 
 plugins {
     id("com.android.application")
