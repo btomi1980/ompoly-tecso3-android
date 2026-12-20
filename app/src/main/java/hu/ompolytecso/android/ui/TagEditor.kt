@@ -21,11 +21,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -224,9 +227,15 @@ fun TagEditorDialog(hit: SearchHit, uri: Uri, videoId: String, onClose: () -> Un
         }
     }
 
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    // Teljes kepernyos ablak: a rendszersavokat (allapotsor, navigacios sav) es a
+    // billentyuzetet mi keruljuk ki, kulonben a sav eltakarja a gombokat.
+    Dialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
         Box(
-            Modifier.fillMaxSize().background(OmpolyColors.Background).systemBarsPadding().imePadding()
+            Modifier.fillMaxSize().background(OmpolyColors.Background)
+                .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.ime))
         ) {
             if (loaded == null) {
                 Box(Modifier.fillMaxSize(), Alignment.Center) {

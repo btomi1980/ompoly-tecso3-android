@@ -66,12 +66,20 @@ object Mp3TagStore {
         value.replace(Regex("\\.mp3$", RegexOption.IGNORE_CASE), "").replace(INVALID_FILE_CHARS, "")
             .replace(Regex("\\s{2,}"), " ").trimEnd('.', ' ').trim().take(180)
 
+    fun cleanUploader(value: String): String =
+        value.replace(Regex("\\s*-\\s*Topic$", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("\\s*VEVO$", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("\\s*Official$", RegexOption.IGNORE_CASE), "").trim()
+
     fun cleanTitle(value: String): String =
         value.replace(TITLE_NOISE, "").replace(Regex("\\s*\\|.*$"), "").replace(Regex("\\s{2,}"), " ").trim()
 
     /** Javaslat: "Eloado - Cim" / "Eloado: Cim" szetbontasa, ha nem "Topic" csatornarol jott. */
-    fun suggest(title: String, artist: String, uploader: String): Pair<String, String> {
-        val topic = Regex("-\\s*Topic$", RegexOption.IGNORE_CASE).containsMatchIn(uploader)
+    fun suggest(title: String, rawArtist: String, uploader: String): Pair<String, String> {
+        val topic = Regex("-\\s*Topic$", RegexOption.IGNORE_CASE).containsMatchIn(uploader) ||
+            Regex("-\\s*Topic$", RegexOption.IGNORE_CASE).containsMatchIn(rawArtist)
+        // A letolteskor eloadonak a csatornanev kerul: a " - Topic", "VEVO", "Official" nem resze
+        val artist = cleanUploader(rawArtist)
         val clean = cleanTitle(title)
         if (topic) return clean to artist
         val dash = Regex("^(.+?)\\s+[-–—]\\s+(.+)$").find(clean)
