@@ -284,6 +284,10 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
         if (showMixer) MixerScreen(onClose = { showMixer = false })
         if (showCredits) CreditsScreen(onClose = { showCredits = false })
         if (showSupport) SupportScreen(onClose = { showSupport = false })
+        // MP3 tag-szerkeszto: teljes kepernyos reteg (a talalati kartya "Tag" gombjarol)
+        TagEditorHost.request?.let { r ->
+            TagEditorDialog(hit = r.hit, uri = r.uri, videoId = r.videoId, onClose = { TagEditorHost.request = null })
+        }
         update?.let { UpdateDialog(it) { update = null } }
         crash?.let { text ->
             CrashDialog(text) {
@@ -622,14 +626,8 @@ private fun SearchContent(vm: MainViewModel, controller: MediaController?, now: 
         .getWorkInfosByTagFlow(DownloadWorker.TAG)
         .collectAsState(initial = emptyList())
     val doneCount = doneDownloads.count { it.state == WorkInfo.State.SUCCEEDED }
-    var tagEditing by remember { mutableStateOf<Pair<SearchHit, android.net.Uri>?>(null) }
     LaunchedEffect(state.results, doneCount) {
         runCatching { hu.ompolytecso.android.tag.Mp3Library.refresh(libCtx, state.results.map { it.videoId() }.toSet()) }
-    }
-    tagEditing?.let { (hit, uri) ->
-        TagEditorDialog(hit = hit, uri = uri, videoId = hit.videoId(), onClose = {
-            tagEditing = null
-        })
     }
 
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -699,7 +697,7 @@ private fun SearchContent(vm: MainViewModel, controller: MediaController?, now: 
                     ResultCard(
                         hit, controller, selected = hit.url == now.url, queue = state.results,
                         ownedMp3 = owned,
-                        onTag = { if (owned != null) tagEditing = hit to owned },
+                        onTag = { if (owned != null) TagEditorHost.request = TagEditorRequest(hit, owned, hit.videoId()) },
                         onReveal = { openFolder(libCtx, hu.ompolytecso.android.tag.Mp3Library.FOLDER) }
                     )
                 }

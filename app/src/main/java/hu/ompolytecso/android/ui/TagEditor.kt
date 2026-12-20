@@ -4,7 +4,9 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -74,6 +76,13 @@ import hu.ompolytecso.android.tag.Mp3TagStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** Melyik MP3 van megnyitva a szerkesztoben (a fokepernyo rajzolja, legfelso retegkent). */
+class TagEditorRequest(val hit: SearchHit, val uri: Uri, val videoId: String)
+
+object TagEditorHost {
+    var request by mutableStateOf<TagEditorRequest?>(null)
+}
 
 /** Egy boritolap (Elol / Hatul / Lemez) szerkesztes kozbeni allapota. */
 private class CoverSlot(val type: Int, val label: String, existing: Id3.Picture?) {
@@ -236,14 +245,14 @@ fun TagEditorDialog(hit: SearchHit, uri: Uri, videoId: String, onClose: () -> Un
         }
     }
 
-    // Teljes kepernyos ablak: a rendszersavokat (allapotsor, navigacios sav) es a
-    // billentyuzetet mi keruljuk ki, kulonben a sav eltakarja a gombokat.
-    Dialog(
-        onDismissRequest = onClose,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-    ) {
+    // Teljes kepernyos reteg a fokepernyon (nem kulon Dialog-ablak: abban a navigacios
+    // sav merete nem erkezik meg, es a sav eltakarta a gombokat). A rendszersavokat es a
+    // billentyuzetet kikeruli; a Vissza gomb bezarja.
+    BackHandler(onBack = onClose)
+    run {
         Box(
             Modifier.fillMaxSize().background(OmpolyColors.Background)
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                 .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.ime))
         ) {
             if (loaded == null) {
@@ -280,7 +289,10 @@ fun TagEditorDialog(hit: SearchHit, uri: Uri, videoId: String, onClose: () -> Un
                     FieldLabel(tr("Fájlnév"))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         EditorField(fileName, { v -> fileName = v.replace(Regex("[\\\\/:*?\"<>|]"), "") }, Modifier.weight(1f))
-                        Text(".mp3", color = OmpolyColors.Muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 6.dp))
+                        Text(".mp3", color = OmpolyColors.Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp))
+                    }
+                    // Kulon sorban, hogy a fajlnevnek tobb hely maradjon
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         SmallButton(tr("Előadó - Cím")) {
                             val n = listOf(artist.trim(), title.trim()).filter { it.isNotEmpty() }.joinToString(" - ")
                             if (n.isNotEmpty()) fileName = Mp3TagStore.sanitizeFileName(n)
