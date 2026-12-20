@@ -23,8 +23,16 @@ jobs:
         with:
           gradle-version: "8.14.3"
 
+      # A Robolectric a teszt kozben tolti le az Android-konyvtarat: gyorsitotarban tartjuk
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('app/build.gradle.kts') }}
+          restore-keys: robolectric-
+
+      # Halozati hiba (Maven) eseten egyszer ujraprobalja
       - name: Kepernyo-galeria es kiferes-ellenorzes
-        run: gradle :app:testDebugUnitTest --stacktrace
+        run: gradle :app:testDebugUnitTest --stacktrace || gradle :app:testDebugUnitTest --stacktrace
 
       # Nem a main agon: a kiadasi APK probaforditasa alairas nelkul (a main-en a build job kesziti)
       - name: Kiadasi APK probaforditasa
