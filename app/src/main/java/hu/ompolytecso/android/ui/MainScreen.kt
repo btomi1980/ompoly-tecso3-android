@@ -845,7 +845,7 @@ private fun CardButton(label: String, color: Color, modifier: Modifier, onClick:
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        FitText(label, color, 11f)
+        ButtonLabel(label, color, 11f)
     }
 }
 
@@ -854,7 +854,7 @@ private fun CardButton(label: String, color: Color, modifier: Modifier, onClick:
  * betui miatt) tul nagy lenne, lepesenkent kisebb betuvel rajzolja - a gomb merete nem valtozik.
  */
 @Composable
-internal fun FitText(label: String, color: Color, maxSp: Float, minSp: Float = 7f) {
+internal fun ButtonLabel(label: String, color: Color, maxSp: Float, minSp: Float = 7f) {
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
         val measurer = rememberTextMeasurer()
         val density = LocalDensity.current
