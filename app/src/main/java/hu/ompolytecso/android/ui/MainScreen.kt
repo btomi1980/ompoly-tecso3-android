@@ -874,18 +874,23 @@ internal fun ButtonLabel(label: String, color: Color, maxSp: Float, minSp: Float
         val maxPx = constraints.maxWidth
         // Ugyanaz a stilus a meresnel es a rajzolasnal (a tema betukoze is benne van)
         val base = LocalTextStyle.current.merge(TextStyle(color = color, fontWeight = FontWeight.ExtraBold, fontFamily = Inter))
-        val size = remember(label, maxPx, density, base) {
+        val (size, fits) = remember(label, maxPx, density, base) {
             var sp = maxSp
-            while (sp > minSp) {
+            var ok = false
+            while (true) {
                 val w = measurer.measure(label, base.copy(fontSize = sp.sp), maxLines = 1, softWrap = false).size.width
-                if (w <= maxPx) break
+                if (w <= maxPx) { ok = true; break }
+                if (sp <= minSp) break
                 sp -= 0.5f
             }
-            sp
+            sp to ok
         }
+        // A kepernyo-galeria tesztje errol a jelolesrol tudja, ha egy felirat a legkisebb
+        // betuvel sem fer ki.
         Text(
             label, style = base.copy(fontSize = size.sp),
-            maxLines = 1, softWrap = false, modifier = Modifier.testTag("cardButtonLabel")
+            maxLines = 1, softWrap = false,
+            modifier = Modifier.testTag(if (fits) "cardButtonLabel" else "cardButtonLabelOverflow")
         )
     }
 }

@@ -8,12 +8,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -99,19 +98,16 @@ class ResultCardScreenshotTest(
         val pct = (fontScale * 100).toInt()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/gallery/${lang}_${widthDp}dp_${pct}.png")
 
-        // Kiferes: a gombfeliratok es az "MP3 megvan" cimke sehol nem lehet levagva
-        for (tag in listOf("cardButtonLabel", "ownedBadge")) {
-            compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().forEach { node ->
-                val results = mutableListOf<TextLayoutResult>()
-                node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
-                val r = results.firstOrNull() ?: return@forEach
-                // Szelesseg: a felirat vizszintesen nem lehet levagva. (A ▶ jel tartalek
-                // betutipusbol jon, magasabb sorral - az fuggolegesen nem hiba.)
-                assertTrue(
-                    "Nem fer ki ($lang, ${widthDp}dp, ${pct}%): \"${r.layoutInput.text}\"",
-                    !r.didOverflowWidth
-                )
-            }
+        // Kiferes 1: a gombfeliratok a legkisebb betuvel is kiferjenek
+        val overflow = compose.onAllNodesWithTag("cardButtonLabelOverflow", useUnmergedTree = true)
+            .fetchSemanticsNodes().map { it.config.getOrNull(SemanticsProperties.Text)?.joinToString() ?: "?" }
+        assertTrue("Nem fer ki ($lang, ${widthDp}dp, ${pct}%): $overflow", overflow.isEmpty())
+
+        // Kiferes 2: az "MP3 megvan" cimke teljes egeszeben a kartyan belul legyen
+        val rootRight = compose.onRoot().fetchSemanticsNode().boundsInRoot.right
+        compose.onAllNodesWithTag("ownedBadge", useUnmergedTree = true).fetchSemanticsNodes().forEach { node ->
+            val b = node.boundsInRoot
+            assertTrue("Az 'MP3 megvan' cimke kilog ($lang, ${widthDp}dp, ${pct}%)", b.width > 0f && b.right <= rootRight - 1f)
         }
     }
 }
