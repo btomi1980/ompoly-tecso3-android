@@ -57,7 +57,14 @@ class ResultCardScreenshotTest(
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}_{1}dp_{2}x")
         fun params(): List<Array<Any>> =
-            LANGS.flatMap { l -> WIDTHS.flatMap { w -> FONT_SCALES.map { f -> arrayOf<Any>(l, w, f) } } }
+            LANGS.flatMap { l -> WIDTHS.flatMap { w -> FONT_SCALES.map { f -> arrayOf<Any>(l, w, f) } } } +
+                // Minden tovabbi nyelv a legszukebb esetben (320 dp, nagy betu)
+                OTHER_LANGS.map { l -> arrayOf<Any>(l, 320, 1.3f) }
+
+        private val OTHER_LANGS = listOf(
+            "fr", "es", "it", "pt", "nl", "pl", "cs", "hr", "sl", "sr", "bg", "ru",
+            "el", "tr", "sv", "no", "da", "fi", "et", "lv", "lt"
+        )
     }
 
     private val owned = Uri.parse("content://media/external/audio/media/1")

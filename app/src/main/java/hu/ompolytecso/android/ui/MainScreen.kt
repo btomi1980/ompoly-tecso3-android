@@ -822,7 +822,8 @@ internal fun ResultCard(
         }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            CardButton(tr("▶  Stream lejátszás"), OmpolyColors.Coral, Modifier.weight(2f)) { play() }
+            // Szuk helyen (kis telefon, nagy betu, hosszu forditas) roviden: "▶ Stream"
+            CardButton(tr("▶  Stream lejátszás"), OmpolyColors.Coral, Modifier.weight(2f), shortLabel = "▶  Stream") { play() }
             // A gombok szelesseget a sulyok adjak, nem a felirat: a "Tag" gomb pontosan
             // akkora es ott van, mint az MP3 gomb (kis telefonon, nagy betuvel is).
             if (ownedMp3 != null) {
@@ -848,7 +849,7 @@ internal fun ResultCard(
 internal const val MAX_CARD_FONT_SCALE = 1.3f
 
 @Composable
-private fun CardButton(label: String, color: Color, modifier: Modifier, onClick: () -> Unit) {
+private fun CardButton(label: String, color: Color, modifier: Modifier, shortLabel: String? = null, onClick: () -> Unit) {
     Box(
         modifier
             .height(34.dp)
@@ -858,7 +859,7 @@ private fun CardButton(label: String, color: Color, modifier: Modifier, onClick:
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        ButtonLabel(label, color, 11f)
+        ButtonLabel(label, color, 11f, shortLabel = shortLabel)
     }
 }
 
@@ -867,28 +868,34 @@ private fun CardButton(label: String, color: Color, modifier: Modifier, onClick:
  * betui miatt) tul nagy lenne, lepesenkent kisebb betuvel rajzolja - a gomb merete nem valtozik.
  */
 @Composable
-internal fun ButtonLabel(label: String, color: Color, maxSp: Float, minSp: Float = 7f) {
+internal fun ButtonLabel(label: String, color: Color, maxSp: Float, minSp: Float = 7f, shortLabel: String? = null) {
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
         val measurer = rememberTextMeasurer()
         val density = LocalDensity.current
         val maxPx = constraints.maxWidth
         // Ugyanaz a stilus a meresnel es a rajzolasnal (a tema betukoze is benne van)
         val base = LocalTextStyle.current.merge(TextStyle(color = color, fontWeight = FontWeight.ExtraBold, fontFamily = Inter))
-        val (size, fits) = remember(label, maxPx, density, base) {
+        fun fit(text: String): Pair<Float, Boolean> {
             var sp = maxSp
-            var ok = false
             while (true) {
-                val w = measurer.measure(label, base.copy(fontSize = sp.sp), maxLines = 1, softWrap = false).size.width
-                if (w <= maxPx) { ok = true; break }
-                if (sp <= minSp) break
+                val w = measurer.measure(text, base.copy(fontSize = sp.sp), maxLines = 1, softWrap = false).size.width
+                if (w <= maxPx) return sp to true
+                if (sp <= minSp) return sp to false
                 sp -= 0.5f
             }
-            sp to ok
+        }
+        // Ha a teljes felirat csak nagyon apro betuvel ferne ki, a rovid valtozat jon
+        val (shown, size, fits) = remember(label, shortLabel, maxPx, density, base) {
+            val (sp, ok) = fit(label)
+            if (shortLabel != null && (!ok || sp < maxSp * 0.8f)) {
+                val (sp2, ok2) = fit(shortLabel)
+                Triple(shortLabel, sp2, ok2)
+            } else Triple(label, sp, ok)
         }
         // A kepernyo-galeria tesztje errol a jelolesrol tudja, ha egy felirat a legkisebb
         // betuvel sem fer ki.
         Text(
-            label, style = base.copy(fontSize = size.sp),
+            shown, style = base.copy(fontSize = size.sp),
             maxLines = 1, softWrap = false,
             modifier = Modifier.testTag(if (fits) "cardButtonLabel" else "cardButtonLabelOverflow")
         )
