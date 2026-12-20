@@ -102,6 +102,8 @@ private class FormatQuestion(val label: String, val isPng: Boolean, val transpar
 @Composable
 fun TagEditorDialog(hit: SearchHit, uri: Uri, videoId: String, onClose: () -> Unit) {
     val ctx = LocalContext.current
+    // Az aktualis fajl: atnevezes utan az Android uj hivatkozast adhat ugyanannak a fajlnak
+    var fileUri by remember { mutableStateOf(uri) }
     val scope = rememberCoroutineScope()
     var loaded by remember { mutableStateOf<Mp3TagStore.Loaded?>(null) }
     var status by remember { mutableStateOf("") }
@@ -121,6 +123,13 @@ fun TagEditorDialog(hit: SearchHit, uri: Uri, videoId: String, onClose: () -> Un
 
     LaunchedEffect(uri) {
         runCatching { Mp3TagStore.read(ctx, uri, hit.uploader) }
+            .recoverCatching { first ->
+                // Ujrakereses a Zene mappaban a YouTube-kulcs alapjan, friss hivatkozassal
+                val fresh = Mp3Library.refresh(ctx)[videoId]
+                if (fresh == null || fresh == uri) throw first
+                fileUri = fresh
+                Mp3TagStore.read(ctx, fresh, hit.uploader)
+            }
             .onSuccess { l ->
                 loaded = l
                 fileName = l.values.fileName; title = l.values.title; artist = l.values.artist
@@ -209,7 +218,7 @@ fun TagEditorDialog(hit: SearchHit, uri: Uri, videoId: String, onClose: () -> Un
             val covers = withContext(Dispatchers.Default) { runCatching { buildCovers() } }.getOrElse {
                 status = it.message ?: tr("A borítókép átalakítása nem sikerült."); saving = false; return@launch
             }
-            runCatching { Mp3TagStore.write(ctx, uri, values, covers, videoId) }
+            runCatching { Mp3TagStore.write(ctx, fileUri, values, covers, videoId) }
                 .onSuccess {
                     Notice.show(tr("MP3 tagek elmentve."))
                     runCatching { Mp3Library.refresh(ctx) }

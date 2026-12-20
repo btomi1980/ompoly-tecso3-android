@@ -94,8 +94,12 @@ object Mp3TagStore {
         } ?: ""
 
     suspend fun read(ctx: Context, uri: Uri, uploader: String): Loaded = withContext(Dispatchers.IO) {
-        val stream = runCatching { ctx.contentResolver.openInputStream(uri) }.getOrNull()
-            ?: throw IllegalStateException(tr("A fájl nem érhető el – lehet, hogy törölték."))
+        val stream = try {
+            ctx.contentResolver.openInputStream(uri)
+        } catch (e: Exception) {
+            // a pontos ok is latsszon (hibakereseshez)
+            throw IllegalStateException(tr("A fájl nem érhető el – lehet, hogy törölték.") + "\n(" + e.javaClass.simpleName + ": " + (e.message ?: "") + ")")
+        } ?: throw IllegalStateException(tr("A fájl nem érhető el – lehet, hogy törölték.") + "\n(null stream)")
         val block = stream.use { Id3.readTagBlock(it) }
         val tag = block?.let { Id3.parseBlock(it) } ?: Id3.Tag()
         val (title, artist) = suggest(tag.text("TIT2"), tag.text("TPE1"), uploader)
