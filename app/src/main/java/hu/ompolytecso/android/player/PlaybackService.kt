@@ -15,6 +15,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
+import hu.ompolytecso.android.ui.Notice
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
@@ -40,7 +41,12 @@ class PlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
     private val executor = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
     private val mainHandler = Handler(Looper.getMainLooper())
-    private var retriedMediaId: String? = null
+    // Stream-akadas kezelese: friss link kerese es folytatas ugyanonnan (lasd recover)
+    private var recoverMediaId: String? = null
+    private var recoverCount = 0
+    private var recoverPosition = 0L
+    private var stallCheck: Runnable? = null
+    private lateinit var exo: ExoPlayer
     private val quietOff = Runnable { QuietMode.set(this, false) }
 
     override fun onCreate() {
@@ -66,26 +72,27 @@ class PlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .build()
 
+        exo = player
         player.addListener(object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
-                // Lejart vagy elutasitott link: egyszer ujra feloldjuk
-                val cause = error.cause
-                if (cause is HttpDataSource.InvalidResponseCodeException && cause.responseCode == 403) {
-                    val item = player.currentMediaItem ?: return
-                    if (retriedMediaId == item.mediaId) return
-                    retriedMediaId = item.mediaId
-                    val index = player.currentMediaItemIndex
-                    val position = player.currentPosition
-                    executor.execute {
-                        runCatching { resolveItem(item) }.onSuccess { fresh ->
-                            mainHandler.post {
-                                player.replaceMediaItem(index, fresh)
-                                player.seekTo(index, position)
-                                player.prepare()
-                                player.play()
-                            }
-                        }
+                // Barmilyen stream-hiba (lejart link, 403, idotullepes, megszakadt kapcsolat):
+                // friss link es folytatas ugyanonnan - nem all meg csendben.
+                recover(manual = false)
+            }
+
+            override fun onPlaybackStateChanged(state: Int) {
+                // Akadasfigyelo: ha a lejatszas 12 mp-nel tovabb tolt, friss linket kerunk
+                stallCheck?.let { mainHandler.removeCallbacks(it) }
+                stallCheck = null
+                if (state == Player.STATE_BUFFERING && player.playWhenReady) {
+                    val at = player.currentPosition
+                    val check = Runnable {
+                        if (player.playbackState == Player.STATE_BUFFERING && player.playWhenReady &&
+                            player.currentPosition == at
+                        ) recover(manual = false)
                     }
+                    stallCheck = check
+                    mainHandler.postDelayed(check, 12_000)
                 }
             }
 
@@ -98,7 +105,7 @@ class PlaybackService : MediaSessionService() {
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                retriedMediaId = null
+                if (mediaItem?.mediaId != recoverMediaId) { recoverMediaId = null; recoverCount = 0 }
             }
         })
 
@@ -117,6 +124,12 @@ class PlaybackService : MediaSessionService() {
             override fun seekToNextMediaItem() { step(1) }
             override fun seekToPrevious() { if (currentPosition > 3000 || !step(-1, quiet = true)) seekTo(0) }
             override fun seekToPreviousMediaItem() { if (!step(-1, quiet = true)) seekTo(0) }
+
+            // Hiba utan a Play friss linket ker (a regi, mar nem mukodo link helyett)
+            override fun play() {
+                if (player.playerError != null && recover(manual = true)) return
+                super.play()
+            }
 
             private fun currentUrl() = currentMediaItem?.mediaId?.let { parseMediaId(it).second }
 
@@ -177,6 +190,48 @@ class PlaybackService : MediaSessionService() {
                     executor.submit(Callable { mediaItems.map { resolveItem(it) }.toMutableList() })
             })
             .build()
+    }
+
+    /**
+     * YouTube-stream akadasa: friss link (resolveItem) es folytatas ugyanonnan.
+     * Legfeljebb 3 automatikus probalkozas egymas utan (ha kozben 30 mp-nel tobbet ment,
+     * ujraindul a szamlalo); utana a felhasznalo a Play gombbal indithatja ujra.
+     * Vissza: true, ha elindult az ujrakapcsolodas.
+     */
+    private fun recover(manual: Boolean): Boolean {
+        val player = exo
+        val item = player.currentMediaItem ?: return false
+        val (mode, _) = parseMediaId(item.mediaId)
+        if (mode == MODE_FILE_AUDIO || mode == MODE_FILE_VIDEO) return false
+        val position = player.currentPosition
+        if (manual || item.mediaId != recoverMediaId || position - recoverPosition > 30_000) {
+            recoverMediaId = item.mediaId
+            recoverCount = 0
+        }
+        if (recoverCount >= 3) {
+            Notice.show(tr("A stream megszakadt – nyomd meg újra a lejátszást."))
+            return false
+        }
+        recoverCount++
+        recoverPosition = position
+        Notice.show(tr("Akadozik a YouTube-stream – újrakapcsolódás…"))
+        val index = player.currentMediaItemIndex
+        executor.execute {
+            runCatching { resolveItem(item) }
+                .onSuccess { fresh ->
+                    mainHandler.post {
+                        if (player.currentMediaItem?.mediaId != item.mediaId) return@post
+                        player.replaceMediaItem(index, fresh)
+                        player.seekTo(index, position)
+                        player.prepare()
+                        player.play()
+                    }
+                }
+                .onFailure {
+                    mainHandler.post { Notice.show(tr("A stream megszakadt – nyomd meg újra a lejátszást.")) }
+                }
+        }
+        return true
     }
 
     private fun resolveItem(item: MediaItem): MediaItem {
