@@ -304,6 +304,8 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
             }
         }
         NoticeHost(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 28.dp, start = 16.dp, end = 16.dp))
+        // Hibajelentes-ajanlat (felismert hiba utan) es a megnyitott jelentes
+        if (!showMixer) ReportOfferCard(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 80.dp, start = 16.dp, end = 16.dp))
         if (showMixer) MixerScreen(onClose = { showMixer = false })
         if (showCredits) CreditsScreen(onClose = { showCredits = false })
         if (showSupport) SupportScreen(onClose = { showSupport = false })
@@ -318,6 +320,7 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
             onClose = { fullscreen = false; autoDismissed = true; controller.stop(); controller.clearMediaItems() }
         )
         update?.let { UpdateDialog(it) { update = null } }
+        ReportHost.open?.let { r -> ReportDialog(r) { ReportHost.open = null } }
         crash?.let { text ->
             CrashDialog(text) {
                 java.io.File(crashCtx.filesDir, "crash.txt").delete()
@@ -996,6 +999,10 @@ private fun CrashDialog(text: String, onClose: () -> Unit) {
                 PillButton(tr("Másolás"), filled = true) {
                     val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
                     cm.setPrimaryClip(android.content.ClipData.newPlainText(tr("Ompoly hiba"), text))
+                }
+                PillButton(tr("Jelentés küldése"), color = OmpolyColors.Warning) {
+                    ReportHost.open = hu.ompolytecso.android.data.ErrorReports.crash(text)
+                    onClose()
                 }
                 PillButton(tr("Bezárás"), onClick = onClose)
             }

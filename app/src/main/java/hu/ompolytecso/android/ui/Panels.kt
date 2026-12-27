@@ -310,6 +310,9 @@ fun SettingsPanel(onClose: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit, onCr
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
             PillButton("Credits", color = OmpolyColors.Accent, onClick = onCredits)
             PillButton(tr("Támogatás"), color = OmpolyColors.Warning, onClick = onSupport)
+            PillButton(tr("Hibajelentés"), color = OmpolyColors.Danger) {
+                ReportHost.open = hu.ompolytecso.android.data.ErrorReports.manual()
+            }
         }
         Spacer(Modifier.height(8.dp))
     }

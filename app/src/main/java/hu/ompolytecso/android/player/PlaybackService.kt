@@ -159,7 +159,7 @@ class PlaybackService : MediaSessionService() {
                 executor.execute {
                     runCatching { resolveItem(req) }.onSuccess { fresh ->
                         mainHandler.post { player.setMediaItem(fresh); player.prepare(); player.play() }
-                    }.onFailure { e -> mainHandler.post { StreamLoading.done(next); Notice.show(streamFailMessage(e)) } }
+                    }.onFailure { e -> mainHandler.post { StreamLoading.done(next); Notice.show(streamFailMessage(e)) }; offerReport(next, e) }
                 }
                 return true
             }
@@ -212,6 +212,7 @@ class PlaybackService : MediaSessionService() {
                             // Eddig itt csendben elveszett a hiba: a gomb "nem reagalt semmit"
                             android.util.Log.w("PlaybackService", "Stream inditasa sikertelen", e)
                             mainHandler.post { StreamLoading.done(); Notice.show(streamFailMessage(e)) }
+                            offerReport(mediaItems.firstOrNull()?.mediaId?.let { parseMediaId(it).second }, e)
                             throw e
                         }
                     })
@@ -238,6 +239,7 @@ class PlaybackService : MediaSessionService() {
         }
         if (recoverCount >= 3) {
             Notice.show(tr("A stream megszakadt – nyomd meg újra a lejátszást."))
+            offerReport(parseMediaId(item.mediaId).second, player.playerError)
             return false
         }
         recoverCount++
@@ -258,6 +260,7 @@ class PlaybackService : MediaSessionService() {
                     }
                 }
                 .onFailure { e ->
+                    offerReport(parseMediaId(item.mediaId).second, e)
                     mainHandler.post { StreamLoading.done(); Notice.show(unplayable(e) ?: tr("A stream megszakadt – nyomd meg újra a lejátszást.")) }
                 }
         }
@@ -306,6 +309,16 @@ class PlaybackService : MediaSessionService() {
             t = t.cause
         }
         return null
+    }
+
+    /** Hibajelentes-ajanlat egy vegleg sikertelen streamhez. */
+    private fun offerReport(url: String?, e: Throwable?) {
+        val chain = generateSequence(e) { it.cause }.take(4)
+            .joinToString(" <- ") { "${it.javaClass.simpleName}: ${it.message?.take(300)}" }
+        hu.ompolytecso.android.data.ErrorReports.offer(
+            "android-stream", tr("Nem indult el a stream"),
+            mapOf("url" to (url ?: "-"), "error" to chain.ifEmpty { "-" })
+        )
     }
 
     /** A Stream gomb hibaja: soha ne maradjon csendben. */

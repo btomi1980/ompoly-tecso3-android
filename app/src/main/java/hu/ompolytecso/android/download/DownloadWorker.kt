@@ -166,13 +166,24 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         } catch (e: IOException) {
             // Halozati hiba: rovid varakozas utan ott folytatja, ahol abbamaradt
             if (runAttemptCount < 5) Result.retry()
-            else fail(e.message ?: tr("Hálózati hiba"))
+            else { offerReport(url, e); fail(e.message ?: tr("Hálózati hiba")) }
         } catch (e: Exception) {
+            offerReport(url, e)
             fail(e.message ?: e.javaClass.simpleName)
         }
     }
 
     private fun fail(msg: String) = Result.failure(workDataOf(KEY_ERROR to msg))
+
+    /** Hibajelentes-ajanlat a sikertelen letoltesrol. */
+    private fun offerReport(url: String, e: Throwable) {
+        val chain = generateSequence(e) { it.cause }.take(4)
+            .joinToString(" <- ") { "${it.javaClass.simpleName}: ${it.message?.take(300)}" }
+        hu.ompolytecso.android.data.ErrorReports.offer(
+            "android-download", tr("Nem sikerült a letöltés"),
+            mapOf("url" to url, "mode" to (inputData.getString(KEY_MODE) ?: "-"), "error" to chain)
+        )
+    }
 
     private suspend fun report(pct: Int) {
         val p = pct.coerceIn(0, 100)
