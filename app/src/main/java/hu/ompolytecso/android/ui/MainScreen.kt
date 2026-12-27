@@ -305,6 +305,7 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
         }
         NoticeHost(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 28.dp, start = 16.dp, end = 16.dp))
         // Hibajelentes-ajanlat (felismert hiba utan) es a megnyitott jelentes
+        if (!showMixer) LoginPromptCard(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 80.dp, start = 16.dp, end = 16.dp))
         if (!showMixer) ReportOfferCard(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 80.dp, start = 16.dp, end = 16.dp))
         if (showMixer) MixerScreen(onClose = { showMixer = false })
         if (showCredits) CreditsScreen(onClose = { showCredits = false })
@@ -321,6 +322,7 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
         )
         update?.let { UpdateDialog(it) { update = null } }
         ReportHost.open?.let { r -> ReportDialog(r) { ReportHost.open = null } }
+        if (LoginHost.open) YouTubeLoginScreen { LoginHost.open = false }
         crash?.let { text ->
             CrashDialog(text) {
                 java.io.File(crashCtx.filesDir, "crash.txt").delete()

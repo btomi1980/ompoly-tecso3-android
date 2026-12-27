@@ -374,5 +374,16 @@
 "Ma erre a hibára már nem kérdezünk rá": "Hoje não voltaremos a perguntar sobre este erro",
 "Nem indult el a stream": "A transmissão não começou",
 "Nem sikerült a letöltés": "A transferência falhou",
-"Az app váratlanul leállt": "A app parou inesperadamente"
+"Az app váratlanul leállt": "A app parou inesperadamente",
+"YouTube-fiók (korhatáros videókhoz)": "Conta do YouTube (vídeos com restrição de idade)",
+"Bejelentkezve": "Sessão iniciada",
+"Nincs bejelentkezve": "Sessão não iniciada",
+"Kijelentkezés": "Terminar sessão",
+"Bejelentkezés Google-fiókkal": "Iniciar sessão com conta Google",
+"Csak korhatáros videóknál használjuk, a többi bejelentkezés nélkül megy. Ajánlott egy másodlagos Google-fiók. A jelszavadat az app nem látja.": "Usado só para vídeos com restrição de idade; o resto funciona sem sessão. Recomenda-se uma conta Google secundária. A app nunca vê a tua palavra-passe.",
+"Ez a videó korhatáros": "Este vídeo tem restrição de idade",
+"A YouTube-fiókoddal bejelentkezve elindul (a fióknak nagykorúnak kell lennie).": "Vai reproduzir depois de iniciares sessão com a tua conta do YouTube (a conta tem de ser maior de idade).",
+"Bejelentkezés": "Iniciar sessão",
+"Bejelentkezve – a korhatáros videók is elindulnak.": "Sessão iniciada – os vídeos com restrição de idade também reproduzem.",
+"A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.": "O YouTube não permitiu nem com sessão iniciada: a conta não está verificada como maior de idade ou a sessão expirou. Inicia sessão novamente nas Definições."
 }

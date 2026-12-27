@@ -374,5 +374,16 @@
 "Ma erre a hibára már nem kérdezünk rá": "Täna me selle vea kohta enam ei küsi",
 "Nem indult el a stream": "Voog ei käivitunud",
 "Nem sikerült a letöltés": "Allalaadimine ebaõnnestus",
-"Az app váratlanul leállt": "Rakendus peatus ootamatult"
+"Az app váratlanul leállt": "Rakendus peatus ootamatult",
+"YouTube-fiók (korhatáros videókhoz)": "YouTube'i konto (vanusepiiranguga videod)",
+"Bejelentkezve": "Sisse logitud",
+"Nincs bejelentkezve": "Pole sisse logitud",
+"Kijelentkezés": "Logi välja",
+"Bejelentkezés Google-fiókkal": "Logi sisse Google'i kontoga",
+"Csak korhatáros videóknál használjuk, a többi bejelentkezés nélkül megy. Ajánlott egy másodlagos Google-fiók. A jelszavadat az app nem látja.": "Kasutatakse ainult vanusepiiranguga videote puhul; muu töötab sisselogimiseta. Soovitame teisest Google'i kontot. Rakendus ei näe kunagi sinu parooli.",
+"Ez a videó korhatáros": "Sellel videol on vanusepiirang",
+"A YouTube-fiókoddal bejelentkezve elindul (a fióknak nagykorúnak kell lennie).": "See käivitub, kui logid sisse oma YouTube'i kontoga (konto peab olema täisealine).",
+"Bejelentkezés": "Logi sisse",
+"Bejelentkezve – a korhatáros videók is elindulnak.": "Sisse logitud – ka vanusepiiranguga videod käivituvad.",
+"A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.": "YouTube ei lubanud seda ka sisselogituna: konto pole täisealisena kinnitatud või sisselogimine on aegunud. Logi seadetes uuesti sisse."
 }

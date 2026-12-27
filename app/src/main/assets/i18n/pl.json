@@ -374,5 +374,16 @@
 "Ma erre a hibára már nem kérdezünk rá": "Dziś nie zapytamy już o ten błąd",
 "Nem indult el a stream": "Strumień się nie uruchomił",
 "Nem sikerült a letöltés": "Pobieranie nie powiodło się",
-"Az app váratlanul leállt": "Aplikacja nieoczekiwanie się zatrzymała"
+"Az app váratlanul leállt": "Aplikacja nieoczekiwanie się zatrzymała",
+"YouTube-fiók (korhatáros videókhoz)": "Konto YouTube (filmy z ograniczeniem wiekowym)",
+"Bejelentkezve": "Zalogowano",
+"Nincs bejelentkezve": "Nie zalogowano",
+"Kijelentkezés": "Wyloguj",
+"Bejelentkezés Google-fiókkal": "Zaloguj się kontem Google",
+"Csak korhatáros videóknál használjuk, a többi bejelentkezés nélkül megy. Ajánlott egy másodlagos Google-fiók. A jelszavadat az app nem látja.": "Używane tylko przy filmach z ograniczeniem wiekowym; reszta działa bez logowania. Zalecane jest dodatkowe konto Google. Aplikacja nigdy nie widzi Twojego hasła.",
+"Ez a videó korhatáros": "Ten film ma ograniczenie wiekowe",
+"A YouTube-fiókoddal bejelentkezve elindul (a fióknak nagykorúnak kell lennie).": "Uruchomi się po zalogowaniu kontem YouTube (konto musi być pełnoletnie).",
+"Bejelentkezés": "Zaloguj",
+"Bejelentkezve – a korhatáros videók is elindulnak.": "Zalogowano – filmy z ograniczeniem wiekowym też się uruchomią.",
+"A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.": "YouTube nie zezwolił nawet po zalogowaniu: konto nie jest zweryfikowane jako pełnoletnie lub logowanie wygasło. Zaloguj się ponownie w Ustawieniach."
 }

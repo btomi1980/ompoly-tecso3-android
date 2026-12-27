@@ -22,6 +22,7 @@ class OmpolyApp : Application() {
         }
         Settings.init(this)
         hu.ompolytecso.android.data.ErrorReports.init(this)
+        hu.ompolytecso.android.data.YouTubeAuth.init(this)
         hu.ompolytecso.android.i18n.I18n.init(this)
         hu.ompolytecso.android.data.PlasmaSettings.init(this)
         // Ha az app elozoleg varatlanul allt le zene kozben, a nemitast feloldjuk

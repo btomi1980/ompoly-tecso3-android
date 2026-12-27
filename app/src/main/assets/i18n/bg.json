@@ -374,5 +374,16 @@
 "Ma erre a hibára már nem kérdezünk rá": "Днес няма да питаме повече за тази грешка",
 "Nem indult el a stream": "Потокът не стартира",
 "Nem sikerült a letöltés": "Изтеглянето не успя",
-"Az app váratlanul leállt": "Приложението спря неочаквано"
+"Az app váratlanul leállt": "Приложението спря неочаквано",
+"YouTube-fiók (korhatáros videókhoz)": "YouTube профил (видеа с възрастово ограничение)",
+"Bejelentkezve": "Влезли сте",
+"Nincs bejelentkezve": "Не сте влезли",
+"Kijelentkezés": "Изход",
+"Bejelentkezés Google-fiókkal": "Вход с Google профил",
+"Csak korhatáros videóknál használjuk, a többi bejelentkezés nélkül megy. Ajánlott egy másodlagos Google-fiók. A jelszavadat az app nem látja.": "Използва се само за видеа с възрастово ограничение; всичко останало работи без вход. Препоръчва се отделен Google профил. Приложението никога не вижда паролата ви.",
+"Ez a videó korhatáros": "Това видео има възрастово ограничение",
+"A YouTube-fiókoddal bejelentkezve elindul (a fióknak nagykorúnak kell lennie).": "Ще се пусне, след като влезете с YouTube профила си (профилът трябва да е пълнолетен).",
+"Bejelentkezés": "Вход",
+"Bejelentkezve – a korhatáros videók is elindulnak.": "Влезли сте – видеата с възрастово ограничение също ще се пускат.",
+"A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.": "YouTube не го разреши дори след вход: профилът не е потвърден като пълнолетен или входът е изтекъл. Влезте отново в Настройки."
 }

@@ -262,6 +262,8 @@ fun SettingsPanel(onClose: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit, onCr
             listOf(true to tr("Be"), false to tr("Ki")), s.checkUpdates
         ) { v -> Settings.update { it.copy(checkUpdates = v) } }
 
+        YouTubeAccountBlock()
+
         Column(
             Modifier
                 .fillMaxWidth()

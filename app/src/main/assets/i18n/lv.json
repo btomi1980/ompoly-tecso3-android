@@ -374,5 +374,16 @@
 "Ma erre a hibára már nem kérdezünk rá": "Šodien par šo kļūdu vairs nejautāsim",
 "Nem indult el a stream": "Straume nesākās",
 "Nem sikerült a letöltés": "Lejupielāde neizdevās",
-"Az app váratlanul leállt": "Lietotne negaidīti apstājās"
+"Az app váratlanul leállt": "Lietotne negaidīti apstājās",
+"YouTube-fiók (korhatáros videókhoz)": "YouTube konts (video ar vecuma ierobežojumu)",
+"Bejelentkezve": "Pieteicies",
+"Nincs bejelentkezve": "Nav pieteicies",
+"Kijelentkezés": "Izrakstīties",
+"Bejelentkezés Google-fiókkal": "Pieteikties ar Google kontu",
+"Csak korhatáros videóknál használjuk, a többi bejelentkezés nélkül megy. Ajánlott egy másodlagos Google-fiók. A jelszavadat az app nem látja.": "Izmanto tikai video ar vecuma ierobežojumu; viss pārējais darbojas bez pieteikšanās. Ieteicams sekundārs Google konts. Lietotne nekad neredz tavu paroli.",
+"Ez a videó korhatáros": "Šim video ir vecuma ierobežojums",
+"A YouTube-fiókoddal bejelentkezve elindul (a fióknak nagykorúnak kell lennie).": "Tas sāksies, kad pieteiksies ar savu YouTube kontu (kontam jābūt pilngadīgam).",
+"Bejelentkezés": "Pieteikties",
+"Bejelentkezve – a korhatáros videók is elindulnak.": "Pieteicies – sāksies arī video ar vecuma ierobežojumu.",
+"A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.": "YouTube to neatļāva arī pēc pieteikšanās: konts nav apstiprināts kā pilngadīgs vai pieteikšanās beigusies. Piesakies vēlreiz iestatījumos."
 }

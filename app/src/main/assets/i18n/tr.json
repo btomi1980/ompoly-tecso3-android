@@ -374,5 +374,16 @@
 "Ma erre a hibára már nem kérdezünk rá": "Bugün bu hata için tekrar sormayacağız",
 "Nem indult el a stream": "Akış başlamadı",
 "Nem sikerült a letöltés": "İndirme başarısız oldu",
-"Az app váratlanul leállt": "Uygulama beklenmedik şekilde durdu"
+"Az app váratlanul leállt": "Uygulama beklenmedik şekilde durdu",
+"YouTube-fiók (korhatáros videókhoz)": "YouTube hesabı (yaş sınırlı videolar için)",
+"Bejelentkezve": "Giriş yapıldı",
+"Nincs bejelentkezve": "Giriş yapılmadı",
+"Kijelentkezés": "Çıkış yap",
+"Bejelentkezés Google-fiókkal": "Google hesabıyla giriş yap",
+"Csak korhatáros videóknál használjuk, a többi bejelentkezés nélkül megy. Ajánlott egy másodlagos Google-fiók. A jelszavadat az app nem látja.": "Yalnızca yaş sınırlı videolarda kullanılır; geri kalan her şey girişsiz çalışır. İkincil bir Google hesabı önerilir. Uygulama şifreni asla görmez.",
+"Ez a videó korhatáros": "Bu videoda yaş sınırı var",
+"A YouTube-fiókoddal bejelentkezve elindul (a fióknak nagykorúnak kell lennie).": "YouTube hesabınla giriş yaptığında oynatılır (hesabın reşit olması gerekir).",
+"Bejelentkezés": "Giriş yap",
+"Bejelentkezve – a korhatáros videók is elindulnak.": "Giriş yapıldı – yaş sınırlı videolar da oynatılır.",
+"A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.": "YouTube giriş yapılınca da izin vermedi: hesap reşit olarak doğrulanmamış ya da oturum süresi dolmuş. Ayarlar'da yeniden giriş yap."
 }

@@ -132,13 +132,34 @@ object YouTubeRepository {
             fromYtDlp(url).also { if (!it.playable) error("Nem talalhato lejatszhato hangsav") }
         } catch (e: Exception) {
             android.util.Log.w("YouTubeRepository", "yt-dlp tartalek sem sikerult", e)
+            val age = YtDlp.isAgeRestricted(e) ||
+                generateSequence(first) { it.cause }.any { it.javaClass.simpleName == "AgeRestrictedContentException" }
+            if (age) {
+                // Korhatáros: a felhasznalo YouTube-fiokjaval (ha bejelentkezett) meg egyszer
+                if (YouTubeAuth.loggedIn.value) {
+                    try {
+                        return YouTubeAuth.withCookieFile { fromYtDlp(url, it) }
+                            ?.takeIf { it.playable } ?: throw YouTubeAuth.LoginFailedException(e)
+                    } catch (le: YouTubeAuth.LoginFailedException) {
+                        throw le
+                    } catch (e2: Exception) {
+                        throw YouTubeAuth.LoginFailedException(e2)
+                    }
+                }
+                YouTubeAuth.showPrompt()
+                throw (first?.takeIf { f -> generateSequence(f) { it.cause }.any { it.javaClass.simpleName == "AgeRestrictedContentException" } }
+                    ?: AgeRestrictedException(e))
+            }
             throw (first ?: e)
         }
     }
 
+    /** Korhatáros videó (a yt-dlp jelezte); a PlaybackService neve alapjan ismeri fel. */
+    class AgeRestrictedException(cause: Throwable) : Exception("Age-restricted video", cause)
+
     /** A yt-dlp formatumait NewPipe-streamekke alakitjuk, igy a lejatszo es a letoltes valtozatlan. */
-    private fun fromYtDlp(url: String): Source {
-        val info = YtDlp.info(url)
+    private fun fromYtDlp(url: String, cookies: java.io.File? = null): Source {
+        val info = YtDlp.info(url, cookies)
         val audios = mutableListOf<AudioStream>()
         val videoOnly = mutableListOf<VideoStream>()
         val muxed = mutableListOf<VideoStream>()

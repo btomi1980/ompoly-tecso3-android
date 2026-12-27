@@ -374,5 +374,16 @@
 "Ma erre a hibára már nem kérdezünk rá": "Vi frågar inte om det här felet igen i dag",
 "Nem indult el a stream": "Strömmen startade inte",
 "Nem sikerült a letöltés": "Nedladdningen misslyckades",
-"Az app váratlanul leállt": "Appen stängdes oväntat"
+"Az app váratlanul leállt": "Appen stängdes oväntat",
+"YouTube-fiók (korhatáros videókhoz)": "YouTube-konto (åldersbegränsade videor)",
+"Bejelentkezve": "Inloggad",
+"Nincs bejelentkezve": "Inte inloggad",
+"Kijelentkezés": "Logga ut",
+"Bejelentkezés Google-fiókkal": "Logga in med Google-konto",
+"Csak korhatáros videóknál használjuk, a többi bejelentkezés nélkül megy. Ajánlott egy másodlagos Google-fiók. A jelszavadat az app nem látja.": "Används bara för åldersbegränsade videor; allt annat fungerar utan inloggning. Ett sekundärt Google-konto rekommenderas. Appen ser aldrig ditt lösenord.",
+"Ez a videó korhatáros": "Den här videon är åldersbegränsad",
+"A YouTube-fiókoddal bejelentkezve elindul (a fióknak nagykorúnak kell lennie).": "Den spelas när du loggar in med ditt YouTube-konto (kontot måste vara myndigt).",
+"Bejelentkezés": "Logga in",
+"Bejelentkezve – a korhatáros videók is elindulnak.": "Inloggad – åldersbegränsade videor spelas också.",
+"A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.": "YouTube tillät det inte ens inloggad: kontot är inte verifierat som myndigt eller inloggningen har gått ut. Logga in igen i Inställningar."
 }

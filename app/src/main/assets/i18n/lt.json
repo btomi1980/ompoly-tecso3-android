@@ -374,5 +374,16 @@
 "Ma erre a hibára már nem kérdezünk rá": "Šiandien dėl šios klaidos daugiau neklausime",
 "Nem indult el a stream": "Srautas nepasileido",
 "Nem sikerült a letöltés": "Atsisiuntimas nepavyko",
-"Az app váratlanul leállt": "Programa netikėtai sustojo"
+"Az app váratlanul leállt": "Programa netikėtai sustojo",
+"YouTube-fiók (korhatáros videókhoz)": "YouTube paskyra (vaizdo įrašai su amžiaus apribojimu)",
+"Bejelentkezve": "Prisijungta",
+"Nincs bejelentkezve": "Neprisijungta",
+"Kijelentkezés": "Atsijungti",
+"Bejelentkezés Google-fiókkal": "Prisijungti su Google paskyra",
+"Csak korhatáros videóknál használjuk, a többi bejelentkezés nélkül megy. Ajánlott egy másodlagos Google-fiók. A jelszavadat az app nem látja.": "Naudojama tik vaizdo įrašams su amžiaus apribojimu; visa kita veikia neprisijungus. Rekomenduojama antrinė Google paskyra. Programa niekada nemato tavo slaptažodžio.",
+"Ez a videó korhatáros": "Šiam vaizdo įrašui taikomas amžiaus apribojimas",
+"A YouTube-fiókoddal bejelentkezve elindul (a fióknak nagykorúnak kell lennie).": "Jis pasileis prisijungus su tavo YouTube paskyra (paskyra turi būti pilnametė).",
+"Bejelentkezés": "Prisijungti",
+"Bejelentkezve – a korhatáros videók is elindulnak.": "Prisijungta – pasileis ir vaizdo įrašai su amžiaus apribojimu.",
+"A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.": "YouTube neleido net prisijungus: paskyra nepatvirtinta kaip pilnametė arba prisijungimas baigėsi. Prisijunk iš naujo nustatymuose."
 }

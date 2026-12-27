@@ -374,5 +374,16 @@
 "Ma erre a hibára már nem kérdezünk rá": "We won't ask about this error again today",
 "Nem indult el a stream": "The stream didn't start",
 "Nem sikerült a letöltés": "The download failed",
-"Az app váratlanul leállt": "The app stopped unexpectedly"
+"Az app váratlanul leállt": "The app stopped unexpectedly",
+"YouTube-fiók (korhatáros videókhoz)": "YouTube account (for age-restricted videos)",
+"Bejelentkezve": "Signed in",
+"Nincs bejelentkezve": "Not signed in",
+"Kijelentkezés": "Sign out",
+"Bejelentkezés Google-fiókkal": "Sign in with Google account",
+"Csak korhatáros videóknál használjuk, a többi bejelentkezés nélkül megy. Ajánlott egy másodlagos Google-fiók. A jelszavadat az app nem látja.": "Used only for age-restricted videos; everything else works without signing in. A secondary Google account is recommended. The app never sees your password.",
+"Ez a videó korhatáros": "This video is age-restricted",
+"A YouTube-fiókoddal bejelentkezve elindul (a fióknak nagykorúnak kell lennie).": "It will play once you sign in with your YouTube account (the account must be 18+).",
+"Bejelentkezés": "Sign in",
+"Bejelentkezve – a korhatáros videók is elindulnak.": "Signed in – age-restricted videos will play too.",
+"A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.": "YouTube didn't allow it even when signed in: the account isn't verified as adult, or the sign-in has expired. Sign in again in Settings."
 }

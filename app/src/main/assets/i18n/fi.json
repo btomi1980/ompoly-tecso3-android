@@ -374,5 +374,16 @@
 "Ma erre a hibára már nem kérdezünk rá": "Emme kysy tästä virheestä enää tänään",
 "Nem indult el a stream": "Suoratoisto ei käynnistynyt",
 "Nem sikerült a letöltés": "Lataus epäonnistui",
-"Az app váratlanul leállt": "Sovellus pysähtyi odottamatta"
+"Az app váratlanul leállt": "Sovellus pysähtyi odottamatta",
+"YouTube-fiók (korhatáros videókhoz)": "YouTube-tili (ikärajoitetut videot)",
+"Bejelentkezve": "Kirjautunut",
+"Nincs bejelentkezve": "Ei kirjautunut",
+"Kijelentkezés": "Kirjaudu ulos",
+"Bejelentkezés Google-fiókkal": "Kirjaudu Google-tilillä",
+"Csak korhatáros videóknál használjuk, a többi bejelentkezés nélkül megy. Ajánlott egy másodlagos Google-fiók. A jelszavadat az app nem látja.": "Käytetään vain ikärajoitetuissa videoissa; kaikki muu toimii kirjautumatta. Suosittelemme toissijaista Google-tiliä. Sovellus ei koskaan näe salasanaasi.",
+"Ez a videó korhatáros": "Tällä videolla on ikäraja",
+"A YouTube-fiókoddal bejelentkezve elindul (a fióknak nagykorúnak kell lennie).": "Se toistuu, kun kirjaudut YouTube-tililläsi (tilin on oltava täysi-ikäinen).",
+"Bejelentkezés": "Kirjaudu",
+"Bejelentkezve – a korhatáros videók is elindulnak.": "Kirjautunut – myös ikärajoitetut videot toistuvat.",
+"A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.": "YouTube ei sallinut sitä kirjautuneenakaan: tiliä ei ole vahvistettu täysi-ikäiseksi tai kirjautuminen on vanhentunut. Kirjaudu uudelleen Asetuksissa."
 }

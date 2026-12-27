@@ -374,5 +374,16 @@
 "Ma erre a hibára már nem kérdezünk rá": "Σήμερα δεν θα ξαναρωτήσουμε για αυτό το σφάλμα",
 "Nem indult el a stream": "Η ροή δεν ξεκίνησε",
 "Nem sikerült a letöltés": "Η λήψη απέτυχε",
-"Az app váratlanul leállt": "Η εφαρμογή σταμάτησε απροσδόκητα"
+"Az app váratlanul leállt": "Η εφαρμογή σταμάτησε απροσδόκητα",
+"YouTube-fiók (korhatáros videókhoz)": "Λογαριασμός YouTube (βίντεο με όριο ηλικίας)",
+"Bejelentkezve": "Συνδεδεμένος",
+"Nincs bejelentkezve": "Μη συνδεδεμένος",
+"Kijelentkezés": "Αποσύνδεση",
+"Bejelentkezés Google-fiókkal": "Σύνδεση με λογαριασμό Google",
+"Csak korhatáros videóknál használjuk, a többi bejelentkezés nélkül megy. Ajánlott egy másodlagos Google-fiók. A jelszavadat az app nem látja.": "Χρησιμοποιείται μόνο για βίντεο με όριο ηλικίας· όλα τα άλλα λειτουργούν χωρίς σύνδεση. Συνιστάται δευτερεύων λογαριασμός Google. Η εφαρμογή δεν βλέπει ποτέ τον κωδικό σας.",
+"Ez a videó korhatáros": "Αυτό το βίντεο έχει όριο ηλικίας",
+"A YouTube-fiókoddal bejelentkezve elindul (a fióknak nagykorúnak kell lennie).": "Θα παίξει μόλις συνδεθείτε με τον λογαριασμό σας στο YouTube (ο λογαριασμός πρέπει να είναι ενήλικος).",
+"Bejelentkezés": "Σύνδεση",
+"Bejelentkezve – a korhatáros videók is elindulnak.": "Συνδεδεμένος – παίζουν και τα βίντεο με όριο ηλικίας.",
+"A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.": "Το YouTube δεν το επέτρεψε ούτε με σύνδεση: ο λογαριασμός δεν έχει επαληθευτεί ως ενήλικος ή η σύνδεση έληξε. Συνδεθείτε ξανά στις Ρυθμίσεις."
 }

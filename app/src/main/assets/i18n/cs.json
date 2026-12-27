@@ -374,5 +374,16 @@
 "Ma erre a hibára már nem kérdezünk rá": "Na tuto chybu se dnes už nezeptáme",
 "Nem indult el a stream": "Stream se nespustil",
 "Nem sikerült a letöltés": "Stahování se nezdařilo",
-"Az app váratlanul leállt": "Aplikace se neočekávaně ukončila"
+"Az app váratlanul leállt": "Aplikace se neočekávaně ukončila",
+"YouTube-fiók (korhatáros videókhoz)": "Účet YouTube (videa s věkovým omezením)",
+"Bejelentkezve": "Přihlášeno",
+"Nincs bejelentkezve": "Nepřihlášeno",
+"Kijelentkezés": "Odhlásit",
+"Bejelentkezés Google-fiókkal": "Přihlásit se účtem Google",
+"Csak korhatáros videóknál használjuk, a többi bejelentkezés nélkül megy. Ajánlott egy másodlagos Google-fiók. A jelszavadat az app nem látja.": "Používá se jen u videí s věkovým omezením; vše ostatní jde bez přihlášení. Doporučujeme vedlejší účet Google. Aplikace nikdy nevidí vaše heslo.",
+"Ez a videó korhatáros": "Toto video má věkové omezení",
+"A YouTube-fiókoddal bejelentkezve elindul (a fióknak nagykorúnak kell lennie).": "Spustí se po přihlášení účtem YouTube (účet musí být plnoletý).",
+"Bejelentkezés": "Přihlásit",
+"Bejelentkezve – a korhatáros videók is elindulnak.": "Přihlášeno – spustí se i videa s věkovým omezením.",
+"A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.": "YouTube ho nepovolil ani po přihlášení: účet není ověřen jako plnoletý nebo přihlášení vypršelo. Přihlaste se znovu v Nastavení."
 }

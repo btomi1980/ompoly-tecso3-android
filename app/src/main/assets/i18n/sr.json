@@ -374,5 +374,16 @@
 "Ma erre a hibára már nem kérdezünk rá": "Данас више нећемо питати за ову грешку",
 "Nem indult el a stream": "Strim se nije pokrenuo",
 "Nem sikerült a letöltés": "Preuzimanje nije uspelo",
-"Az app váratlanul leállt": "Aplikacija se neočekivano zaustavila"
+"Az app váratlanul leállt": "Aplikacija se neočekivano zaustavila",
+"YouTube-fiók (korhatáros videókhoz)": "YouTube nalog (video snimci sa starosnim ograničenjem)",
+"Bejelentkezve": "Prijavljen",
+"Nincs bejelentkezve": "Nisi prijavljen",
+"Kijelentkezés": "Odjavi se",
+"Bejelentkezés Google-fiókkal": "Prijavi se Google nalogom",
+"Csak korhatáros videóknál használjuk, a többi bejelentkezés nélkül megy. Ajánlott egy másodlagos Google-fiók. A jelszavadat az app nem látja.": "Koristi se samo za video snimke sa starosnim ograničenjem; sve ostalo radi bez prijave. Preporučuje se sporedni Google nalog. Aplikacija nikad ne vidi tvoju lozinku.",
+"Ez a videó korhatáros": "Ovaj video ima starosno ograničenje",
+"A YouTube-fiókoddal bejelentkezve elindul (a fióknak nagykorúnak kell lennie).": "Pokrenuće se kada se prijaviš svojim YouTube nalogom (nalog mora biti punoletan).",
+"Bejelentkezés": "Prijavi se",
+"Bejelentkezve – a korhatáros videók is elindulnak.": "Prijavljen – pokreću se i video snimci sa starosnim ograničenjem.",
+"A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.": "YouTube ga nije dozvolio ni posle prijave: nalog nije potvrđen kao punoletan ili je prijava istekla. Prijavi se ponovo u Podešavanjima."
 }

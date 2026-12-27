@@ -374,5 +374,16 @@
 "Ma erre a hibára már nem kérdezünk rá": "Vi spør ikke om denne feilen igjen i dag",
 "Nem indult el a stream": "Strømmen startet ikke",
 "Nem sikerült a letöltés": "Nedlastingen mislyktes",
-"Az app váratlanul leállt": "Appen stoppet uventet"
+"Az app váratlanul leállt": "Appen stoppet uventet",
+"YouTube-fiók (korhatáros videókhoz)": "YouTube-konto (aldersbegrensede videoer)",
+"Bejelentkezve": "Logget inn",
+"Nincs bejelentkezve": "Ikke logget inn",
+"Kijelentkezés": "Logg ut",
+"Bejelentkezés Google-fiókkal": "Logg inn med Google-konto",
+"Csak korhatáros videóknál használjuk, a többi bejelentkezés nélkül megy. Ajánlott egy másodlagos Google-fiók. A jelszavadat az app nem látja.": "Brukes bare for aldersbegrensede videoer; alt annet fungerer uten innlogging. En sekundær Google-konto anbefales. Appen ser aldri passordet ditt.",
+"Ez a videó korhatáros": "Denne videoen er aldersbegrenset",
+"A YouTube-fiókoddal bejelentkezve elindul (a fióknak nagykorúnak kell lennie).": "Den spilles av når du logger inn med YouTube-kontoen din (kontoen må være myndig).",
+"Bejelentkezés": "Logg inn",
+"Bejelentkezve – a korhatáros videók is elindulnak.": "Logget inn – aldersbegrensede videoer spilles også.",
+"A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.": "YouTube tillot det ikke selv med innlogging: kontoen er ikke bekreftet som myndig, eller innloggingen har utløpt. Logg inn på nytt i Innstillinger."
 }

@@ -299,7 +299,10 @@ class PlaybackService : MediaSessionService() {
         var t: Throwable? = e
         while (t != null) {
             when (t.javaClass.simpleName) {
-                "AgeRestrictedContentException" -> return tr("Ez a videó korhatáros, bejelentkezés nélkül nem játszható le.")
+                "AgeRestrictedContentException", "AgeRestrictedException" ->
+                    return tr("Ez a videó korhatáros, bejelentkezés nélkül nem játszható le.")
+                "LoginFailedException" ->
+                    return tr("A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.")
                 "GeographicRestrictionException" -> return tr("Ez a videó ebben az országban nem érhető el.")
                 "PrivateContentException" -> return tr("Ez a videó privát.")
                 "PaidContentException", "YoutubeMusicPremiumContentException" -> return tr("Ez a videó csak előfizetéssel nézhető.")
@@ -313,6 +316,8 @@ class PlaybackService : MediaSessionService() {
 
     /** Hibajelentes-ajanlat egy vegleg sikertelen streamhez. */
     private fun offerReport(url: String?, e: Throwable?) {
+        // Ismert ok (korhatáros, privat, orszagkorlat stb.): nem programhiba, nem kerunk jelentest
+        if (e != null && unplayable(e) != null) return
         val chain = generateSequence(e) { it.cause }.take(4)
             .joinToString(" <- ") { "${it.javaClass.simpleName}: ${it.message?.take(300)}" }
         hu.ompolytecso.android.data.ErrorReports.offer(
