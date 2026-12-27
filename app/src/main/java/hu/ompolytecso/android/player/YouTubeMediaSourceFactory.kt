@@ -22,20 +22,27 @@ data class StreamTag(val videoUrl: String?)
 class YouTubeMediaSourceFactory(dataSourceFactory: DataSource.Factory) : MediaSource.Factory {
 
     private val progressive = ProgressiveMediaSource.Factory(dataSourceFactory)
+    private val hls = androidx.media3.exoplayer.hls.HlsMediaSource.Factory(dataSourceFactory)
 
     override fun setDrmSessionManagerProvider(provider: DrmSessionManagerProvider): MediaSource.Factory {
         progressive.setDrmSessionManagerProvider(provider)
+        hls.setDrmSessionManagerProvider(provider)
         return this
     }
 
     override fun setLoadErrorHandlingPolicy(policy: LoadErrorHandlingPolicy): MediaSource.Factory {
         progressive.setLoadErrorHandlingPolicy(policy)
+        hls.setLoadErrorHandlingPolicy(policy)
         return this
     }
 
-    override fun getSupportedTypes(): IntArray = intArrayOf(C.CONTENT_TYPE_OTHER)
+    override fun getSupportedTypes(): IntArray = intArrayOf(C.CONTENT_TYPE_OTHER, C.CONTENT_TYPE_HLS)
 
     override fun createMediaSource(mediaItem: MediaItem): MediaSource {
+        // HLS-lista (yt-dlp tartalek): kep es hang egy forrasban
+        if (mediaItem.localConfiguration?.mimeType == androidx.media3.common.MimeTypes.APPLICATION_M3U8) {
+            return hls.createMediaSource(mediaItem)
+        }
         // Az elso forras adja a metaadatot (cim, eloado), ezert a hang jon elore
         val audio = progressive.createMediaSource(mediaItem)
         val videoUrl = (mediaItem.localConfiguration?.tag as? StreamTag)?.videoUrl ?: return audio

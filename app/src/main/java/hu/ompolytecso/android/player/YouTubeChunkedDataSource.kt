@@ -35,7 +35,9 @@ class YouTubeChunkedDataSource(
     override fun open(dataSpec: DataSpec): Long {
         uri = dataSpec.uri
         val host = dataSpec.uri.host ?: ""
-        if (!host.endsWith("googlevideo.com")) {
+        // Csak az egyben letoltheto stream-linkeket daraboljuk (?...itag=...); a HLS-lista es
+        // -darabok (utvonalban kodolt parameterek) valtozatlanul mennek
+        if (!host.endsWith("googlevideo.com") || dataSpec.uri.getQueryParameter("itag") == null) {
             val d = fallback
             delegate = d
             return d.open(dataSpec)

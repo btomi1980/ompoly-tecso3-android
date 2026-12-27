@@ -24,7 +24,9 @@ data class SearchHit(
 /** Stream-lejatszashoz: hang-link (vagy hangot is tartalmazo, egybesutott video) + kulon kep-link. */
 data class PlaybackStreams(
     val title: String, val uploader: String, val thumbnail: String?,
-    val audioUrl: String, val videoUrl: String?
+    val audioUrl: String, val videoUrl: String?,
+    /** true: az audioUrl egy HLS-lejatszasi lista (kep + hang egyutt). */
+    val hls: Boolean = false
 )
 
 data class ResolvedStreams(
@@ -101,9 +103,11 @@ object YouTubeRepository {
     /** A lejatszhato streamek egy videohoz, akarmelyik motor adta. */
     private class Source(
         val title: String, val uploader: String, val thumbnail: String?,
-        val audios: List<AudioStream>, val videoOnly: List<VideoStream>, val muxed: List<VideoStream>
+        val audios: List<AudioStream>, val videoOnly: List<VideoStream>, val muxed: List<VideoStream>,
+        /** HLS (darabolt) kep+hang streamek a yt-dlp-tol: magassag -> lista-link. */
+        val hls: List<Pair<Int, String>> = emptyList()
     ) {
-        val playable get() = audios.isNotEmpty() || muxed.isNotEmpty()
+        val playable get() = audios.isNotEmpty() || muxed.isNotEmpty() || hls.isNotEmpty()
     }
 
     /**
@@ -137,9 +141,16 @@ object YouTubeRepository {
         val audios = mutableListOf<AudioStream>()
         val videoOnly = mutableListOf<VideoStream>()
         val muxed = mutableListOf<VideoStream>()
+        val hls = mutableListOf<Pair<Int, String>>()
         for (f in info.formats.orEmpty()) {
             val link = f.url ?: continue
-            if (f.manifestUrl != null || !link.startsWith("http")) continue      // csak egyben letoltheto
+            if (!link.startsWith("http")) continue
+            val hasV = f.vcodec != null && f.vcodec != "none"
+            if (f.manifestUrl != null || link.contains(".m3u8") || link.contains("/hls_playlist/")) {
+                // Darabolt (HLS) stream: a YouTube-nal kep es hang egyutt; csak lejatszashoz
+                if (hasV && f.height > 0) hls += f.height to link
+                continue
+            }
             val itag = f.formatId?.takeWhile { it.isDigit() }?.toIntOrNull() ?: continue
             if (!ItagItem.isSupported(itag)) continue
             val item = ItagItem.getItag(itag)
@@ -164,7 +175,7 @@ object YouTubeRepository {
                 }
             }
         }
-        return Source(info.title ?: "", info.uploader ?: "", info.thumbnail, audios, videoOnly, muxed)
+        return Source(info.title ?: "", info.uploader ?: "", info.thumbnail, audios, videoOnly, muxed, hls)
     }
 
     private fun pickAudio(src: Source): AudioStream? =
@@ -183,13 +194,24 @@ object YouTubeRepository {
                 .filter { it.height in 1..maxVideoHeight }
                 .sortedWith(compareByDescending<VideoStream> { it.height }.thenBy { if (it.format == MediaFormat.MPEG_4) 0 else 1 })
                 .firstOrNull()
+            if (video && videoOnly == null) bestHls(src, maxVideoHeight)?.let { link ->
+                // Nincs egyben letoltheto kep (gyakori a yt-dlp-nel): a HLS-listat jatsszuk, abban hang is van
+                return PlaybackStreams(src.title, src.uploader, src.thumbnail, link, null, hls = true)
+            }
             return PlaybackStreams(src.title, src.uploader, src.thumbnail, audio.content, videoOnly?.content)
+        }
+        if (video && src.muxed.isEmpty()) bestHls(src, maxVideoHeight)?.let { link ->
+            return PlaybackStreams(src.title, src.uploader, src.thumbnail, link, null, hls = true)
         }
         val muxed = src.muxed
             .sortedWith(compareByDescending<VideoStream> { if (it.height <= maxVideoHeight) it.height else 0 }.thenBy { if (it.format == MediaFormat.MPEG_4) 0 else 1 })
-            .first()
+            .firstOrNull() ?: error("Nem talalhato lejatszhato hangsav")
         return PlaybackStreams(src.title, src.uploader, src.thumbnail, muxed.content, null)
     }
+
+    private fun bestHls(src: Source, maxVideoHeight: Int): String? =
+        src.hls.filter { it.first <= maxVideoHeight }.maxByOrNull { it.first }?.second
+            ?: src.hls.minByOrNull { it.first }?.second
 
     /** Letolteshez es a DJ-hez. Blokkolo hivas: hatter-szalrol hivando. */
     fun resolve(url: String, maxVideoHeight: Int = 1080): ResolvedStreams {

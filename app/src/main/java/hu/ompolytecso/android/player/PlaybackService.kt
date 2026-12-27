@@ -258,6 +258,7 @@ class PlaybackService : MediaSessionService() {
         return MediaItem.Builder()
             .setMediaId(item.mediaId)
             .setUri(streams.audioUrl)
+            .apply { if (streams.hls) setMimeType(androidx.media3.common.MimeTypes.APPLICATION_M3U8) }
             .setTag(StreamTag(streams.videoUrl))
             .setMediaMetadata(
                 MediaMetadata.Builder()
