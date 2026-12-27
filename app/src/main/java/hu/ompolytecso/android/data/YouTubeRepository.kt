@@ -174,12 +174,31 @@ object YouTubeRepository {
                 continue
             }
             val itag = f.formatId?.takeWhile { it.isDigit() }?.toIntOrNull() ?: continue
-            if (!ItagItem.isSupported(itag)) continue
-            val item = ItagItem.getItag(itag)
-            val size = if (f.fileSize > 0) f.fileSize else f.fileSizeApproximate
-            if (size > 0) item.setContentLength(size)
             val hasVideo = f.vcodec != null && f.vcodec != "none"
             val hasAudio = f.acodec != null && f.acodec != "none"
+            // A NewPipe ismert itag-listaja csak a formatumot adja; a meretet (magassag!) a yt-dlp-bol
+            // toltjuk ki, kulonben a kepsav 0 magassagu lenne es a valasztas kiszurne. Ismeretlen itag: sajat elem.
+            val item = if (ItagItem.isSupported(itag)) ItagItem.getItag(itag) else {
+                val fmt = when (f.ext) {
+                    "m4a" -> MediaFormat.M4A
+                    "mp4" -> if (hasVideo) MediaFormat.MPEG_4 else MediaFormat.M4A
+                    "webm" -> if (hasVideo) MediaFormat.WEBM else MediaFormat.WEBMA
+                    else -> null
+                } ?: continue
+                val type = when {
+                    hasVideo && hasAudio -> ItagItem.ItagType.VIDEO
+                    hasVideo -> ItagItem.ItagType.VIDEO_ONLY
+                    else -> ItagItem.ItagType.AUDIO
+                }
+                if (hasVideo) ItagItem(itag, type, fmt, "${f.height}p", if (f.fps > 0) f.fps else 30)
+                else ItagItem(itag, type, fmt, if (f.abr > 0) f.abr else 128)
+            }
+            if (f.height > 0) item.setHeight(f.height)
+            if (f.width > 0) item.setWidth(f.width)
+            if (f.tbr > 0) item.setBitrate(f.tbr * 1000)
+            if (hasVideo) f.vcodec?.let { item.setCodec(it) } else f.acodec?.let { item.setCodec(it) }
+            val size = if (f.fileSize > 0) f.fileSize else f.fileSizeApproximate
+            if (size > 0) item.setContentLength(size)
             when {
                 hasAudio && !hasVideo -> audios += AudioStream.Builder()
                     .setId(f.formatId!!).setContent(link, true).setMediaFormat(item.mediaFormat)
@@ -197,6 +216,11 @@ object YouTubeRepository {
                 }
             }
         }
+        android.util.Log.i(
+            "YouTubeRepository",
+            "yt-dlp: ${info.formats?.size ?: 0} formatum -> hang ${audios.size}, kep ${videoOnly.map { it.height }}, " +
+                "egyben ${muxed.map { it.height }}, HLS ${hls.map { it.first }}" + if (cookies != null) " (bejelentkezve)" else ""
+        )
         return Source(info.title ?: "", info.uploader ?: "", info.thumbnail, audios, videoOnly, muxed, hls)
     }
 
