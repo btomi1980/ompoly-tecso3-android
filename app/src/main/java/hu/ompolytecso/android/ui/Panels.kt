@@ -189,6 +189,16 @@ fun SettingsPanel(onClose: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit, onCr
         ) { v -> Settings.update { it.copy(playerKeepScreen = v) } }
 
         Option(
+            tr("Elrendezés fekvő módban"), tr("Két oszlop: balra a lejátszó, jobbra a kereső. Egy oszlop: a lejátszó felgörgethető, alatta a lista."),
+            listOf(LANDSCAPE_TWO_COLUMNS to tr("Két oszlop"), LANDSCAPE_ONE_COLUMN to tr("Egy oszlop")), s.landscapeLayout
+        ) { v -> Settings.update { it.copy(landscapeLayout = v) } }
+
+        Option(
+            tr("Forgatáskor teljes képernyős videó"), tr("Ha videó szól és elforgatod a telefont, teljes képernyőre vált."),
+            listOf(true to tr("Be"), false to tr("Ki")), s.rotateFullscreen
+        ) { v -> Settings.update { it.copy(rotateFullscreen = v) } }
+
+        Option(
             tr("MP4 letöltés minősége (legfeljebb)"), tr("1080p fölött a YouTube VP9/AV1 képet ad: a 4K fájl nagy, és régebbi telefonon nem minden lejátszó viszi."),
             listOf(480 to "480p", 720 to "720p", 1080 to "1080p", 1440 to "1440p", 2160 to "4K"), s.downloadMaxHeight
         ) { v -> Settings.update { it.copy(downloadMaxHeight = v) } }

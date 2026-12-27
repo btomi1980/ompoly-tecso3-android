@@ -194,6 +194,20 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
         onDispose { w?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
 
+    // Teljes kepernyos video: itt tartjuk, hogy forgataskor (elrendezes-valtaskor) se vesszen el.
+    val settingsNow = Settings.state.collectAsState().value
+    val confNow = androidx.compose.ui.platform.LocalConfiguration.current
+    val isLandscape = confNow.screenWidthDp > confNow.screenHeightDp
+    var fullscreen by remember { mutableStateOf(false) }
+    var autoDismissed by remember { mutableStateOf(false) }
+    LaunchedEffect(isLandscape) { if (!isLandscape) autoDismissed = false }
+    LaunchedEffect(now.url) { if (now.url == null) fullscreen = false }
+    // "Forgataskor teljes kepernyos video": fekvo mod + szolo video -> teljes kepernyo, X/kilepes utan
+    // ebben a fekvo helyzetben mar nem jon vissza; allo modba forditva kilep.
+    val autoFull = settingsNow.rotateFullscreen && isLandscape && now.isVideo && now.url != null &&
+        playing && !autoDismissed && !showMixer
+    val showFull = controller != null && now.isVideo && now.url != null && (fullscreen || autoFull)
+
     // Rendszer Vissza gomb – lepcsozetes kiurites:
     // 1. frissitesi ablak / panel bezarasa, 2. talalatok torlese,
     // 3. "Nyomd meg meg egyszer" – a masodikra (2 mp-en belul) hatterbe kerul (a zene szol tovabb).
@@ -239,16 +253,21 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
                 onLogoClick = { panel = Panel.SEARCH; update = null }
             )
             Spacer(Modifier.height(10.dp))
-            if (controller != null && now.url != null) {
-                PlayerPanel(controller, now)
-                Spacer(Modifier.height(10.dp))
-            }
-            Column(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .glassPanel()
-                    .padding(12.dp)
+            val conf = androidx.compose.ui.platform.LocalConfiguration.current
+            val landscape = conf.screenWidthDp > conf.screenHeightDp
+            val hasPlayer = controller != null && now.url != null
+            val closePlayer = { controller?.stop(); controller?.clearMediaItems(); Unit }
+            MainBody(
+                landscape = landscape,
+                layout = settingsNow.landscapeLayout,
+                hasPlayer = hasPlayer,
+                playerHeader = { m -> PlayerHeaderCard(closePlayer, m) },
+                player = { showHeader, area ->
+                    if (controller != null) PlayerPanel(
+                        controller, now, showHeader, area,
+                        release = showFull, onFullscreen = { fullscreen = true }, onClose = closePlayer
+                    )
+                }
             ) {
                 when (panel) {
                     Panel.SEARCH -> SearchContent(vm, controller, now)
@@ -288,6 +307,12 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
         TagEditorHost.request?.let { r ->
             TagEditorDialog(hit = r.hit, uri = r.uri, videoId = r.videoId, onClose = { TagEditorHost.request = null })
         }
+        if (showFull && controller != null) FullscreenVideo(
+            controller,
+            lockLandscape = fullscreen,
+            onExit = { if (!fullscreen) autoDismissed = true; fullscreen = false },
+            onClose = { fullscreen = false; autoDismissed = true; controller.stop(); controller.clearMediaItems() }
+        )
         update?.let { UpdateDialog(it) { update = null } }
         crash?.let { text ->
             CrashDialog(text) {
@@ -339,14 +364,14 @@ private fun CornerChameleon() {
     }
 }
 
-private fun Modifier.glassPanel() = this
+internal fun Modifier.glassPanel() = this
     .clip(PanelShape)
     .background(OmpolyColors.Panel)
     .border(1.dp, OmpolyColors.Line, PanelShape)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TopBar(onMixerClick: () -> Unit, onDownloadsClick: () -> Unit, onSettingsClick: () -> Unit, onLogoClick: () -> Unit = {}) {
+internal fun TopBar(onMixerClick: () -> Unit, onDownloadsClick: () -> Unit, onSettingsClick: () -> Unit, onLogoClick: () -> Unit = {}) {
     val ctx = LocalContext.current
     val infos by WorkManager.getInstance(ctx)
         .getWorkInfosByTagFlow(DownloadWorker.TAG)
@@ -468,34 +493,15 @@ private fun ProgressRing(progress: Float?, label: String?, color: Color = Ompoly
 
 // ---------------------------------------------------------------- Lombkorona lejatszo
 
-@OptIn(UnstableApi::class, ExperimentalFoundationApi::class)
+@OptIn(UnstableApi::class)
 @Composable
-private fun PlayerPanel(controller: MediaController, now: NowPlaying) {
-    Column(Modifier.fillMaxWidth().glassPanel().padding(10.dp)) {
-        Box(Modifier.fillMaxWidth()) {
-            Text(
-                tr("LOMBKORONA LEJÁTSZÓ"),
-                modifier = Modifier.align(Alignment.Center),
-                color = OmpolyColors.Accent, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 2.sp
-            )
-            Icon(
-                Icons.Filled.Close, tr("Bezárás"), tint = OmpolyColors.Muted,
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .size(22.dp)
-                    .clip(CircleShape)
-                    .clickable { controller.stop(); controller.clearMediaItems() }
-            )
-        }
-        Spacer(Modifier.height(8.dp))
-        // Teljes kepernyo: csak videonal; ilyenkor a kis lejato elengedi a kepet
-        var fullscreen by remember { mutableStateOf(false) }
-        val showFull = fullscreen && now.isVideo
-        val mod = if (now.isVideo) Modifier.fillMaxWidth().aspectRatio(16f / 9f)
-        else Modifier.fillMaxWidth().height(150.dp)
+private fun PlayerPanel(
+    controller: MediaController, now: NowPlaying, showHeader: Boolean, area: PlayerArea,
+    release: Boolean, onFullscreen: () -> Unit, onClose: () -> Unit
+) {
+    PlayerCard(now.title, now.isVideo, showHeader, area, onClose) { mod ->
         AndroidView(
-            modifier = mod.clip(RoundedCornerShape(14.dp)).background(Color.Black),
+            modifier = mod,
             factory = { ctx ->
                 PlayerView(ctx).apply {
                     setShowNextButton(false)
@@ -503,36 +509,35 @@ private fun PlayerPanel(controller: MediaController, now: NowPlaying) {
                 }
             },
             update = { v ->
-                v.player = if (showFull) null else controller
-                v.setFullscreenButtonClickListener(if (now.isVideo) PlayerView.FullscreenButtonClickListener { fullscreen = true } else null)
+                // Teljes kepernyonel a kis lejatszo elengedi a kepet
+                v.player = if (release) null else controller
+                v.setFullscreenButtonClickListener(if (now.isVideo) PlayerView.FullscreenButtonClickListener { onFullscreen() } else null)
                 v.setFullscreenButtonState(false)
-            }
+            },
+            onRelease = { it.player = null }
         )
-        if (showFull) FullscreenVideo(controller) { fullscreen = false }
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                now.title, color = OmpolyColors.Text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                maxLines = 1, modifier = Modifier.weight(1f).basicMarquee()
-            )
-        }
     }
 }
 
-/** Teljes kepernyos video: fekvo videonal fekvo tajolas, rejtett rendszersavok, Vissza = kilepes. */
+/**
+ * Teljes kepernyos video, rejtett rendszersavokkal; Vissza = kilepes.
+ * [lockLandscape]: a gombbal kert teljes kepernyo fekvo videonal fekvobe forgat; a forgatasra
+ * nyilo nem rogzit, igy allo helyzetbe forditva kilep. A jobb felso X a vezerlokkel jelenik meg.
+ */
 @OptIn(UnstableApi::class)
 @Composable
-private fun FullscreenVideo(controller: MediaController, onExit: () -> Unit) {
+private fun FullscreenVideo(controller: MediaController, lockLandscape: Boolean, onExit: () -> Unit, onClose: () -> Unit) {
     val activity = LocalContext.current as? android.app.Activity
+    var controls by remember { mutableStateOf(true) }
     Dialog(
         onDismissRequest = onExit,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        DisposableEffect(Unit) {
+        DisposableEffect(lockLandscape) {
             val oldOrientation = activity?.requestedOrientation
             val size = controller.videoSize
-            if (size.width > 0 && size.width >= size.height) {
+            if (lockLandscape && size.width > 0 && size.width >= size.height) {
                 activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             }
             window?.let { w ->
@@ -543,22 +548,38 @@ private fun FullscreenVideo(controller: MediaController, onExit: () -> Unit) {
                 }
             }
             onDispose {
-                if (oldOrientation != null) activity?.requestedOrientation = oldOrientation
+                if (lockLandscape && oldOrientation != null) activity?.requestedOrientation = oldOrientation
             }
         }
-        AndroidView(
-            modifier = Modifier.fillMaxSize().background(Color.Black),
-            factory = { ctx ->
-                PlayerView(ctx).apply {
-                    setShowNextButton(false)
-                    setShowPreviousButton(false)
-                    setFullscreenButtonState(true)
-                    setFullscreenButtonClickListener { onExit() }
-                    player = controller
-                }
-            },
-            onRelease = { it.player = null }
-        )
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { ctx ->
+                    PlayerView(ctx).apply {
+                        setShowNextButton(false)
+                        setShowPreviousButton(false)
+                        setFullscreenButtonState(true)
+                        setFullscreenButtonClickListener { onExit() }
+                        setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { vis ->
+                            controls = vis == android.view.View.VISIBLE
+                        })
+                        player = controller
+                    }
+                },
+                onRelease = { it.player = null }
+            )
+            if (controls) Icon(
+                Icons.Filled.Close, tr("Bezárás"), tint = Color.White,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(16.dp)
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.45f))
+                    .clickable(onClick = onClose)
+                    .padding(8.dp)
+            )
+        }
     }
 }
 

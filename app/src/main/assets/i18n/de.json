@@ -335,5 +335,11 @@
 "Gyerekdal": "Kinderlieder",
 "Karácsonyi": "Weihnachten",
 "Akadozik a YouTube-stream – újrakapcsolódás…": "Der YouTube-Stream stockt – neue Verbindung…",
-"A stream megszakadt – nyomd meg újra a lejátszást.": "Der Stream wurde unterbrochen – drücke erneut auf Wiedergabe."
+"A stream megszakadt – nyomd meg újra a lejátszást.": "Der Stream wurde unterbrochen – drücke erneut auf Wiedergabe.",
+"Elrendezés fekvő módban": "Layout im Querformat",
+"Két oszlop: balra a lejátszó, jobbra a kereső. Egy oszlop: a lejátszó felgörgethető, alatta a lista.": "Zwei Spalten: links der Player, rechts die Suche. Eine Spalte: der Player lässt sich über der Liste wegscrollen.",
+"Két oszlop": "Zwei Spalten",
+"Egy oszlop": "Eine Spalte",
+"Forgatáskor teljes képernyős videó": "Vollbildvideo beim Drehen",
+"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Läuft ein Video und du drehst das Handy, wechselt es in den Vollbildmodus."
 }

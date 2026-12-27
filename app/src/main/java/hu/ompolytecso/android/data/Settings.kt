@@ -61,6 +61,10 @@ data class AppSettings(
     val djKeepScreen: Int = 1,
     /** Lombkorona lejatszo kepernyo-ebrentartas: 0 soha, 1 lejatszas kozben, 2 mindig */
     val playerKeepScreen: Int = 1,
+    /** Fekvo mod: 0 = ket oszlop (lejatszo | kereso), 1 = egy oszlop (felgorgetheto lejatszo). */
+    val landscapeLayout: Int = 0,
+    /** Forgataskor (fekvo mod + szolo video) teljes kepernyos video. */
+    val rotateFullscreen: Boolean = false,
     /** A DJ-gyorsitotar felso hatara MB-ban. */
     val djCacheMb: Int = 500
 )
@@ -104,6 +108,8 @@ object Settings {
             djLight = prefs.getString("djLight", "shadow1")!!,
             djKeepScreen = prefs.getInt("djKeepScreen", 1),
             playerKeepScreen = prefs.getInt("playerKeepScreen", 1),
+            landscapeLayout = prefs.getInt("landscapeLayout", 0),
+            rotateFullscreen = prefs.getBoolean("rotateFullscreen", false),
             djCacheMb = prefs.getInt("djCacheMb", 500)
         )
     }
@@ -141,6 +147,8 @@ object Settings {
             .putString("djLight", s.djLight)
             .putInt("djKeepScreen", s.djKeepScreen)
             .putInt("playerKeepScreen", s.playerKeepScreen)
+            .putInt("landscapeLayout", s.landscapeLayout)
+            .putBoolean("rotateFullscreen", s.rotateFullscreen)
             .putInt("djCacheMb", s.djCacheMb)
             .apply()
     }

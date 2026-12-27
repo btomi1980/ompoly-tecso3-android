@@ -335,5 +335,11 @@
 "Gyerekdal": "Children's songs",
 "Karácsonyi": "Christmas",
 "Akadozik a YouTube-stream – újrakapcsolódás…": "The YouTube stream is stuttering – reconnecting…",
-"A stream megszakadt – nyomd meg újra a lejátszást.": "The stream was interrupted – press play again."
+"A stream megszakadt – nyomd meg újra a lejátszást.": "The stream was interrupted – press play again.",
+"Elrendezés fekvő módban": "Landscape layout",
+"Két oszlop: balra a lejátszó, jobbra a kereső. Egy oszlop: a lejátszó felgörgethető, alatta a lista.": "Two columns: player on the left, search on the right. One column: the player scrolls away above the list.",
+"Két oszlop": "Two columns",
+"Egy oszlop": "One column",
+"Forgatáskor teljes képernyős videó": "Full-screen video on rotate",
+"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "If a video is playing and you rotate the phone, it switches to full screen."
 }

@@ -335,5 +335,11 @@
 "Gyerekdal": "Barnvisor",
 "Karácsonyi": "Jul",
 "Akadozik a YouTube-stream – újrakapcsolódás…": "YouTube-strömmen hackar – ansluter igen…",
-"A stream megszakadt – nyomd meg újra a lejátszást.": "Strömmen avbröts – tryck på spela upp igen."
+"A stream megszakadt – nyomd meg újra a lejátszást.": "Strömmen avbröts – tryck på spela upp igen.",
+"Elrendezés fekvő módban": "Layout i liggande läge",
+"Két oszlop: balra a lejátszó, jobbra a kereső. Egy oszlop: a lejátszó felgörgethető, alatta a lista.": "Två kolumner: spelaren till vänster, sök till höger. En kolumn: spelaren rullar bort ovanför listan.",
+"Két oszlop": "Två kolumner",
+"Egy oszlop": "En kolumn",
+"Forgatáskor teljes képernyős videó": "Helskärmsvideo vid rotation",
+"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Om en video spelas och du vrider telefonen växlar den till helskärm."
 }

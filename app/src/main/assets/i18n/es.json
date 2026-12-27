@@ -335,5 +335,11 @@
 "Gyerekdal": "Canciones infantiles",
 "Karácsonyi": "Navidad",
 "Akadozik a YouTube-stream – újrakapcsolódás…": "El stream de YouTube se entrecorta: reconectando…",
-"A stream megszakadt – nyomd meg újra a lejátszást.": "El stream se ha interrumpido: pulsa reproducir de nuevo."
+"A stream megszakadt – nyomd meg újra a lejátszást.": "El stream se ha interrumpido: pulsa reproducir de nuevo.",
+"Elrendezés fekvő módban": "Diseño en horizontal",
+"Két oszlop: balra a lejátszó, jobbra a kereső. Egy oszlop: a lejátszó felgörgethető, alatta a lista.": "Dos columnas: reproductor a la izquierda, búsqueda a la derecha. Una columna: el reproductor se desplaza sobre la lista.",
+"Két oszlop": "Dos columnas",
+"Egy oszlop": "Una columna",
+"Forgatáskor teljes képernyős videó": "Vídeo a pantalla completa al girar",
+"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Si se reproduce un vídeo y giras el teléfono, pasa a pantalla completa."
 }

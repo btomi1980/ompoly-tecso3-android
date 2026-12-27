@@ -64,6 +64,12 @@ jobs:
                       row += f'<td><a href="{name}"><img src="{name}"></a></td>' if name in files else '<td>-</td>'
                   out.append(row + '</tr>')
               out.append('</table>')
+          fk = os.path.join(d, 'fekvo')
+          if os.path.isdir(fk):
+              out.append('<h2>Fekvo mod (telefon / tablet)</h2><p>ket oszlop es egy oszlop (a lejato felgorgetve is)</p><div>')
+              for f in sorted(x for x in os.listdir(fk) if x.endswith('.png')):
+                  out.append(f'<figure style="display:inline-block;margin:6px"><a href="fekvo/{f}"><img style="width:420px" src="fekvo/{f}"></a><figcaption>{html.escape(f[:-4])}</figcaption></figure>')
+              out.append('</div>')
           open(os.path.join(d, 'index.html'), 'w', encoding='utf-8').write('\n'.join(out))
           PY
 
@@ -75,7 +81,7 @@ jobs:
           dir=app/build/outputs/roborazzi/gallery
           ls "$dir"/*.png >/dev/null 2>&1 || exit 0
           tmp=$(mktemp -d)
-          cp "$dir"/* "$tmp"/
+          cp -r "$dir"/* "$tmp"/
           cd "$tmp"
           git init -q -b kepernyo-galeria
           git config user.name "github-actions[bot]"
