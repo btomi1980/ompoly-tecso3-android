@@ -348,5 +348,8 @@
 "Ez a videó csak előfizetéssel nézhető.": "Αυτό το βίντεο απαιτεί συνδρομή.",
 "A YouTube most ellenőrzést kér (robot-szűrő). Próbáld újra kicsit később.": "Το YouTube ζητά επαλήθευση (φίλτρο bot). Δοκιμάστε ξανά λίγο αργότερα.",
 "Ez a videó nem érhető el.": "Αυτό το βίντεο δεν είναι διαθέσιμο.",
-"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Δεν ήταν δυνατή η έναρξη του βίντεο. Δοκιμάστε ξανά ή επιλέξτε άλλο."
+"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Δεν ήταν δυνατή η έναρξη του βίντεο. Δοκιμάστε ξανά ή επιλέξτε άλλο.",
+"Tartalék motor: {0}": "Εφεδρική μηχανή: {0}",
+"első használatkor": "στην πρώτη χρήση",
+"automatikusan frissül": "ενημερώνεται αυτόματα"
 }

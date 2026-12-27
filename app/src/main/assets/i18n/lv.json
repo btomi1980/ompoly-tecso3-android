@@ -348,5 +348,8 @@
 "Ez a videó csak előfizetéssel nézhető.": "Šim video nepieciešams abonements.",
 "A YouTube most ellenőrzést kér (robot-szűrő). Próbáld újra kicsit később.": "YouTube pieprasa pārbaudi (robotu filtrs). Mēģini vēlreiz nedaudz vēlāk.",
 "Ez a videó nem érhető el.": "Šis video nav pieejams.",
-"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Šo video neizdevās palaist. Mēģini vēlreiz vai izvēlies citu."
+"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Šo video neizdevās palaist. Mēģini vēlreiz vai izvēlies citu.",
+"Tartalék motor: {0}": "Rezerves dzinējs: {0}",
+"első használatkor": "pirmajā lietošanas reizē",
+"automatikusan frissül": "atjauninās automātiski"
 }

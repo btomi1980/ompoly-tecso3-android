@@ -348,5 +348,8 @@
 "Ez a videó csak előfizetéssel nézhető.": "Cette vidéo nécessite un abonnement.",
 "A YouTube most ellenőrzést kér (robot-szűrő). Próbáld újra kicsit később.": "YouTube demande une vérification (filtre anti-robot). Réessayez un peu plus tard.",
 "Ez a videó nem érhető el.": "Cette vidéo n'est pas disponible.",
-"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Impossible de lancer cette vidéo. Réessayez ou choisissez-en une autre."
+"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Impossible de lancer cette vidéo. Réessayez ou choisissez-en une autre.",
+"Tartalék motor: {0}": "Moteur de secours : {0}",
+"első használatkor": "à la première utilisation",
+"automatikusan frissül": "mise à jour automatique"
 }

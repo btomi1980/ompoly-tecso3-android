@@ -33,5 +33,7 @@ class OmpolyApp : Application() {
             Localization("hu", "HU"),
             ContentCountry("HU")
         )
+        // yt-dlp tartalek: napi automatikus frissites utemezese (a Python csak elso hasznalatkor bomlik ki)
+        hu.ompolytecso.android.data.YtDlp.init(this)
     }
 }

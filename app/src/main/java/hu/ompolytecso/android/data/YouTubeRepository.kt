@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.schabi.newpipe.extractor.MediaFormat
 import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.services.youtube.ItagItem
 import org.schabi.newpipe.extractor.stream.AudioStream
 import org.schabi.newpipe.extractor.stream.DeliveryMethod
 import org.schabi.newpipe.extractor.stream.StreamInfo
@@ -97,57 +98,122 @@ object YouTubeRepository {
         )
     }
 
+    /** A lejatszhato streamek egy videohoz, akarmelyik motor adta. */
+    private class Source(
+        val title: String, val uploader: String, val thumbnail: String?,
+        val audios: List<AudioStream>, val videoOnly: List<VideoStream>, val muxed: List<VideoStream>
+    ) {
+        val playable get() = audios.isNotEmpty() || muxed.isNotEmpty()
+    }
+
+    /**
+     * Elobb a NewPipe (gyors); ha a YouTube elutasitja, vagy nincs lejatszhato sav, a yt-dlp
+     * (ugyanaz, mint a PC-n). Ha a yt-dlp sem boldogul, a NewPipe eredeti hibaja megy tovabb
+     * (abbol latszik az ok: korhataros, privat stb.).
+     */
+    private fun load(url: String): Source {
+        val first: Throwable? = try {
+            val info = StreamInfo.getInfo(service, url)
+            val src = Source(
+                info.name, info.uploaderName ?: "", info.thumbnails.maxByOrNull { it.height }?.url,
+                info.audioStreams.filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP },
+                info.videoOnlyStreams.filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP },
+                info.videoStreams.filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
+            )
+            if (src.playable) return src
+            null
+        } catch (e: Exception) { e }
+        return try {
+            fromYtDlp(url).also { if (!it.playable) error("Nem talalhato lejatszhato hangsav") }
+        } catch (e: Exception) {
+            android.util.Log.w("YouTubeRepository", "yt-dlp tartalek sem sikerult", e)
+            throw (first ?: e)
+        }
+    }
+
+    /** A yt-dlp formatumait NewPipe-streamekke alakitjuk, igy a lejatszo es a letoltes valtozatlan. */
+    private fun fromYtDlp(url: String): Source {
+        val info = YtDlp.info(url)
+        val audios = mutableListOf<AudioStream>()
+        val videoOnly = mutableListOf<VideoStream>()
+        val muxed = mutableListOf<VideoStream>()
+        for (f in info.formats.orEmpty()) {
+            val link = f.url ?: continue
+            if (f.manifestUrl != null || !link.startsWith("http")) continue      // csak egyben letoltheto
+            val itag = f.formatId?.takeWhile { it.isDigit() }?.toIntOrNull() ?: continue
+            if (!ItagItem.isSupported(itag)) continue
+            val item = ItagItem.getItag(itag)
+            val size = if (f.fileSize > 0) f.fileSize else f.fileSizeApproximate
+            if (size > 0) item.setContentLength(size)
+            val hasVideo = f.vcodec != null && f.vcodec != "none"
+            val hasAudio = f.acodec != null && f.acodec != "none"
+            when {
+                hasAudio && !hasVideo -> audios += AudioStream.Builder()
+                    .setId(f.formatId!!).setContent(link, true).setMediaFormat(item.mediaFormat)
+                    .setDeliveryMethod(DeliveryMethod.PROGRESSIVE_HTTP)
+                    .setAverageBitrate(if (f.abr > 0) f.abr else item.averageBitrate)
+                    .setItagItem(item).build()
+                hasVideo -> {
+                    val v = VideoStream.Builder()
+                        .setId(f.formatId!!).setContent(link, true).setMediaFormat(item.mediaFormat)
+                        .setDeliveryMethod(DeliveryMethod.PROGRESSIVE_HTTP)
+                        .setIsVideoOnly(!hasAudio)
+                        .setResolution(if (f.height > 0) "${f.height}p" else item.resolutionString ?: "")
+                        .setItagItem(item).build()
+                    if (hasAudio) muxed += v else videoOnly += v
+                }
+            }
+        }
+        return Source(info.title ?: "", info.uploader ?: "", info.thumbnail, audios, videoOnly, muxed)
+    }
+
+    private fun pickAudio(src: Source): AudioStream? =
+        src.audios.filter { it.format == MediaFormat.M4A }.maxByOrNull { it.averageBitrate }
+            ?: src.audios.maxByOrNull { it.averageBitrate }
+
     /**
      * Stream-lejatszashoz. Ha nincs kulon (progressziv) hangsav, a hangot is tartalmazo
      * egybesutott videot jatssza (gyengebb minoseg, de szol). Blokkolo: hatter-szalrol.
      */
     fun resolvePlayback(url: String, maxVideoHeight: Int, video: Boolean): PlaybackStreams {
-        val info = StreamInfo.getInfo(service, url)
-        val audios = info.audioStreams.filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
-        val audio = audios.filter { it.format == MediaFormat.M4A }.maxByOrNull { it.averageBitrate }
-            ?: audios.maxByOrNull { it.averageBitrate }
-        val thumb = info.thumbnails.maxByOrNull { it.height }?.url
+        val src = load(url)
+        val audio = pickAudio(src)
         if (audio != null) {
-            val videoOnly = if (!video) null else info.videoOnlyStreams
-                .filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && it.height in 1..maxVideoHeight }
+            val videoOnly = if (!video) null else src.videoOnly
+                .filter { it.height in 1..maxVideoHeight }
                 .sortedWith(compareByDescending<VideoStream> { it.height }.thenBy { if (it.format == MediaFormat.MPEG_4) 0 else 1 })
                 .firstOrNull()
-            return PlaybackStreams(info.name, info.uploaderName ?: "", thumb, audio.content, videoOnly?.content)
+            return PlaybackStreams(src.title, src.uploader, src.thumbnail, audio.content, videoOnly?.content)
         }
-        val muxed = info.videoStreams
-            .filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
+        val muxed = src.muxed
             .sortedWith(compareByDescending<VideoStream> { if (it.height <= maxVideoHeight) it.height else 0 }.thenBy { if (it.format == MediaFormat.MPEG_4) 0 else 1 })
-            .firstOrNull()
-            ?: error("Nem talalhato lejatszhato hangsav")
-        return PlaybackStreams(info.name, info.uploaderName ?: "", thumb, muxed.content, null)
+            .first()
+        return PlaybackStreams(src.title, src.uploader, src.thumbnail, muxed.content, null)
     }
 
-    /** Blokkolo hivas: hatter-szalrol hivando. */
+    /** Letolteshez es a DJ-hez. Blokkolo hivas: hatter-szalrol hivando. */
     fun resolve(url: String, maxVideoHeight: Int = 1080): ResolvedStreams {
-        val info = StreamInfo.getInfo(service, url)
+        var src = load(url)
+        // A letoltesnek kulon hangsav kell; ha a NewPipe csak egybesutottet adott, a yt-dlp-t kerdezzuk
+        if (pickAudio(src) == null) src = runCatching { fromYtDlp(url) }.getOrNull()?.takeIf { pickAudio(it) != null } ?: src
+        val audio = pickAudio(src) ?: error("Nem talalhato lejatszhato hangsav")
 
-        val audios = info.audioStreams.filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
-        // M4A elonyben (jobb kompatibilitas), azon belul a legjobb bitrata
-        val audio = audios.filter { it.format == MediaFormat.M4A }.maxByOrNull { it.averageBitrate }
-            ?: audios.maxByOrNull { it.averageBitrate }
-            ?: error("Nem talalhato lejatszhato hangsav")
-
-        val videoOnly = info.videoOnlyStreams
-            .filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && it.height in 1..maxVideoHeight }
+        val videoOnly = src.videoOnly
+            .filter { it.height in 1..maxVideoHeight }
             .sortedWith(compareByDescending<VideoStream> { it.height }.thenBy { if (it.format == MediaFormat.MPEG_4) 0 else 1 })
             .firstOrNull()
 
         // Letolteshez: a legnagyobb felbontas a hataron belul; azonos felbontasnal
         // H.264 > VP9 > AV1 (1080p folott a YouTube csak VP9/AV1 kepet ad)
-        val downloadVideo = info.videoOnlyStreams
-            .filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && it.height in 1..maxVideoHeight }
+        val downloadVideo = src.videoOnly
+            .filter { it.height in 1..maxVideoHeight }
             .sortedWith(compareByDescending<VideoStream> { it.height }.thenBy { codecRank(it.codec) }.thenByDescending { it.bitrate })
             .firstOrNull()
 
         return ResolvedStreams(
-            title = info.name,
-            uploader = info.uploaderName ?: "",
-            thumbnail = info.thumbnails.maxByOrNull { it.height }?.url,
+            title = src.title,
+            uploader = src.uploader,
+            thumbnail = src.thumbnail,
             audio = audio,
             videoOnly = videoOnly,
             downloadVideo = downloadVideo

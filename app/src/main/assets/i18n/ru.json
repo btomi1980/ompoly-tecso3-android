@@ -348,5 +348,8 @@
 "Ez a videó csak előfizetéssel nézhető.": "Это видео доступно только по подписке.",
 "A YouTube most ellenőrzést kér (robot-szűrő). Próbáld újra kicsit később.": "YouTube запрашивает проверку (фильтр ботов). Попробуйте чуть позже.",
 "Ez a videó nem érhető el.": "Это видео недоступно.",
-"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Не удалось запустить это видео. Попробуйте ещё раз или выберите другое."
+"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Не удалось запустить это видео. Попробуйте ещё раз или выберите другое.",
+"Tartalék motor: {0}": "Резервный движок: {0}",
+"első használatkor": "при первом использовании",
+"automatikusan frissül": "обновляется автоматически"
 }

@@ -348,5 +348,8 @@
 "Ez a videó csak előfizetéssel nézhető.": "Ten film wymaga subskrypcji.",
 "A YouTube most ellenőrzést kér (robot-szűrő). Próbáld újra kicsit később.": "YouTube prosi o weryfikację (filtr antybotowy). Spróbuj ponownie trochę później.",
 "Ez a videó nem érhető el.": "Ten film nie jest dostępny.",
-"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Nie udało się uruchomić tego filmu. Spróbuj ponownie lub wybierz inny."
+"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Nie udało się uruchomić tego filmu. Spróbuj ponownie lub wybierz inny.",
+"Tartalék motor: {0}": "Silnik zapasowy: {0}",
+"első használatkor": "przy pierwszym użyciu",
+"automatikusan frissül": "aktualizuje się automatycznie"
 }

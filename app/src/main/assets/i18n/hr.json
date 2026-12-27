@@ -348,5 +348,8 @@
 "Ez a videó csak előfizetéssel nézhető.": "Ovaj video zahtijeva pretplatu.",
 "A YouTube most ellenőrzést kér (robot-szűrő). Próbáld újra kicsit később.": "YouTube traži provjeru (filtar za botove). Pokušaj ponovno malo kasnije.",
 "Ez a videó nem érhető el.": "Ovaj video nije dostupan.",
-"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Video se nije mogao pokrenuti. Pokušaj ponovno ili odaberi drugi."
+"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Video se nije mogao pokrenuti. Pokušaj ponovno ili odaberi drugi.",
+"Tartalék motor: {0}": "Rezervni pogon: {0}",
+"első használatkor": "pri prvoj upotrebi",
+"automatikusan frissül": "ažurira se automatski"
 }

@@ -271,8 +271,11 @@ fun SettingsPanel(onClose: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit, onCr
                 .padding(12.dp)
         ) {
             Text(tr("Névjegy"), color = OmpolyColors.Text, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+            val ytdlp by hu.ompolytecso.android.data.YtDlp.version.collectAsState()
             Text(
-                tr("Verzió: {0}", BuildConfig.VERSION_NAME) + "\n" + tr("YouTube-motor: {0}", "NewPipeExtractor " + BuildConfig.EXTRACTOR_VERSION) + "\nMP3: LAME 3.100",
+                tr("Verzió: {0}", BuildConfig.VERSION_NAME) + "\n" + tr("YouTube-motor: {0}", "NewPipeExtractor " + BuildConfig.EXTRACTOR_VERSION) +
+                    "\n" + tr("Tartalék motor: {0}", "yt-dlp " + (ytdlp ?: tr("első használatkor"))) + " · " + tr("automatikusan frissül") +
+                    "\nMP3: LAME 3.100",
                 color = OmpolyColors.Muted, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 4.dp)
             )
             // (2026-12-18) A nevtelen hasznalati jelzes telepitesi szama (tiltakozaskor kell); koppintasra masolodik

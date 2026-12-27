@@ -348,5 +348,8 @@
 "Ez a videó csak előfizetéssel nézhető.": "Bu video abonelik gerektiriyor.",
 "A YouTube most ellenőrzést kér (robot-szűrő). Próbáld újra kicsit később.": "YouTube doğrulama istiyor (bot filtresi). Biraz sonra tekrar dene.",
 "Ez a videó nem érhető el.": "Bu video kullanılamıyor.",
-"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Bu video başlatılamadı. Tekrar dene veya başka birini seç."
+"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Bu video başlatılamadı. Tekrar dene veya başka birini seç.",
+"Tartalék motor: {0}": "Yedek motor: {0}",
+"első használatkor": "ilk kullanımda",
+"automatikusan frissül": "otomatik güncellenir"
 }

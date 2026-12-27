@@ -24,7 +24,8 @@ android {
         buildConfigField("String", "EXTRACTOR_VERSION", "\"$extractorVersion\"")
 
         ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+            // Telefonok es tabletek; az x86_64 (emulator) kimarad, mert a yt-dlp Pythonja ABI-nkent ~15 MB
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }
     }
 
@@ -74,6 +75,8 @@ android {
         }
     }
     packaging {
+        // A yt-dlp Pythonja (libpython.zip.so) csak kicsomagolt nativ konyvtarkent indul
+        jniLibs { useLegacyPackaging = true }
         resources {
             excludes += setOf("META-INF/*.md", "META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*")
         }
@@ -83,6 +86,8 @@ android {
 dependencies {
     // YouTube-kinyero (GPLv3)
     implementation("com.github.TeamNewPipe:NewPipeExtractor:$extractorVersion")
+    // yt-dlp tartalek-motor (Python + yt-dlp + QuickJS); a yt-dlp szkript futas kozben frissul
+    implementation("io.github.junkfood02.youtubedl-android:library:0.18.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     // Lejatszas

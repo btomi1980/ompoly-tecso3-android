@@ -348,5 +348,8 @@
 "Ez a videó csak előfizetéssel nézhető.": "Toto video vyžaduje předplatné.",
 "A YouTube most ellenőrzést kér (robot-szűrő). Próbáld újra kicsit később.": "YouTube žádá o ověření (filtr robotů). Zkuste to znovu o něco později.",
 "Ez a videó nem érhető el.": "Toto video není dostupné.",
-"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Toto video se nepodařilo spustit. Zkuste to znovu nebo vyberte jiné."
+"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Toto video se nepodařilo spustit. Zkuste to znovu nebo vyberte jiné.",
+"Tartalék motor: {0}": "Záložní engine: {0}",
+"első használatkor": "při prvním použití",
+"automatikusan frissül": "aktualizuje se automaticky"
 }

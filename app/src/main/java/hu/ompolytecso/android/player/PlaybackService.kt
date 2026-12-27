@@ -253,14 +253,8 @@ class PlaybackService : MediaSessionService() {
                 .setMediaMetadata(item.mediaMetadata)
                 .build()
         }
-        // Egy ujraprobalas: a YouTube-kinyeres neha egyszeri hibat ad
-        val streams = try {
-            YouTubeRepository.resolvePlayback(url, Settings.current.streamMaxHeight, mode == MODE_VIDEO)
-        } catch (e: Exception) {
-            if (unplayable(e) != null) throw e
-            Thread.sleep(800)
-            YouTubeRepository.resolvePlayback(url, Settings.current.streamMaxHeight, mode == MODE_VIDEO)
-        }
+        // A NewPipe utan szukseg eseten a yt-dlp is probalkozik (YouTubeRepository.load)
+        val streams = YouTubeRepository.resolvePlayback(url, Settings.current.streamMaxHeight, mode == MODE_VIDEO)
         return MediaItem.Builder()
             .setMediaId(item.mediaId)
             .setUri(streams.audioUrl)
