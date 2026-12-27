@@ -74,8 +74,15 @@ class LandscapeScreenshotTest(
     fun landscape() {
         RuntimeEnvironment.setQualifiers("w${widthDp}dp-h${heightDp}dp-land-xxhdpi")
         RuntimeEnvironment.setFontScale(fontScale)
-        I18n.init(ApplicationProvider.getApplicationContext())
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        I18n.init(ctx)
         I18n.set("hu")
+        // A felso sav a letoltesek szamat a WorkManagerbol olvassa
+        try {
+            androidx.work.WorkManager.initialize(
+                ctx, androidx.work.Configuration.Builder().setExecutor(java.util.concurrent.Executor { it.run() }).build()
+            )
+        } catch (_: IllegalStateException) { }
 
         compose.setContent {
             OmpolyTheme {
