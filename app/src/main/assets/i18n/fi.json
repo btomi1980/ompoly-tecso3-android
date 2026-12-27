@@ -341,5 +341,12 @@
 "Két oszlop": "Kaksi saraketta",
 "Egy oszlop": "Yksi sarake",
 "Forgatáskor teljes képernyős videó": "Koko näytön video käännettäessä",
-"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Jos video toistuu ja käännät puhelimen, se siirtyy koko näyttöön."
+"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Jos video toistuu ja käännät puhelimen, se siirtyy koko näyttöön.",
+"Ez a videó korhatáros, bejelentkezés nélkül nem játszható le.": "Tällä videolla on ikäraja, eikä sitä voi toistaa kirjautumatta.",
+"Ez a videó ebben az országban nem érhető el.": "Tämä video ei ole saatavilla tässä maassa.",
+"Ez a videó privát.": "Tämä video on yksityinen.",
+"Ez a videó csak előfizetéssel nézhető.": "Tämä video vaatii tilauksen.",
+"A YouTube most ellenőrzést kér (robot-szűrő). Próbáld újra kicsit később.": "YouTube pyytää vahvistusta (bottisuodatin). Yritä hetken päästä uudelleen.",
+"Ez a videó nem érhető el.": "Tämä video ei ole saatavilla.",
+"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Videon käynnistys epäonnistui. Yritä uudelleen tai valitse toinen."
 }

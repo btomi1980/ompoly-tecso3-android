@@ -341,5 +341,12 @@
 "Két oszlop": "Две колони",
 "Egy oszlop": "Една колона",
 "Forgatáskor teljes képernyős videó": "Видео на цял екран при завъртане",
-"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Ако се пуска видео и завъртите телефона, то превключва на цял екран."
+"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Ако се пуска видео и завъртите телефона, то превключва на цял екран.",
+"Ez a videó korhatáros, bejelentkezés nélkül nem játszható le.": "Това видео има възрастово ограничение и не може да се пусне без вход.",
+"Ez a videó ebben az országban nem érhető el.": "Това видео не е достъпно в тази държава.",
+"Ez a videó privát.": "Това видео е лично.",
+"Ez a videó csak előfizetéssel nézhető.": "Това видео изисква абонамент.",
+"A YouTube most ellenőrzést kér (robot-szűrő). Próbáld újra kicsit később.": "YouTube изисква проверка (филтър за ботове). Опитайте отново малко по-късно.",
+"Ez a videó nem érhető el.": "Това видео не е достъпно.",
+"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Видеото не можа да се стартира. Опитайте отново или изберете друго."
 }

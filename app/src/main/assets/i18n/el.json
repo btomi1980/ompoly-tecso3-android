@@ -341,5 +341,12 @@
 "Két oszlop": "Δύο στήλες",
 "Egy oszlop": "Μία στήλη",
 "Forgatáskor teljes képernyős videó": "Βίντεο σε πλήρη οθόνη στην περιστροφή",
-"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Αν παίζει βίντεο και περιστρέψετε το τηλέφωνο, περνά σε πλήρη οθόνη."
+"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Αν παίζει βίντεο και περιστρέψετε το τηλέφωνο, περνά σε πλήρη οθόνη.",
+"Ez a videó korhatáros, bejelentkezés nélkül nem játszható le.": "Αυτό το βίντεο έχει όριο ηλικίας και δεν παίζει χωρίς σύνδεση.",
+"Ez a videó ebben az országban nem érhető el.": "Αυτό το βίντεο δεν είναι διαθέσιμο σε αυτή τη χώρα.",
+"Ez a videó privát.": "Αυτό το βίντεο είναι ιδιωτικό.",
+"Ez a videó csak előfizetéssel nézhető.": "Αυτό το βίντεο απαιτεί συνδρομή.",
+"A YouTube most ellenőrzést kér (robot-szűrő). Próbáld újra kicsit később.": "Το YouTube ζητά επαλήθευση (φίλτρο bot). Δοκιμάστε ξανά λίγο αργότερα.",
+"Ez a videó nem érhető el.": "Αυτό το βίντεο δεν είναι διαθέσιμο.",
+"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Δεν ήταν δυνατή η έναρξη του βίντεο. Δοκιμάστε ξανά ή επιλέξτε άλλο."
 }

@@ -341,5 +341,12 @@
 "Két oszlop": "Kaks veergu",
 "Egy oszlop": "Üks veerg",
 "Forgatáskor teljes képernyős videó": "Täisekraanvideo pööramisel",
-"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Kui video mängib ja pöörad telefoni, lülitub see täisekraanile."
+"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Kui video mängib ja pöörad telefoni, lülitub see täisekraanile.",
+"Ez a videó korhatáros, bejelentkezés nélkül nem játszható le.": "Sellel videol on vanusepiirang ja seda ei saa ilma sisselogimiseta esitada.",
+"Ez a videó ebben az országban nem érhető el.": "See video pole selles riigis saadaval.",
+"Ez a videó privát.": "See video on privaatne.",
+"Ez a videó csak előfizetéssel nézhető.": "See video nõuab tellimust.",
+"A YouTube most ellenőrzést kér (robot-szűrő). Próbáld újra kicsit később.": "YouTube küsib kinnitust (robotifilter). Proovi veidi hiljem uuesti.",
+"Ez a videó nem érhető el.": "See video pole saadaval.",
+"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Seda videot ei õnnestunud käivitada. Proovi uuesti või vali mõni teine."
 }

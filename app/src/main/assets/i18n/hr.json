@@ -341,5 +341,12 @@
 "Két oszlop": "Dva stupca",
 "Egy oszlop": "Jedan stupac",
 "Forgatáskor teljes képernyős videó": "Video preko cijelog zaslona pri okretanju",
-"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Ako se reproducira video i okreneš telefon, prelazi na cijeli zaslon."
+"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Ako se reproducira video i okreneš telefon, prelazi na cijeli zaslon.",
+"Ez a videó korhatáros, bejelentkezés nélkül nem játszható le.": "Ovaj video ima dobno ograničenje i ne može se reproducirati bez prijave.",
+"Ez a videó ebben az országban nem érhető el.": "Ovaj video nije dostupan u ovoj zemlji.",
+"Ez a videó privát.": "Ovaj video je privatan.",
+"Ez a videó csak előfizetéssel nézhető.": "Ovaj video zahtijeva pretplatu.",
+"A YouTube most ellenőrzést kér (robot-szűrő). Próbáld újra kicsit később.": "YouTube traži provjeru (filtar za botove). Pokušaj ponovno malo kasnije.",
+"Ez a videó nem érhető el.": "Ovaj video nije dostupan.",
+"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Video se nije mogao pokrenuti. Pokušaj ponovno ili odaberi drugi."
 }

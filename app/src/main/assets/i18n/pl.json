@@ -341,5 +341,12 @@
 "Két oszlop": "Dwie kolumny",
 "Egy oszlop": "Jedna kolumna",
 "Forgatáskor teljes képernyős videó": "Pełny ekran po obróceniu",
-"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Jeśli odtwarzany jest film i obrócisz telefon, przełączy się na pełny ekran."
+"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Jeśli odtwarzany jest film i obrócisz telefon, przełączy się na pełny ekran.",
+"Ez a videó korhatáros, bejelentkezés nélkül nem játszható le.": "Ten film ma ograniczenie wiekowe i nie można go odtworzyć bez logowania.",
+"Ez a videó ebben az országban nem érhető el.": "Ten film nie jest dostępny w tym kraju.",
+"Ez a videó privát.": "Ten film jest prywatny.",
+"Ez a videó csak előfizetéssel nézhető.": "Ten film wymaga subskrypcji.",
+"A YouTube most ellenőrzést kér (robot-szűrő). Próbáld újra kicsit később.": "YouTube prosi o weryfikację (filtr antybotowy). Spróbuj ponownie trochę później.",
+"Ez a videó nem érhető el.": "Ten film nie jest dostępny.",
+"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Nie udało się uruchomić tego filmu. Spróbuj ponownie lub wybierz inny."
 }

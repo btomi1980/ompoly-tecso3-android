@@ -341,5 +341,12 @@
 "Két oszlop": "Dos columnas",
 "Egy oszlop": "Una columna",
 "Forgatáskor teljes képernyős videó": "Vídeo a pantalla completa al girar",
-"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Si se reproduce un vídeo y giras el teléfono, pasa a pantalla completa."
+"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Si se reproduce un vídeo y giras el teléfono, pasa a pantalla completa.",
+"Ez a videó korhatáros, bejelentkezés nélkül nem játszható le.": "Este vídeo tiene restricción de edad y no se puede reproducir sin iniciar sesión.",
+"Ez a videó ebben az országban nem érhető el.": "Este vídeo no está disponible en este país.",
+"Ez a videó privát.": "Este vídeo es privado.",
+"Ez a videó csak előfizetéssel nézhető.": "Este vídeo requiere suscripción.",
+"A YouTube most ellenőrzést kér (robot-szűrő). Próbáld újra kicsit később.": "YouTube está pidiendo una verificación (filtro antibots). Vuelve a intentarlo un poco más tarde.",
+"Ez a videó nem érhető el.": "Este vídeo no está disponible.",
+"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "No se pudo iniciar este vídeo. Inténtalo de nuevo o elige otro."
 }

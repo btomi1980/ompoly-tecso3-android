@@ -341,5 +341,12 @@
 "Két oszlop": "Du stulpeliai",
 "Egy oszlop": "Vienas stulpelis",
 "Forgatáskor teljes képernyős videó": "Viso ekrano vaizdo įrašas pasukus",
-"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Jei groja vaizdo įrašas ir pasuki telefoną, jis persijungia į viso ekrano režimą."
+"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Jei groja vaizdo įrašas ir pasuki telefoną, jis persijungia į viso ekrano režimą.",
+"Ez a videó korhatáros, bejelentkezés nélkül nem játszható le.": "Šiam vaizdo įrašui taikomas amžiaus apribojimas, jo negalima paleisti neprisijungus.",
+"Ez a videó ebben az országban nem érhető el.": "Šis vaizdo įrašas šioje šalyje nepasiekiamas.",
+"Ez a videó privát.": "Šis vaizdo įrašas privatus.",
+"Ez a videó csak előfizetéssel nézhető.": "Šiam vaizdo įrašui reikia prenumeratos.",
+"A YouTube most ellenőrzést kér (robot-szűrő). Próbáld újra kicsit később.": "YouTube prašo patvirtinimo (robotų filtras). Bandyk vėl šiek tiek vėliau.",
+"Ez a videó nem érhető el.": "Šis vaizdo įrašas nepasiekiamas.",
+"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Nepavyko paleisti šio vaizdo įrašo. Bandyk dar kartą arba pasirink kitą."
 }

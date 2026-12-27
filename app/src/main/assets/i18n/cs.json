@@ -341,5 +341,12 @@
 "Két oszlop": "Dva sloupce",
 "Egy oszlop": "Jeden sloupec",
 "Forgatáskor teljes képernyős videó": "Video na celou obrazovku při otočení",
-"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Když hraje video a otočíte telefon, přepne se na celou obrazovku."
+"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Když hraje video a otočíte telefon, přepne se na celou obrazovku.",
+"Ez a videó korhatáros, bejelentkezés nélkül nem játszható le.": "Toto video má věkové omezení a bez přihlášení ho nelze přehrát.",
+"Ez a videó ebben az országban nem érhető el.": "Toto video není v této zemi dostupné.",
+"Ez a videó privát.": "Toto video je soukromé.",
+"Ez a videó csak előfizetéssel nézhető.": "Toto video vyžaduje předplatné.",
+"A YouTube most ellenőrzést kér (robot-szűrő). Próbáld újra kicsit később.": "YouTube žádá o ověření (filtr robotů). Zkuste to znovu o něco později.",
+"Ez a videó nem érhető el.": "Toto video není dostupné.",
+"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Toto video se nepodařilo spustit. Zkuste to znovu nebo vyberte jiné."
 }

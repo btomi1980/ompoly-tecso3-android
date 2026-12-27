@@ -341,5 +341,12 @@
 "Két oszlop": "Dva stolpca",
 "Egy oszlop": "En stolpec",
 "Forgatáskor teljes képernyős videó": "Celozaslonski video ob zasuku",
-"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Če se predvaja video in zasukaš telefon, preklopi na celozaslonski način."
+"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Če se predvaja video in zasukaš telefon, preklopi na celozaslonski način.",
+"Ez a videó korhatáros, bejelentkezés nélkül nem játszható le.": "Ta video ima starostno omejitev in ga brez prijave ni mogoče predvajati.",
+"Ez a videó ebben az országban nem érhető el.": "Ta video v tej državi ni na voljo.",
+"Ez a videó privát.": "Ta video je zaseben.",
+"Ez a videó csak előfizetéssel nézhető.": "Ta video zahteva naročnino.",
+"A YouTube most ellenőrzést kér (robot-szűrő). Próbáld újra kicsit később.": "YouTube zahteva preverjanje (filter za robote). Poskusi znova malo kasneje.",
+"Ez a videó nem érhető el.": "Ta video ni na voljo.",
+"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Videa ni bilo mogoče zagnati. Poskusi znova ali izberi drugega."
 }

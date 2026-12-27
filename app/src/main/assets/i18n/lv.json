@@ -341,5 +341,12 @@
 "Két oszlop": "Divas kolonnas",
 "Egy oszlop": "Viena kolonna",
 "Forgatáskor teljes képernyős videó": "Pilnekrāna video, pagriežot",
-"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Ja atskaņo video un pagriez tālruni, tas pārslēdzas pilnekrāna režīmā."
+"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Ja atskaņo video un pagriez tālruni, tas pārslēdzas pilnekrāna režīmā.",
+"Ez a videó korhatáros, bejelentkezés nélkül nem játszható le.": "Šim video ir vecuma ierobežojums, un to nevar atskaņot bez pieteikšanās.",
+"Ez a videó ebben az országban nem érhető el.": "Šis video šajā valstī nav pieejams.",
+"Ez a videó privát.": "Šis video ir privāts.",
+"Ez a videó csak előfizetéssel nézhető.": "Šim video nepieciešams abonements.",
+"A YouTube most ellenőrzést kér (robot-szűrő). Próbáld újra kicsit később.": "YouTube pieprasa pārbaudi (robotu filtrs). Mēģini vēlreiz nedaudz vēlāk.",
+"Ez a videó nem érhető el.": "Šis video nav pieejams.",
+"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Šo video neizdevās palaist. Mēģini vēlreiz vai izvēlies citu."
 }

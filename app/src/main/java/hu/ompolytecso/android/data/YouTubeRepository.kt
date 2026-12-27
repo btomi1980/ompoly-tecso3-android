@@ -20,6 +20,12 @@ data class SearchHit(
 )
 
 /** Lejatszashoz/letolteshez kivalasztott streamek. */
+/** Stream-lejatszashoz: hang-link (vagy hangot is tartalmazo, egybesutott video) + kulon kep-link. */
+data class PlaybackStreams(
+    val title: String, val uploader: String, val thumbnail: String?,
+    val audioUrl: String, val videoUrl: String?
+)
+
 data class ResolvedStreams(
     val title: String,
     val uploader: String,
@@ -89,6 +95,31 @@ object YouTubeRepository {
             durationSec = info.duration,
             thumbnail = info.thumbnails.maxByOrNull { it.height }?.url
         )
+    }
+
+    /**
+     * Stream-lejatszashoz. Ha nincs kulon (progressziv) hangsav, a hangot is tartalmazo
+     * egybesutott videot jatssza (gyengebb minoseg, de szol). Blokkolo: hatter-szalrol.
+     */
+    fun resolvePlayback(url: String, maxVideoHeight: Int, video: Boolean): PlaybackStreams {
+        val info = StreamInfo.getInfo(service, url)
+        val audios = info.audioStreams.filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
+        val audio = audios.filter { it.format == MediaFormat.M4A }.maxByOrNull { it.averageBitrate }
+            ?: audios.maxByOrNull { it.averageBitrate }
+        val thumb = info.thumbnails.maxByOrNull { it.height }?.url
+        if (audio != null) {
+            val videoOnly = if (!video) null else info.videoOnlyStreams
+                .filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && it.height in 1..maxVideoHeight }
+                .sortedWith(compareByDescending<VideoStream> { it.height }.thenBy { if (it.format == MediaFormat.MPEG_4) 0 else 1 })
+                .firstOrNull()
+            return PlaybackStreams(info.name, info.uploaderName ?: "", thumb, audio.content, videoOnly?.content)
+        }
+        val muxed = info.videoStreams
+            .filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
+            .sortedWith(compareByDescending<VideoStream> { if (it.height <= maxVideoHeight) it.height else 0 }.thenBy { if (it.format == MediaFormat.MPEG_4) 0 else 1 })
+            .firstOrNull()
+            ?: error("Nem talalhato lejatszhato hangsav")
+        return PlaybackStreams(info.name, info.uploaderName ?: "", thumb, muxed.content, null)
     }
 
     /** Blokkolo hivas: hatter-szalrol hivando. */

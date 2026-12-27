@@ -341,5 +341,12 @@
 "Két oszlop": "Dve kolone",
 "Egy oszlop": "Jedna kolona",
 "Forgatáskor teljes képernyős videó": "Video preko celog ekrana pri rotaciji",
-"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Ako se pušta video i okreneš telefon, prelazi na ceo ekran."
+"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Ako se pušta video i okreneš telefon, prelazi na ceo ekran.",
+"Ez a videó korhatáros, bejelentkezés nélkül nem játszható le.": "Ovaj video ima starosno ograničenje i ne može se pustiti bez prijave.",
+"Ez a videó ebben az országban nem érhető el.": "Ovaj video nije dostupan u ovoj zemlji.",
+"Ez a videó privát.": "Ovaj video je privatan.",
+"Ez a videó csak előfizetéssel nézhető.": "Ovaj video zahteva pretplatu.",
+"A YouTube most ellenőrzést kér (robot-szűrő). Próbáld újra kicsit később.": "YouTube traži proveru (filter za botove). Pokušaj ponovo malo kasnije.",
+"Ez a videó nem érhető el.": "Ovaj video nije dostupan.",
+"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Video nije mogao da se pokrene. Pokušaj ponovo ili izaberi drugi."
 }

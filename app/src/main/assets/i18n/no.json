@@ -341,5 +341,12 @@
 "Két oszlop": "To kolonner",
 "Egy oszlop": "Én kolonne",
 "Forgatáskor teljes képernyős videó": "Fullskjermvideo ved rotering",
-"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Hvis en video spilles og du snur telefonen, bytter den til fullskjerm."
+"Ha videó szól és elforgatod a telefont, teljes képernyőre vált.": "Hvis en video spilles og du snur telefonen, bytter den til fullskjerm.",
+"Ez a videó korhatáros, bejelentkezés nélkül nem játszható le.": "Denne videoen er aldersbegrenset og kan ikke spilles av uten innlogging.",
+"Ez a videó ebben az országban nem érhető el.": "Denne videoen er ikke tilgjengelig i dette landet.",
+"Ez a videó privát.": "Denne videoen er privat.",
+"Ez a videó csak előfizetéssel nézhető.": "Denne videoen krever abonnement.",
+"A YouTube most ellenőrzést kér (robot-szűrő). Próbáld újra kicsit később.": "YouTube ber om bekreftelse (robotfilter). Prøv igjen litt senere.",
+"Ez a videó nem érhető el.": "Denne videoen er ikke tilgjengelig.",
+"Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Kunne ikke starte videoen. Prøv igjen, eller velg en annen."
 }

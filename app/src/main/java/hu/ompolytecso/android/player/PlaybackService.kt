@@ -142,7 +142,7 @@ class PlaybackService : MediaSessionService() {
                 executor.execute {
                     runCatching { resolveItem(req) }.onSuccess { fresh ->
                         mainHandler.post { player.setMediaItem(fresh); player.prepare(); player.play() }
-                    }
+                    }.onFailure { e -> mainHandler.post { Notice.show(streamFailMessage(e)) } }
                 }
                 return true
             }
@@ -187,7 +187,16 @@ class PlaybackService : MediaSessionService() {
                     controller: MediaSession.ControllerInfo,
                     mediaItems: MutableList<MediaItem>
                 ): ListenableFuture<MutableList<MediaItem>> =
-                    executor.submit(Callable { mediaItems.map { resolveItem(it) }.toMutableList() })
+                    executor.submit(Callable {
+                        try {
+                            mediaItems.map { resolveItem(it) }.toMutableList()
+                        } catch (e: Exception) {
+                            // Eddig itt csendben elveszett a hiba: a gomb "nem reagalt semmit"
+                            android.util.Log.w("PlaybackService", "Stream inditasa sikertelen", e)
+                            mainHandler.post { Notice.show(streamFailMessage(e)) }
+                            throw e
+                        }
+                    })
             })
             .build()
     }
@@ -227,8 +236,8 @@ class PlaybackService : MediaSessionService() {
                         player.play()
                     }
                 }
-                .onFailure {
-                    mainHandler.post { Notice.show(tr("A stream megszakadt – nyomd meg újra a lejátszást.")) }
+                .onFailure { e ->
+                    mainHandler.post { Notice.show(unplayable(e) ?: tr("A stream megszakadt – nyomd meg újra a lejátszást.")) }
                 }
         }
         return true
@@ -244,12 +253,18 @@ class PlaybackService : MediaSessionService() {
                 .setMediaMetadata(item.mediaMetadata)
                 .build()
         }
-        val streams = YouTubeRepository.resolve(url, Settings.current.streamMaxHeight)
-        val videoUrl = if (mode == MODE_VIDEO) streams.videoOnly?.content else null
+        // Egy ujraprobalas: a YouTube-kinyeres neha egyszeri hibat ad
+        val streams = try {
+            YouTubeRepository.resolvePlayback(url, Settings.current.streamMaxHeight, mode == MODE_VIDEO)
+        } catch (e: Exception) {
+            if (unplayable(e) != null) throw e
+            Thread.sleep(800)
+            YouTubeRepository.resolvePlayback(url, Settings.current.streamMaxHeight, mode == MODE_VIDEO)
+        }
         return MediaItem.Builder()
             .setMediaId(item.mediaId)
-            .setUri(streams.audio.content)
-            .setTag(StreamTag(videoUrl))
+            .setUri(streams.audioUrl)
+            .setTag(StreamTag(streams.videoUrl))
             .setMediaMetadata(
                 MediaMetadata.Builder()
                     .setTitle(streams.title)
@@ -259,6 +274,27 @@ class PlaybackService : MediaSessionService() {
             )
             .build()
     }
+
+    /** Olyan YouTube-hiba, amin az ujraprobalas sem segit: a felhasznalonak szolo ok, kulonben null. */
+    private fun unplayable(e: Throwable): String? {
+        var t: Throwable? = e
+        while (t != null) {
+            when (t.javaClass.simpleName) {
+                "AgeRestrictedContentException" -> return tr("Ez a videó korhatáros, bejelentkezés nélkül nem játszható le.")
+                "GeographicRestrictionException" -> return tr("Ez a videó ebben az országban nem érhető el.")
+                "PrivateContentException" -> return tr("Ez a videó privát.")
+                "PaidContentException", "YoutubeMusicPremiumContentException" -> return tr("Ez a videó csak előfizetéssel nézhető.")
+                "SignInConfirmNotBotException", "ReCaptchaException" -> return tr("A YouTube most ellenőrzést kér (robot-szűrő). Próbáld újra kicsit később.")
+                "ContentNotAvailableException" -> return tr("Ez a videó nem érhető el.")
+            }
+            t = t.cause
+        }
+        return null
+    }
+
+    /** A Stream gomb hibaja: soha ne maradjon csendben. */
+    private fun streamFailMessage(e: Throwable): String =
+        unplayable(e) ?: tr("Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.")
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
