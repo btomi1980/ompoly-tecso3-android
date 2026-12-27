@@ -133,6 +133,18 @@ object YouTubeRepository {
         val (src, first) = newPipe(url)
         if (src != null) viaNewPipe(src)?.let { return it }
         hu.ompolytecso.android.player.StreamLoading.backup(url)
+        // A NewPipe mar jelezte, hogy korhatáros, es van bejelentkezes: egybol a sutivel
+        // (a suti nelkuli yt-dlp-probalkozas ugyis elbukna, csak 10-20 mp-et veszitenenk)
+        if (isNewPipeAge(first) && YouTubeAuth.loggedIn.value) {
+            try {
+                return YouTubeAuth.withCookieFile { viaYtDlp(it) } ?: throw YouTubeAuth.LoginFailedException(first)
+            } catch (le: YouTubeAuth.LoginFailedException) {
+                throw le
+            } catch (e2: Exception) {
+                android.util.Log.w("YouTubeRepository", "yt-dlp bejelentkezve sem sikerult", e2)
+                throw YouTubeAuth.LoginFailedException(e2)
+            }
+        }
         try {
             return viaYtDlp(null)
         } catch (e: Exception) {
