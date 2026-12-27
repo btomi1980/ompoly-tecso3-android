@@ -90,21 +90,26 @@ object YtDlp {
     }
 
     /** Videoadatok (formatumokkal). Hibanal frissit (orankent legfeljebb egyszer) es ujraprobal. Blokkolo. */
-    fun info(url: String, cookies: java.io.File? = null): VideoInfo {
+    /** [format]: a yt-dlp formatumvalasztasa (-f), pl. "bv[height<=720]+ba/b". */
+    fun info(url: String, cookies: java.io.File? = null, format: String? = null): VideoInfo {
         ensure()
         return try {
-            fetch(url, cookies)
+            fetch(url, cookies, format)
         } catch (e: Exception) {
-            if (isAgeRestricted(e)) throw e                 // frissites ezen nem segit
+            if (isAgeRestricted(e) || isFormatMissing(e)) throw e    // frissites ezen nem segit
             Log.w(TAG, "yt-dlp hiba, frissites es ujraprobalas", e)
-            if (update(minGapMs = 60 * 60 * 1000L)) fetch(url, cookies) else throw e
+            if (update(minGapMs = 60 * 60 * 1000L)) fetch(url, cookies, format) else throw e
         }
     }
 
-    private fun fetch(url: String, cookies: java.io.File?): VideoInfo {
+    private fun isFormatMissing(e: Throwable) =
+        generateSequence(e) { it.cause }.any { "requested format is not available" in (it.message?.lowercase() ?: "") }
+
+    private fun fetch(url: String, cookies: java.io.File?, format: String?): VideoInfo {
         val r = YoutubeDLRequest(url)
         r.addOption("--no-playlist")
         r.addOption("--no-warnings")
+        if (format != null) r.addOption("-f", format)
         if (cookies != null) r.addOption("--cookies", cookies.absolutePath)
         return YoutubeDL.getInstance().getInfo(r)
     }
