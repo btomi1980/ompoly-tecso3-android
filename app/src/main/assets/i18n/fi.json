@@ -351,5 +351,7 @@
 "Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Videon käynnistys epäonnistui. Yritä uudelleen tai valitse toinen.",
 "Tartalék motor: {0}": "Varamoottori: {0}",
 "első használatkor": "ensimmäisellä käyttökerralla",
-"automatikusan frissül": "päivittyy automaattisesti"
+"automatikusan frissül": "päivittyy automaattisesti",
+"Betöltés… kérlek várj": "Ladataan… odota",
+"Más úton töltöm be – ez akár 20 másodperc is lehet, kérlek várj…": "Ladataan toista kautta – tämä voi kestää jopa 20 sekuntia, odota…"
 }

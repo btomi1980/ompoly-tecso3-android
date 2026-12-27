@@ -351,5 +351,7 @@
 "Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Video nije mogao da se pokrene. Pokušaj ponovo ili izaberi drugi.",
 "Tartalék motor: {0}": "Rezervni pogon: {0}",
 "első használatkor": "pri prvoj upotrebi",
-"automatikusan frissül": "ažurira se automatski"
+"automatikusan frissül": "ažurira se automatski",
+"Betöltés… kérlek várj": "Učitavanje… sačekaj",
+"Más úton töltöm be – ez akár 20 másodperc is lehet, kérlek várj…": "Učitavam drugim putem – to može trajati do 20 sekundi, sačekaj…"
 }

@@ -127,6 +127,7 @@ object YouTubeRepository {
             if (src.playable) return src
             null
         } catch (e: Exception) { e }
+        hu.ompolytecso.android.player.StreamLoading.backup(url)
         return try {
             fromYtDlp(url).also { if (!it.playable) error("Nem talalhato lejatszhato hangsav") }
         } catch (e: Exception) {

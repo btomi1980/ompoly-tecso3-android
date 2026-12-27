@@ -351,5 +351,7 @@
 "Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Couldn't start this video. Try again, or pick another one.",
 "Tartalék motor: {0}": "Backup engine: {0}",
 "első használatkor": "on first use",
-"automatikusan frissül": "updates automatically"
+"automatikusan frissül": "updates automatically",
+"Betöltés… kérlek várj": "Loading… please wait",
+"Más úton töltöm be – ez akár 20 másodperc is lehet, kérlek várj…": "Loading another way – this can take up to 20 seconds, please wait…"
 }

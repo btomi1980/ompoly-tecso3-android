@@ -351,5 +351,7 @@
 "Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Видеото не можа да се стартира. Опитайте отново или изберете друго.",
 "Tartalék motor: {0}": "Резервен двигател: {0}",
 "első használatkor": "при първо използване",
-"automatikusan frissül": "обновява се автоматично"
+"automatikusan frissül": "обновява се автоматично",
+"Betöltés… kérlek várj": "Зареждане… моля, изчакайте",
+"Más úton töltöm be – ez akár 20 másodperc is lehet, kérlek várj…": "Зареждам по друг начин – може да отнеме до 20 секунди, моля, изчакайте…"
 }

@@ -42,6 +42,19 @@ class PlaybackService : MediaSessionService() {
     private val executor = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
     private val mainHandler = Handler(Looper.getMainLooper())
     // Stream-akadas kezelese: friss link kerese es folytatas ugyanonnan (lasd recover)
+    // Az utolso ismert lejatszasi pozicio (masodpercenkent), a hiba utani folytatashoz
+    private var lastPos = 0L
+    private var lastPosId: String? = null
+    private val positionTick = object : Runnable {
+        override fun run() {
+            val p = exo
+            if (p.isPlaying) {
+                lastPos = p.currentPosition
+                lastPosId = p.currentMediaItem?.mediaId
+                mainHandler.postDelayed(this, 1000)
+            }
+        }
+    }
     private var recoverMediaId: String? = null
     private var recoverCount = 0
     private var recoverPosition = 0L
@@ -81,6 +94,7 @@ class PlaybackService : MediaSessionService() {
             }
 
             override fun onPlaybackStateChanged(state: Int) {
+                if (state == Player.STATE_READY) StreamLoading.done()
                 // Akadasfigyelo: ha a lejatszas 12 mp-nel tovabb tolt, friss linket kerunk
                 stallCheck?.let { mainHandler.removeCallbacks(it) }
                 stallCheck = null
@@ -100,6 +114,8 @@ class PlaybackService : MediaSessionService() {
                 // Zene alatt nemitjuk a tobbi app ertesitesi hangjat (ha be van kapcsolva).
                 // Megalláskor par masodperc turelem, hogy szamvaltasnal ne kapcsolgasson.
                 mainHandler.removeCallbacks(quietOff)
+                mainHandler.removeCallbacks(positionTick)
+                if (isPlaying) mainHandler.post(positionTick)
                 if (isPlaying) QuietMode.set(this@PlaybackService, true)
                 else mainHandler.postDelayed(quietOff, 3000)
             }
@@ -139,10 +155,11 @@ class PlaybackService : MediaSessionService() {
                 if (mode == MODE_FILE_AUDIO || mode == MODE_FILE_VIDEO) return false
                 val next = StreamQueue.neighbour(url, dir) ?: return false
                 val req = MediaItem.Builder().setMediaId(mediaId(mode, next)).build()
+                StreamLoading.start(next, "")
                 executor.execute {
                     runCatching { resolveItem(req) }.onSuccess { fresh ->
                         mainHandler.post { player.setMediaItem(fresh); player.prepare(); player.play() }
-                    }.onFailure { e -> mainHandler.post { Notice.show(streamFailMessage(e)) } }
+                    }.onFailure { e -> mainHandler.post { StreamLoading.done(next); Notice.show(streamFailMessage(e)) } }
                 }
                 return true
             }
@@ -173,6 +190,7 @@ class PlaybackService : MediaSessionService() {
                 ): ListenableFuture<androidx.media3.session.SessionResult> {
                     if (customCommand.customAction == CMD_CLOSE) {
                         // X: leallitas, az ertesites eltunik
+                        StreamLoading.done()
                         player.stop()
                         player.clearMediaItems()
                         stopSelf()
@@ -193,7 +211,7 @@ class PlaybackService : MediaSessionService() {
                         } catch (e: Exception) {
                             // Eddig itt csendben elveszett a hiba: a gomb "nem reagalt semmit"
                             android.util.Log.w("PlaybackService", "Stream inditasa sikertelen", e)
-                            mainHandler.post { Notice.show(streamFailMessage(e)) }
+                            mainHandler.post { StreamLoading.done(); Notice.show(streamFailMessage(e)) }
                             throw e
                         }
                     })
@@ -212,7 +230,8 @@ class PlaybackService : MediaSessionService() {
         val item = player.currentMediaItem ?: return false
         val (mode, _) = parseMediaId(item.mediaId)
         if (mode == MODE_FILE_AUDIO || mode == MODE_FILE_VIDEO) return false
-        val position = player.currentPosition
+        // Hiba utan a jelentett pozicio neha 0: ilyenkor az utolso ismert helyrol folytatjuk
+        val position = if (player.currentPosition < 1000 && lastPosId == item.mediaId) lastPos else player.currentPosition
         if (manual || item.mediaId != recoverMediaId || position - recoverPosition > 30_000) {
             recoverMediaId = item.mediaId
             recoverCount = 0
@@ -224,6 +243,8 @@ class PlaybackService : MediaSessionService() {
         recoverCount++
         recoverPosition = position
         Notice.show(tr("Akadozik a YouTube-stream – újrakapcsolódás…"))
+        android.util.Log.i("PlaybackService", "Ujrakapcsolodas: ${item.mediaId} @ $position ms (${player.playerError?.errorCodeName})")
+        StreamLoading.start(parseMediaId(item.mediaId).second, item.mediaMetadata.title?.toString() ?: "")
         val index = player.currentMediaItemIndex
         executor.execute {
             runCatching { resolveItem(item) }
@@ -237,7 +258,7 @@ class PlaybackService : MediaSessionService() {
                     }
                 }
                 .onFailure { e ->
-                    mainHandler.post { Notice.show(unplayable(e) ?: tr("A stream megszakadt – nyomd meg újra a lejátszást.")) }
+                    mainHandler.post { StreamLoading.done(); Notice.show(unplayable(e) ?: tr("A stream megszakadt – nyomd meg újra a lejátszást.")) }
                 }
         }
         return true

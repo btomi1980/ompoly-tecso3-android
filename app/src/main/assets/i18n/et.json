@@ -351,5 +351,7 @@
 "Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Seda videot ei õnnestunud käivitada. Proovi uuesti või vali mõni teine.",
 "Tartalék motor: {0}": "Varumootor: {0}",
 "első használatkor": "esmakasutusel",
-"automatikusan frissül": "uueneb automaatselt"
+"automatikusan frissül": "uueneb automaatselt",
+"Betöltés… kérlek várj": "Laadimine… palun oota",
+"Más úton töltöm be – ez akár 20 másodperc is lehet, kérlek várj…": "Laadin teist teed pidi – see võib võtta kuni 20 sekundit, palun oota…"
 }

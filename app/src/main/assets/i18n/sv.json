@@ -351,5 +351,7 @@
 "Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Det gick inte att starta videon. Försök igen eller välj en annan.",
 "Tartalék motor: {0}": "Reservmotor: {0}",
 "első használatkor": "vid första användning",
-"automatikusan frissül": "uppdateras automatiskt"
+"automatikusan frissül": "uppdateras automatiskt",
+"Betöltés… kérlek várj": "Laddar… vänta",
+"Más úton töltöm be – ez akár 20 másodperc is lehet, kérlek várj…": "Laddar på annat sätt – det kan ta upp till 20 sekunder, vänta…"
 }

@@ -255,8 +255,12 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
             Spacer(Modifier.height(10.dp))
             val conf = androidx.compose.ui.platform.LocalConfiguration.current
             val landscape = conf.screenWidthDp > conf.screenHeightDp
-            val hasPlayer = controller != null && now.url != null
-            val closePlayer = { controller?.stop(); controller?.clearMediaItems(); Unit }
+            val loading by hu.ompolytecso.android.player.StreamLoading.state.collectAsState()
+            val hasPlayer = controller != null && (now.url != null || loading != null)
+            val closePlayer = {
+                hu.ompolytecso.android.player.StreamLoading.done()
+                controller?.stop(); controller?.clearMediaItems(); Unit
+            }
             MainBody(
                 landscape = landscape,
                 layout = settingsNow.landscapeLayout,
@@ -264,7 +268,7 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
                 playerHeader = { m -> PlayerHeaderCard(closePlayer, m) },
                 player = { showHeader, area ->
                     if (controller != null) PlayerPanel(
-                        controller, now, showHeader, area,
+                        controller, now, loading, showHeader, area,
                         release = showFull, onFullscreen = { fullscreen = true }, onClose = closePlayer
                     )
                 }
@@ -496,12 +500,15 @@ private fun ProgressRing(progress: Float?, label: String?, color: Color = Ompoly
 @OptIn(UnstableApi::class)
 @Composable
 private fun PlayerPanel(
-    controller: MediaController, now: NowPlaying, showHeader: Boolean, area: PlayerArea,
+    controller: MediaController, now: NowPlaying, loading: hu.ompolytecso.android.player.StreamLoading.State?,
+    showHeader: Boolean, area: PlayerArea,
     release: Boolean, onFullscreen: () -> Unit, onClose: () -> Unit
 ) {
-    PlayerCard(now.title, now.isVideo, showHeader, area, onClose) { mod ->
+    val title = loading?.title?.takeIf { it.isNotBlank() } ?: now.title
+    PlayerCard(title, now.isVideo || loading != null, showHeader, area, onClose) { mod ->
+      Box(mod) {
         AndroidView(
-            modifier = mod,
+            modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
                 PlayerView(ctx).apply {
                     setShowNextButton(false)
@@ -515,6 +522,33 @@ private fun PlayerPanel(
                 v.setFullscreenButtonState(false)
             },
             onRelease = { it.player = null }
+        )
+        if (loading != null) LoadingOverlay(loading)
+      }
+    }
+}
+
+/** Betoltes kozben: a szam cime es hogy dolgozunk (a tartalek motornal tovabb tart). */
+@Composable
+private fun LoadingOverlay(state: hu.ompolytecso.android.player.StreamLoading.State) {
+    Column(
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.82f)).padding(16.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        CircularProgressIndicator(color = OmpolyColors.Accent, strokeWidth = 3.dp, modifier = Modifier.size(34.dp))
+        Spacer(Modifier.height(12.dp))
+        if (state.title.isNotBlank()) Text(
+            state.title, color = OmpolyColors.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+            maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            if (state.backup) tr("Más úton töltöm be – ez akár 20 másodperc is lehet, kérlek várj…")
+            else tr("Betöltés… kérlek várj"),
+            color = OmpolyColors.Muted, fontSize = 12.sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
     }
 }
@@ -762,6 +796,7 @@ internal fun ResultCard(
     fun play() {
         val c = controller ?: return
         hu.ompolytecso.android.player.StreamQueue.urls = queue.map { it.url }
+        hu.ompolytecso.android.player.StreamLoading.start(hit.url, hit.title)
         c.setMediaItem(MediaItem.Builder().setMediaId(PlaybackService.mediaId(PlaybackService.MODE_VIDEO, hit.url)).build())
         c.prepare()
         c.play()

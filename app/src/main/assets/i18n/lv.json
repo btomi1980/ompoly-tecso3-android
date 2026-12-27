@@ -351,5 +351,7 @@
 "Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.": "Šo video neizdevās palaist. Mēģini vēlreiz vai izvēlies citu.",
 "Tartalék motor: {0}": "Rezerves dzinējs: {0}",
 "első használatkor": "pirmajā lietošanas reizē",
-"automatikusan frissül": "atjauninās automātiski"
+"automatikusan frissül": "atjauninās automātiski",
+"Betöltés… kérlek várj": "Ielādē… lūdzu, uzgaidi",
+"Más úton töltöm be – ez akár 20 másodperc is lehet, kérlek várj…": "Ielādēju citā veidā – tas var aizņemt līdz 20 sekundēm, lūdzu, uzgaidi…"
 }
