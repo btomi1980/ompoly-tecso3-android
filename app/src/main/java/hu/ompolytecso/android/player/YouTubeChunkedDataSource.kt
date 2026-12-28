@@ -31,6 +31,7 @@ class YouTubeChunkedDataSource(
     private var chunkOpen = false
     private var chunkEnd = 0L
     private var requestNo = 0
+    private var transferring = false              // transferStarted() utan, transferEnded()-ig
 
     override fun open(dataSpec: DataSpec): Long {
         uri = dataSpec.uri
@@ -54,6 +55,7 @@ class YouTubeChunkedDataSource(
         }
         openChunk()
         transferStarted(dataSpec)
+        transferring = true
         return if (end != C.LENGTH_UNSET.toLong()) end - position else C.LENGTH_UNSET.toLong()
     }
 
@@ -92,6 +94,7 @@ class YouTubeChunkedDataSource(
         delegate?.responseHeaders ?: http.responseHeaders
 
     override fun close() {
+        uri = null
         delegate?.let {
             delegate = null
             it.close()
@@ -101,8 +104,12 @@ class YouTubeChunkedDataSource(
             chunkOpen = false
             http.close()
         }
-        if (uri != null) transferEnded()
-        uri = null
+        // Csak a sajat (darabolt) atvitelnel, es csak egyszer: a HLS-darabok a fallback-en mennek,
+        // es a lejatszo tobbszor is hivhatja a close()-t (ez okozta a NullPointerExceptiont)
+        if (transferring) {
+            transferring = false
+            transferEnded()
+        }
     }
 
     class Factory(
