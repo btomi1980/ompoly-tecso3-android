@@ -828,7 +828,13 @@ internal fun ResultCard(
             .padding(8.dp)
     ) {
         Row(verticalAlignment = Alignment.Top) {
-            Box {
+            // A belyegkepre koppintva ugyanaz tortenik, mint a Stream gombra: indul a Lombkorona lejatszo
+            Box(
+                Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable(onClickLabel = tr("▶  Stream lejátszás")) { play() }
+                    .testTag("resultThumbnail")
+            ) {
                 AsyncImage(
                     model = hit.thumbnail,
                     contentDescription = null,
