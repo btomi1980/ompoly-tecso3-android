@@ -94,6 +94,12 @@ class PlaybackService : MediaSessionService() {
             }
 
             override fun onPlaybackStateChanged(state: Int) {
+                // Diagnosztika a hibajelenteshez: hol all a lejatszas es mennyi van elore betoltve
+                android.util.Log.i(
+                    "PlaybackService",
+                    "Allapot: " + when (state) { Player.STATE_BUFFERING -> "TOLTES"; Player.STATE_READY -> "KESZ"; Player.STATE_ENDED -> "VEGE"; else -> "URES" } +
+                        " @ ${exo.currentPosition / 1000}s, elore betoltve ${(exo.bufferedPosition - exo.currentPosition) / 1000}s"
+                )
                 if (state == Player.STATE_READY) StreamLoading.done()
                 // Akadasfigyelo: ha a lejatszas 12 mp-nel tovabb tolt, friss linket kerunk
                 stallCheck?.let { mainHandler.removeCallbacks(it) }

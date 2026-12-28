@@ -272,6 +272,10 @@ object YouTubeRepository {
                 .firstOrNull()
             // Videonal kep nelkul inkabb a yt-dlp (az talalhat kepet)
             if (video && videoOnly == null && src.videoOnly.isEmpty() && src.muxed.isEmpty()) return null
+            android.util.Log.i(
+                "YouTubeRepository",
+                "NewPipe valasztas: hang ${audio.format?.suffix} ${audio.averageBitrate}kbps, kep ${videoOnly?.let { "${it.height}p ${it.codec}" } ?: "nincs"}"
+            )
             return PlaybackStreams(src.title, src.uploader, src.thumbnail, audio.content, videoOnly?.content)
         }
         val muxed = src.muxed
