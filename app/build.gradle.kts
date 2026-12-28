@@ -88,6 +88,8 @@ dependencies {
     implementation("com.github.TeamNewPipe:NewPipeExtractor:$extractorVersion")
     // yt-dlp tartalek-motor (Python + yt-dlp + QuickJS); a yt-dlp szkript futas kozben frissul
     implementation("io.github.junkfood02.youtubedl-android:library:0.18.1")
+    // A yt-dlp JSON-valaszanak beolvasasa (a konyvtar maga is ezt hasznalja)
+    implementation("com.fasterxml.jackson.core:jackson-databind:2.11.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     // Lejatszas

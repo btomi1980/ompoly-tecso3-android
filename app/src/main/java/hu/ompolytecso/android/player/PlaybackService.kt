@@ -42,6 +42,10 @@ class PlaybackService : MediaSessionService() {
     private val executor = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
     private val mainHandler = Handler(Looper.getMainLooper())
     // Stream-akadas kezelese: friss link kerese es folytatas ugyanonnan (lasd recover)
+    // Videok, amelyeknel a NewPipe-linkeket a YouTube 3x is tiltotta: ezeknel (csak ebben a futasban)
+    // az ujrakapcsolodas mar a yt-dlp-vel megy
+    private val ytDlpOnly = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
     // Az utolso ismert lejatszasi pozicio (masodpercenkent), a hiba utani folytatashoz
     private var lastPos = 0L
     private var lastPosId: String? = null
@@ -243,19 +247,21 @@ class PlaybackService : MediaSessionService() {
             recoverMediaId = item.mediaId
             recoverCount = 0
         }
-        if (recoverCount >= 3) {
+        // 3x friss NewPipe-link; ha a YouTube tovabbra is tiltja (pl. 403), a 4. probalkozas a yt-dlp-vel
+        if (recoverCount >= 4) {
             Notice.show(tr("A stream megszakadt – nyomd meg újra a lejátszást."))
             offerReport(parseMediaId(item.mediaId).second, player.playerError)
             return false
         }
         recoverCount++
+        if (recoverCount == 4) ytDlpOnly += item.mediaId
         recoverPosition = position
         Notice.show(tr("Akadozik a YouTube-stream – újrakapcsolódás…"))
         android.util.Log.i("PlaybackService", "Ujrakapcsolodas: ${item.mediaId} @ $position ms (${player.playerError?.errorCodeName})")
         StreamLoading.start(parseMediaId(item.mediaId).second, item.mediaMetadata.title?.toString() ?: "")
         val index = player.currentMediaItemIndex
         executor.execute {
-            runCatching { resolveItem(item) }
+            runCatching { resolveItem(item, forceYtDlp = item.mediaId in ytDlpOnly) }
                 .onSuccess { fresh ->
                     mainHandler.post {
                         if (player.currentMediaItem?.mediaId != item.mediaId) return@post
@@ -273,7 +279,7 @@ class PlaybackService : MediaSessionService() {
         return true
     }
 
-    private fun resolveItem(item: MediaItem): MediaItem {
+    private fun resolveItem(item: MediaItem, forceYtDlp: Boolean = false): MediaItem {
         val (mode, url) = parseMediaId(item.mediaId)
         if (mode == MODE_FILE_AUDIO || mode == MODE_FILE_VIDEO) {
             // Letoltott fajl lejatszasa a Lombkorona lejatszoban
@@ -284,7 +290,7 @@ class PlaybackService : MediaSessionService() {
                 .build()
         }
         // A NewPipe utan szukseg eseten a yt-dlp is probalkozik (YouTubeRepository.load)
-        val streams = YouTubeRepository.resolvePlayback(url, Settings.current.streamMaxHeight, mode == MODE_VIDEO)
+        val streams = YouTubeRepository.resolvePlayback(url, Settings.current.streamMaxHeight, mode == MODE_VIDEO, forceYtDlp)
         return MediaItem.Builder()
             .setMediaId(item.mediaId)
             .setUri(streams.audioUrl)

@@ -129,8 +129,10 @@ object YouTubeRepository {
      * felhasznalo bejelentkezett, a yt-dlp meg egyszer a sutivel. Ha semmi sem sikerul, a NewPipe
      * eredeti hibaja megy tovabb (abbol latszik az ok: korhataros, privat stb.).
      */
-    private fun <T : Any> withFallback(url: String, viaNewPipe: (Source) -> T?, viaYtDlp: (java.io.File?) -> T): T {
-        val (src, first) = newPipe(url)
+    private fun <T : Any> withFallback(
+        url: String, viaNewPipe: (Source) -> T?, viaYtDlp: (java.io.File?) -> T, skipNewPipe: Boolean = false
+    ): T {
+        val (src, first) = if (skipNewPipe) null to null else newPipe(url)
         if (src != null) viaNewPipe(src)?.let { return it }
         hu.ompolytecso.android.player.StreamLoading.backup(url)
         // A NewPipe mar jelezte, hogy korhatáros, es van bejelentkezes: egybol a sutivel
@@ -288,8 +290,11 @@ object YouTubeRepository {
      * Stream-lejatszashoz. Ha nincs kulon (progressziv) hangsav, a hangot is tartalmazo
      * egybesutott videot jatssza. Blokkolo: hatter-szalrol.
      */
-    fun resolvePlayback(url: String, maxVideoHeight: Int, video: Boolean): PlaybackStreams =
-        withFallback(url, { playbackFromSource(it, maxVideoHeight, video) }) { c -> ytPlayback(url, c, maxVideoHeight, video) }
+    fun resolvePlayback(url: String, maxVideoHeight: Int, video: Boolean, forceYtDlp: Boolean = false): PlaybackStreams =
+        withFallback(
+            url, { playbackFromSource(it, maxVideoHeight, video) }, { c -> ytPlayback(url, c, maxVideoHeight, video) },
+            skipNewPipe = forceYtDlp
+        )
 
     /** Letolteshez es a DJ-hez. Blokkolo hivas: hatter-szalrol hivando. */
     fun resolve(url: String, maxVideoHeight: Int = 1080): ResolvedStreams =

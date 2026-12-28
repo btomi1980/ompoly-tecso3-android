@@ -52,7 +52,9 @@ object YtDlp {
     @Synchronized
     private fun ensure() {
         if (ready) return
+        val t0 = System.currentTimeMillis()
         YoutubeDL.getInstance().init(app)
+        Log.i(TAG, "yt-dlp inditas: ${(System.currentTimeMillis() - t0) / 100 / 10.0} mp")
         ready = true
         if (_version.value == null) readVersion()
     }
@@ -105,13 +107,41 @@ object YtDlp {
     private fun isFormatMissing(e: Throwable) =
         generateSequence(e) { it.cause }.any { "requested format is not available" in (it.message?.lowercase() ?: "") }
 
+    /**
+     * Tartos gyorsitotar: a YouTube lejatszokodja es a JavaScript-feladvany megoldasa megmarad a
+     * kovetkezo lekereshez (a konyvtar e nelkul --no-cache-dir-rel futtat, igy mindig elolrol kezdene).
+     */
+    private fun cacheDir() = java.io.File(app.filesDir, "yt-dlp-cache").apply { mkdirs() }
+
     private fun fetch(url: String, cookies: java.io.File?, format: String?): VideoInfo {
         val r = YoutubeDLRequest(url)
         r.addOption("--no-playlist")
-        r.addOption("--no-warnings")
+        r.addOption("--cache-dir", cacheDir().absolutePath)
+        r.addOption("-v")                                    // reszletes naplo a meresehez
         if (format != null) r.addOption("-f", format)
         if (cookies != null) r.addOption("--cookies", cookies.absolutePath)
-        return YoutubeDL.getInstance().getInfo(r)
+        r.addOption("--dump-json")
+        val t0 = System.currentTimeMillis()
+        val resp = try {
+            YoutubeDL.getInstance().execute(r, null, null)
+        } catch (e: Exception) {
+            Log.i(TAG, "yt-dlp lekeres SIKERTELEN: ${(System.currentTimeMillis() - t0) / 100 / 10.0} mp (bejelentkezve: ${if (cookies != null) "igen" else "nem"})")
+            logVerbose(e.message ?: "")
+            throw e
+        }
+        Log.i(TAG, "yt-dlp lekeres: ${(System.currentTimeMillis() - t0) / 100 / 10.0} mp (bejelentkezve: ${if (cookies != null) "igen" else "nem"})")
+        logVerbose(resp.err)
+        return YoutubeDL.getInstance().objectMapper.readValue(resp.out, VideoInfo::class.java)
+            ?: error("yt-dlp: ures valasz")
+    }
+
+    /** A yt-dlp reszletes naplojanak vege a sajat naplonkba (sutik, fejlecek nelkul). */
+    private fun logVerbose(text: String) {
+        text.lineSequence()
+            .filter { it.isNotBlank() }
+            .filterNot { l -> val x = l.lowercase(); "cookie:" in x || "authorization" in x || "sapisid" in x }
+            .toList().takeLast(60)
+            .forEach { Log.i(TAG, "  ${it.take(300)}") }
     }
 
     /** A yt-dlp hibaszovegebol: korhatáros videó (bejelentkezes kell). */
