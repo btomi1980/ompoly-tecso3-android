@@ -298,7 +298,7 @@ object YouTubeRepository {
 
     /** Letolteshez es a DJ-hez. Blokkolo hivas: hatter-szalrol hivando. */
     fun resolve(url: String, maxVideoHeight: Int = 1080): ResolvedStreams =
-        withFallback(url, { src -> resolvedFromSource(src, maxVideoHeight) }) { c -> ytResolved(url, c, maxVideoHeight) }
+        withFallback(url, { src -> resolvedFromSource(src, maxVideoHeight) }, { c -> ytResolved(url, c, maxVideoHeight) })
 
     private fun resolvedFromSource(src: Source, maxVideoHeight: Int): ResolvedStreams? {
         val audio = pickAudio(src) ?: return null
