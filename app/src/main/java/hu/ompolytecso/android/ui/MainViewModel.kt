@@ -48,7 +48,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     .onFailure {
                         _state.value = _state.value.copy(
                             loading = false,
-                            error = tr("Ez a YouTube-link nem nyitható meg: {0}", it.message ?: it.javaClass.simpleName)
+                            error = if (hu.ompolytecso.android.data.NoInternet.isCause(it)) hu.ompolytecso.android.data.NoInternet.message()
+                                else tr("Ez a YouTube-link nem nyitható meg: {0}", it.message ?: it.javaClass.simpleName)
                         )
                     }
             }
@@ -60,7 +61,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 .onFailure {
                     _state.value = _state.value.copy(
                         loading = false,
-                        error = tr("Hiba a keresésben: {0}", it.message ?: it.javaClass.simpleName)
+                        error = if (hu.ompolytecso.android.data.NoInternet.isCause(it)) hu.ompolytecso.android.data.NoInternet.message()
+                        else tr("Hiba a keresésben: {0}", it.message ?: it.javaClass.simpleName)
                     )
                 }
         }

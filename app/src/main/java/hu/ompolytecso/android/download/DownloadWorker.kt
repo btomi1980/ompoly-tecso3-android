@@ -166,6 +166,7 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         } catch (e: IOException) {
             // Halozati hiba: rovid varakozas utan ott folytatja, ahol abbamaradt
             if (runAttemptCount < 5) Result.retry()
+            else if (hu.ompolytecso.android.data.NoInternet.isCause(e)) { hu.ompolytecso.android.data.NoInternet.show(); fail(tr("Nincs internetkapcsolat")) }
             else { offerReport(url, e); fail(e.message ?: tr("Hálózati hiba")) }
         } catch (e: Exception) {
             offerReport(url, e)
@@ -377,6 +378,8 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         private const val CHUNK = 5L * 1024 * 1024
 
         fun enqueue(ctx: Context, url: String, title: String, mode: String) {
+            // Net nelkul a letoltes sorban var; errol szolunk
+            if (!hu.ompolytecso.android.data.NoInternet.connected()) hu.ompolytecso.android.data.NoInternet.show()
             val req = OneTimeWorkRequestBuilder<DownloadWorker>()
                 .setInputData(workDataOf(KEY_URL to url, KEY_MODE to mode, KEY_TITLE to title))
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())

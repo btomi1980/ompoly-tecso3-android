@@ -385,5 +385,7 @@
 "A YouTube-fiókoddal bejelentkezve elindul (a fióknak nagykorúnak kell lennie).": "Zagnal se bo, ko se prijaviš s svojim računom YouTube (račun mora biti polnoleten).",
 "Bejelentkezés": "Prijava",
 "Bejelentkezve – a korhatáros videók is elindulnak.": "Prijavljen – zaženejo se tudi videi s starostno omejitvijo.",
-"A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.": "YouTube ga ni dovolil niti po prijavi: račun ni potrjen kot polnoleten ali je prijava potekla. Znova se prijavi v Nastavitvah."
+"A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.": "YouTube ga ni dovolil niti po prijavi: račun ni potrjen kot polnoleten ali je prijava potekla. Znova se prijavi v Nastavitvah.",
+"Nincs internetkapcsolat": "Ni internetne povezave",
+"Az app nem éri el az internetet. Ellenőrizd a Wi-Fi-t vagy a mobilnetet, aztán próbáld újra.": "Aplikacija ne more dostopati do interneta. Preveri Wi-Fi ali mobilne podatke in poskusi znova."
 }

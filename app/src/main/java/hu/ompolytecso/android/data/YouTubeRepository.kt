@@ -134,6 +134,8 @@ object YouTubeRepository {
     ): T {
         val (src, first) = if (skipNewPipe) null to null else newPipe(url)
         if (src != null) viaNewPipe(src)?.let { return it }
+        // Net nelkul a yt-dlp is csak idot veszitene
+        if (NoInternet.isCause(first)) throw NoInternet.OfflineException(first)
         hu.ompolytecso.android.player.StreamLoading.backup(url)
         // A NewPipe mar jelezte, hogy korhatáros, es van bejelentkezes: egybol a sutivel
         // (a suti nelkuli yt-dlp-probalkozas ugyis elbukna, csak 10-20 mp-et veszitenenk)

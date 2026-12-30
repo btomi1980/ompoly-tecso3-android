@@ -322,6 +322,7 @@ fun MainScreen(vm: MainViewModel, controller: MediaController?) {
         )
         update?.let { UpdateDialog(it) { update = null } }
         ReportHost.open?.let { r -> ReportDialog(r) { ReportHost.open = null } }
+        NoInternetCard(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 80.dp, start = 16.dp, end = 16.dp))
         if (LoginHost.open) YouTubeLoginScreen { LoginHost.open = false }
         crash?.let { text ->
             CrashDialog(text) {
@@ -607,6 +608,7 @@ private fun FullscreenVideo(controller: MediaController, lockLandscape: Boolean,
                 },
                 onRelease = { it.player = null }
             )
+            NoInternetCard(Modifier.align(Alignment.Center).padding(24.dp))
             if (controls) Icon(
                 Icons.Filled.Close, tr("Bezárás"), tint = Color.White,
                 modifier = Modifier

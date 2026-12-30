@@ -385,5 +385,7 @@
 "A YouTube-fiókoddal bejelentkezve elindul (a fióknak nagykorúnak kell lennie).": "Den spilles av når du logger inn med YouTube-kontoen din (kontoen må være myndig).",
 "Bejelentkezés": "Logg inn",
 "Bejelentkezve – a korhatáros videók is elindulnak.": "Logget inn – aldersbegrensede videoer spilles også.",
-"A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.": "YouTube tillot det ikke selv med innlogging: kontoen er ikke bekreftet som myndig, eller innloggingen har utløpt. Logg inn på nytt i Innstillinger."
+"A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.": "YouTube tillot det ikke selv med innlogging: kontoen er ikke bekreftet som myndig, eller innloggingen har utløpt. Logg inn på nytt i Innstillinger.",
+"Nincs internetkapcsolat": "Ingen internettforbindelse",
+"Az app nem éri el az internetet. Ellenőrizd a Wi-Fi-t vagy a mobilnetet, aztán próbáld újra.": "Appen når ikke internett. Sjekk Wi-Fi eller mobildata, og prøv igjen."
 }

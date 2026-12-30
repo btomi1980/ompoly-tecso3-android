@@ -385,5 +385,7 @@
 "A YouTube-fiókoddal bejelentkezve elindul (a fióknak nagykorúnak kell lennie).": "Tas sāksies, kad pieteiksies ar savu YouTube kontu (kontam jābūt pilngadīgam).",
 "Bejelentkezés": "Pieteikties",
 "Bejelentkezve – a korhatáros videók is elindulnak.": "Pieteicies – sāksies arī video ar vecuma ierobežojumu.",
-"A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.": "YouTube to neatļāva arī pēc pieteikšanās: konts nav apstiprināts kā pilngadīgs vai pieteikšanās beigusies. Piesakies vēlreiz iestatījumos."
+"A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.": "YouTube to neatļāva arī pēc pieteikšanās: konts nav apstiprināts kā pilngadīgs vai pieteikšanās beigusies. Piesakies vēlreiz iestatījumos.",
+"Nincs internetkapcsolat": "Nav interneta savienojuma",
+"Az app nem éri el az internetet. Ellenőrizd a Wi-Fi-t vagy a mobilnetet, aztán próbáld újra.": "Lietotne nevar piekļūt internetam. Pārbaudi Wi-Fi vai mobilos datus un mēģini vēlreiz."
 }

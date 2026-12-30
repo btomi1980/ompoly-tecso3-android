@@ -379,7 +379,8 @@ object DjEngine {
                 t.stage = tr("Kész")
             } catch (e: Exception) {
                 t.state = DjState.ERROR
-                t.error = e.message ?: e.javaClass.simpleName
+                t.error = if (hu.ompolytecso.android.data.NoInternet.isCause(e)) tr("Nincs internetkapcsolat").also { hu.ompolytecso.android.data.NoInternet.show() }
+                else e.message ?: e.javaClass.simpleName
             }
         }
     }

@@ -26,6 +26,7 @@ import com.google.common.util.concurrent.MoreExecutors
 import hu.ompolytecso.android.data.OkHttpDownloader
 import hu.ompolytecso.android.data.Settings
 import hu.ompolytecso.android.quiet.QuietMode
+import hu.ompolytecso.android.data.NoInternet
 import hu.ompolytecso.android.data.YouTubeRepository
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
@@ -104,7 +105,7 @@ class PlaybackService : MediaSessionService() {
                     "Allapot: " + when (state) { Player.STATE_BUFFERING -> "TOLTES"; Player.STATE_READY -> "KESZ"; Player.STATE_ENDED -> "VEGE"; else -> "URES" } +
                         " @ ${exo.currentPosition / 1000}s, elore betoltve ${(exo.bufferedPosition - exo.currentPosition) / 1000}s"
                 )
-                if (state == Player.STATE_READY) StreamLoading.done()
+                if (state == Player.STATE_READY) { StreamLoading.done(); if (player.playWhenReady) NoInternet.hide() }
                 // Akadasfigyelo: ha a lejatszas 12 mp-nel tovabb tolt, friss linket kerunk
                 stallCheck?.let { mainHandler.removeCallbacks(it) }
                 stallCheck = null
@@ -169,7 +170,7 @@ class PlaybackService : MediaSessionService() {
                 executor.execute {
                     runCatching { resolveItem(req) }.onSuccess { fresh ->
                         mainHandler.post { player.setMediaItem(fresh); player.prepare(); player.play() }
-                    }.onFailure { e -> mainHandler.post { StreamLoading.done(next); Notice.show(streamFailMessage(e)) }; offerReport(next, e) }
+                    }.onFailure { e -> mainHandler.post { StreamLoading.done(next); showStreamFail(e) }; offerReport(next, e) }
                 }
                 return true
             }
@@ -221,7 +222,7 @@ class PlaybackService : MediaSessionService() {
                         } catch (e: Exception) {
                             // Eddig itt csendben elveszett a hiba: a gomb "nem reagalt semmit"
                             android.util.Log.w("PlaybackService", "Stream inditasa sikertelen", e)
-                            mainHandler.post { StreamLoading.done(); Notice.show(streamFailMessage(e)) }
+                            mainHandler.post { StreamLoading.done(); showStreamFail(e) }
                             offerReport(mediaItems.firstOrNull()?.mediaId?.let { parseMediaId(it).second }, e)
                             throw e
                         }
@@ -243,6 +244,11 @@ class PlaybackService : MediaSessionService() {
         if (mode == MODE_FILE_AUDIO || mode == MODE_FILE_VIDEO) return false
         // Hiba utan a jelentett pozicio neha 0: ilyenkor az utolso ismert helyrol folytatjuk
         val position = if (player.currentPosition < 1000 && lastPosId == item.mediaId) lastPos else player.currentPosition
+        // Nincs net: megallunk es egyertelmuen szolunk; a Play gomb innen folytatja. Nem szamit probalkozasnak.
+        if (NoInternet.isCause(if (manual) null else player.playerError)) {
+            stopOffline()
+            return true
+        }
         if (manual || item.mediaId != recoverMediaId || position - recoverPosition > 30_000) {
             recoverMediaId = item.mediaId
             recoverCount = 0
@@ -272,6 +278,10 @@ class PlaybackService : MediaSessionService() {
                     }
                 }
                 .onFailure { e ->
+                    if (NoInternet.isCause(e)) {
+                        mainHandler.post { stopOffline() }
+                        return@onFailure
+                    }
                     offerReport(parseMediaId(item.mediaId).second, e)
                     mainHandler.post { StreamLoading.done(); Notice.show(unplayable(e) ?: tr("A stream megszakadt – nyomd meg újra a lejátszást.")) }
                 }
@@ -330,12 +340,24 @@ class PlaybackService : MediaSessionService() {
     private fun offerReport(url: String?, e: Throwable?) {
         // Ismert ok (korhatáros, privat, orszagkorlat stb.): nem programhiba, nem kerunk jelentest
         if (e != null && unplayable(e) != null) return
+        if (NoInternet.isCause(e)) return
         val chain = generateSequence(e) { it.cause }.take(4)
             .joinToString(" <- ") { "${it.javaClass.simpleName}: ${it.message?.take(300)}" }
         hu.ompolytecso.android.data.ErrorReports.offer(
             "android-stream", tr("Nem indult el a stream"),
             mapOf("url" to (url ?: "-"), "error" to chain.ifEmpty { "-" })
         )
+    }
+
+    /** Nincs internet: a lejatszas megall (a pozicio megmarad), az uzenet bezarasig latszik. */
+    private fun stopOffline() {
+        StreamLoading.done()
+        exo.pause()
+        NoInternet.show()
+    }
+
+    private fun showStreamFail(e: Throwable) {
+        if (NoInternet.isCause(e)) NoInternet.show() else Notice.show(streamFailMessage(e))
     }
 
     /** A Stream gomb hibaja: soha ne maradjon csendben. */

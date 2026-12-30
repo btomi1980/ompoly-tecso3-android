@@ -385,5 +385,7 @@
 "A YouTube-fiókoddal bejelentkezve elindul (a fióknak nagykorúnak kell lennie).": "Оно запустится после входа в аккаунт YouTube (аккаунт должен быть совершеннолетним).",
 "Bejelentkezés": "Войти",
 "Bejelentkezve – a korhatáros videók is elindulnak.": "Вход выполнен – видео с возрастным ограничением тоже запустятся.",
-"A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.": "YouTube не разрешил даже после входа: аккаунт не подтверждён как совершеннолетний или вход истёк. Войдите снова в настройках."
+"A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.": "YouTube не разрешил даже после входа: аккаунт не подтверждён как совершеннолетний или вход истёк. Войдите снова в настройках.",
+"Nincs internetkapcsolat": "Нет подключения к интернету",
+"Az app nem éri el az internetet. Ellenőrizd a Wi-Fi-t vagy a mobilnetet, aztán próbáld újra.": "Приложение не может выйти в интернет. Проверьте Wi-Fi или мобильные данные и попробуйте ещё раз."
 }

@@ -78,6 +78,8 @@ object YtDlp {
     fun update(minGapMs: Long): Boolean {
         val now = System.currentTimeMillis()
         if (now - prefs().getLong("lastCheck", 0L) < minGapMs) return false
+        if (!NoInternet.connected()) return false            // net nelkul nem szamit ellenorzesnek
+        val previous = prefs().getLong("lastCheck", 0L)
         prefs().edit().putLong("lastCheck", now).apply()
         return try {
             ensure()
@@ -87,6 +89,8 @@ object YtDlp {
             updated
         } catch (e: Throwable) {
             Log.w(TAG, "yt-dlp frissites sikertelen", e)
+            // Halozat miatt maradt el: ne varjunk orakat a kovetkezo probalkozassal
+            if (NoInternet.isCause(e)) prefs().edit().putLong("lastCheck", previous).apply()
             false
         }
     }
@@ -98,7 +102,7 @@ object YtDlp {
         return try {
             fetch(url, cookies, format)
         } catch (e: Exception) {
-            if (isAgeRestricted(e) || isFormatMissing(e)) throw e    // frissites ezen nem segit
+            if (isAgeRestricted(e) || isFormatMissing(e) || NoInternet.isCause(e)) throw e    // frissites ezen nem segit
             Log.w(TAG, "yt-dlp hiba, frissites es ujraprobalas", e)
             if (update(minGapMs = 60 * 60 * 1000L)) fetch(url, cookies, format) else throw e
         }

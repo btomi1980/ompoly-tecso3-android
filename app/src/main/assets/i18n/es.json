@@ -385,5 +385,7 @@
 "A YouTube-fiókoddal bejelentkezve elindul (a fióknak nagykorúnak kell lennie).": "Se reproducirá al iniciar sesión con tu cuenta de YouTube (la cuenta debe ser mayor de edad).",
 "Bejelentkezés": "Iniciar sesión",
 "Bejelentkezve – a korhatáros videók is elindulnak.": "Sesión iniciada: también se reproducen los vídeos con restricción de edad.",
-"A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.": "YouTube no lo permitió ni con la sesión iniciada: la cuenta no está verificada como mayor de edad o la sesión ha caducado. Vuelve a iniciar sesión en Ajustes."
+"A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.": "YouTube no lo permitió ni con la sesión iniciada: la cuenta no está verificada como mayor de edad o la sesión ha caducado. Vuelve a iniciar sesión en Ajustes.",
+"Nincs internetkapcsolat": "Sin conexión a Internet",
+"Az app nem éri el az internetet. Ellenőrizd a Wi-Fi-t vagy a mobilnetet, aztán próbáld újra.": "La app no puede acceder a Internet. Revisa el Wi-Fi o los datos móviles y vuelve a intentarlo."
 }
