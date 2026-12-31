@@ -380,7 +380,7 @@ object DjEngine {
             } catch (e: Exception) {
                 t.state = DjState.ERROR
                 t.error = if (hu.ompolytecso.android.data.NoInternet.isCause(e)) tr("Nincs internetkapcsolat").also { hu.ompolytecso.android.data.NoInternet.show() }
-                else e.message ?: e.javaClass.simpleName
+                else hu.ompolytecso.android.data.knownReason(e) ?: e.message ?: e.javaClass.simpleName
             }
         }
     }

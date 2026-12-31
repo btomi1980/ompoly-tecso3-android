@@ -387,5 +387,6 @@
 "Bejelentkezve – a korhatáros videók is elindulnak.": "Giriş yapıldı – yaş sınırlı videolar da oynatılır.",
 "A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.": "YouTube giriş yapılınca da izin vermedi: hesap reşit olarak doğrulanmamış ya da oturum süresi dolmuş. Ayarlar'da yeniden giriş yap.",
 "Nincs internetkapcsolat": "İnternet bağlantısı yok",
-"Az app nem éri el az internetet. Ellenőrizd a Wi-Fi-t vagy a mobilnetet, aztán próbáld újra.": "Uygulama internete ulaşamıyor. Wi-Fi'yi veya mobil veriyi kontrol et, sonra tekrar dene."
+"Az app nem éri el az internetet. Ellenőrizd a Wi-Fi-t vagy a mobilnetet, aztán próbáld újra.": "Uygulama internete ulaşamıyor. Wi-Fi'yi veya mobil veriyi kontrol et, sonra tekrar dene.",
+"A YouTube nem fogadta el a bejelentkezésedet. Lépj be újra. Ha így sem indul, a fiókod nincs nagykorúnak igazolva a YouTube-on.": "YouTube girişini kabul etmedi. Yeniden giriş yap. Video yine de başlamazsa hesabın YouTube'da reşit olarak doğrulanmamıştır."
 }

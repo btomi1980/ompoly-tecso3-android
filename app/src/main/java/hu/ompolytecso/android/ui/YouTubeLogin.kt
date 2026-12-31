@@ -82,8 +82,9 @@ fun YouTubeAccountBlock() {
 /** Korhatáros videó utan: ajanlat a fokepernyo aljan. */
 @Composable
 fun LoginPromptCard(modifier: Modifier = Modifier) {
-    val show by YouTubeAuth.prompt.collectAsState()
-    if (!show || LoginHost.open) return
+    val prompt by YouTubeAuth.prompt.collectAsState()
+    if (prompt == null || LoginHost.open) return
+    val again = prompt == YouTubeAuth.Prompt.RELOGIN
     Column(
         modifier
             .widthIn(max = 460.dp)
@@ -94,10 +95,18 @@ fun LoginPromptCard(modifier: Modifier = Modifier) {
             .padding(12.dp)
     ) {
         Text(tr("Ez a videó korhatáros"), color = OmpolyColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        Text(tr("A YouTube-fiókoddal bejelentkezve elindul (a fióknak nagykorúnak kell lennie)."), color = OmpolyColors.Muted, fontSize = 12.sp)
+        Text(
+            if (again) tr("A YouTube nem fogadta el a bejelentkezésedet. Lépj be újra. Ha így sem indul, a fiókod nincs nagykorúnak igazolva a YouTube-on.")
+            else tr("A YouTube-fiókoddal bejelentkezve elindul (a fióknak nagykorúnak kell lennie)."),
+            color = OmpolyColors.Muted, fontSize = 12.sp)
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PillButton(tr("Bejelentkezés"), filled = true) { YouTubeAuth.hidePrompt(); LoginHost.open = true }
+            PillButton(tr("Bejelentkezés"), filled = true) {
+                // Ujra-belepesnel a regi (ervenytelen) sutiket elobb toroljuk, kulonben azokat mentenenk vissza
+                if (again) YouTubeAuth.logout()
+                YouTubeAuth.hidePrompt()
+                LoginHost.open = true
+            }
             PillButton(tr("Most nem")) { YouTubeAuth.hidePrompt() }
         }
     }

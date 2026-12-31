@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.sp
 
 /**
  * Rovid, egymas ala sorakozo ertesitesek (a rendszer-Toast helyett): az uj az aljan jelenik meg,
- * a korabbiakat feljebb tolja, es mindegyik kb. 1 mp utan eltunik.
+ * a korabbiakat feljebb tolja. A rovid visszajelzes kb. 1 mp, a hosszabb (elolvasando) 4-5 mp utan tunik el.
  */
 object Notice {
     class Item(val id: Long, val text: String)
@@ -52,14 +52,14 @@ private fun NoticeChip(item: Notice.Item) {
     val a = remember { Animatable(0f) }
     LaunchedEffect(item.id) {
         a.animateTo(1f, tween(140))
-        kotlinx.coroutines.delay(650)
+        kotlinx.coroutines.delay(noticeMillis(item.text))
         a.animateTo(0f, tween(210))
         Notice.items.remove(item)
     }
     Text(
         item.text,
         color = OmpolyColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-        maxLines = 1, overflow = TextOverflow.Ellipsis,
+        maxLines = 4, overflow = TextOverflow.Ellipsis,
         modifier = Modifier
             .graphicsLayer { alpha = a.value; translationY = (1f - a.value) * 18f }
             .widthIn(max = 320.dp)
@@ -69,3 +69,7 @@ private fun NoticeChip(item: Notice.Item) {
             .padding(horizontal = 16.dp, vertical = 9.dp)
     )
 }
+
+/** Meddig latszik az uzenet: rovid visszajelzes 0,65 mp, 30 karakter felett 4-5 mp. */
+internal fun noticeMillis(text: String): Long =
+    if (text.length <= 30) 650L else (4000L + (text.length - 30) * 15L).coerceAtMost(5000L)

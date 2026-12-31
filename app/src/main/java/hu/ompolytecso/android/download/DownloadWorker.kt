@@ -170,7 +170,7 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
             else { offerReport(url, e); fail(e.message ?: tr("Hálózati hiba")) }
         } catch (e: Exception) {
             offerReport(url, e)
-            fail(e.message ?: e.javaClass.simpleName)
+            fail(hu.ompolytecso.android.data.knownReason(e) ?: e.message ?: e.javaClass.simpleName)
         }
     }
 
@@ -178,6 +178,7 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
 
     /** Hibajelentes-ajanlat a sikertelen letoltesrol. */
     private fun offerReport(url: String, e: Throwable) {
+        if (hu.ompolytecso.android.data.knownReason(e) != null) return      // nem programhiba
         val chain = generateSequence(e) { it.cause }.take(4)
             .joinToString(" <- ") { "${it.javaClass.simpleName}: ${it.message?.take(300)}" }
         hu.ompolytecso.android.data.ErrorReports.offer(

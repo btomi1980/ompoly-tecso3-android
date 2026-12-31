@@ -136,39 +136,41 @@ object YouTubeRepository {
         if (src != null) viaNewPipe(src)?.let { return it }
         // Net nelkul a yt-dlp is csak idot veszitene
         if (NoInternet.isCause(first)) throw NoInternet.OfflineException(first)
-        hu.ompolytecso.android.player.StreamLoading.backup(url)
-        // A NewPipe mar jelezte, hogy korhatáros, es van bejelentkezes: egybol a sutivel
-        // (a suti nelkuli yt-dlp-probalkozas ugyis elbukna, csak 10-20 mp-et veszitenenk)
-        if (isNewPipeAge(first) && YouTubeAuth.loggedIn.value) {
-            try {
-                return YouTubeAuth.withCookieFile { viaYtDlp(it) } ?: throw YouTubeAuth.LoginFailedException(first)
-            } catch (le: YouTubeAuth.LoginFailedException) {
-                throw le
-            } catch (e2: Exception) {
-                android.util.Log.w("YouTubeRepository", "yt-dlp bejelentkezve sem sikerult", e2)
-                throw YouTubeAuth.LoginFailedException(e2)
+        if (isNewPipeAge(first)) {
+            // Korhatáros es nincs bejelentkezes: a yt-dlp is elbukna, ne varassuk a felhasznalot
+            if (!YouTubeAuth.loggedIn.value) {
+                YouTubeAuth.askLogin()
+                throw first!!
             }
+            hu.ompolytecso.android.player.StreamLoading.backup(url)
+            return withLogin(first, viaYtDlp)
         }
+        hu.ompolytecso.android.player.StreamLoading.backup(url)
         try {
             return viaYtDlp(null)
         } catch (e: Exception) {
             android.util.Log.w("YouTubeRepository", "yt-dlp tartalek sem sikerult", e)
-            if (YtDlp.isAgeRestricted(e) || isNewPipeAge(first)) {
-                if (YouTubeAuth.loggedIn.value) {
-                    try {
-                        return YouTubeAuth.withCookieFile { viaYtDlp(it) } ?: throw YouTubeAuth.LoginFailedException(e)
-                    } catch (le: YouTubeAuth.LoginFailedException) {
-                        throw le
-                    } catch (e2: Exception) {
-                        android.util.Log.w("YouTubeRepository", "yt-dlp bejelentkezve sem sikerult", e2)
-                        throw YouTubeAuth.LoginFailedException(e2)
-                    }
-                }
-                YouTubeAuth.showPrompt()
-                throw (first?.takeIf { isNewPipeAge(it) } ?: AgeRestrictedException(e))
-            }
-            throw (first ?: e)
+            if (!YtDlp.isAgeRestricted(e)) throw (first ?: e)
+            if (YouTubeAuth.loggedIn.value) return withLogin(e, viaYtDlp)
+            YouTubeAuth.askLogin()
+            throw AgeRestrictedException(e)
         }
+    }
+
+    /** Korhatáros video a felhasznalo YouTube-fiokjaval; ha a YouTube nem fogadja el, ujra-bejelentkezes kell. */
+    private fun <T : Any> withLogin(cause: Throwable?, viaYtDlp: (java.io.File?) -> T): T {
+        val result = try {
+            YouTubeAuth.withCookieFile { viaYtDlp(it) }
+        } catch (e: Exception) {
+            android.util.Log.w("YouTubeRepository", "yt-dlp bejelentkezve sem sikerult", e)
+            // Mas hiba (halozat, formatum stb.) nem a bejelentkezes miatt van
+            if (!YtDlp.isAgeRestricted(e)) throw e
+            YouTubeAuth.askRelogin()
+            throw YouTubeAuth.LoginFailedException(e)
+        }
+        if (result != null) return result
+        YouTubeAuth.askRelogin()                    // a mentett suti nem olvashato
+        throw YouTubeAuth.LoginFailedException(cause)
     }
 
     /** Korhatáros videó (a yt-dlp jelezte); a PlaybackService neve alapjan ismeri fel. */

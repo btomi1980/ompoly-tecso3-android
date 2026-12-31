@@ -283,7 +283,11 @@ class PlaybackService : MediaSessionService() {
                         return@onFailure
                     }
                     offerReport(parseMediaId(item.mediaId).second, e)
-                    mainHandler.post { StreamLoading.done(); Notice.show(unplayable(e) ?: tr("A stream megszakadt – nyomd meg újra a lejátszást.")) }
+                    mainHandler.post {
+                        StreamLoading.done()
+                        if (!hu.ompolytecso.android.data.needsLogin(e))
+                            Notice.show(unplayable(e) ?: tr("A stream megszakadt – nyomd meg újra a lejátszást."))
+                    }
                 }
         }
         return true
@@ -317,24 +321,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     /** Olyan YouTube-hiba, amin az ujraprobalas sem segit: a felhasznalonak szolo ok, kulonben null. */
-    private fun unplayable(e: Throwable): String? {
-        var t: Throwable? = e
-        while (t != null) {
-            when (t.javaClass.simpleName) {
-                "AgeRestrictedContentException", "AgeRestrictedException" ->
-                    return tr("Ez a videó korhatáros, bejelentkezés nélkül nem játszható le.")
-                "LoginFailedException" ->
-                    return tr("A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.")
-                "GeographicRestrictionException" -> return tr("Ez a videó ebben az országban nem érhető el.")
-                "PrivateContentException" -> return tr("Ez a videó privát.")
-                "PaidContentException", "YoutubeMusicPremiumContentException" -> return tr("Ez a videó csak előfizetéssel nézhető.")
-                "SignInConfirmNotBotException", "ReCaptchaException" -> return tr("A YouTube most ellenőrzést kér (robot-szűrő). Próbáld újra kicsit később.")
-                "ContentNotAvailableException" -> return tr("Ez a videó nem érhető el.")
-            }
-            t = t.cause
-        }
-        return null
-    }
+    private fun unplayable(e: Throwable): String? = hu.ompolytecso.android.data.knownReason(e)
 
     /** Hibajelentes-ajanlat egy vegleg sikertelen streamhez. */
     private fun offerReport(url: String?, e: Throwable?) {
@@ -357,7 +344,11 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun showStreamFail(e: Throwable) {
-        if (NoInternet.isCause(e)) NoInternet.show() else Notice.show(streamFailMessage(e))
+        when {
+            NoInternet.isCause(e) -> NoInternet.show()
+            hu.ompolytecso.android.data.needsLogin(e) -> Unit      // a bejelentkezes-kartya szol
+            else -> Notice.show(streamFailMessage(e))
+        }
     }
 
     /** A Stream gomb hibaja: soha ne maradjon csendben. */

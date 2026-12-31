@@ -30,10 +30,12 @@ object YouTubeAuth {
     val loggedIn: StateFlow<Boolean> get() = _loggedIn
 
     /** Korhatáros videonal a fokepernyo felajanlja a bejelentkezest. */
-    private val _prompt = MutableStateFlow(false)
-    val prompt: StateFlow<Boolean> get() = _prompt
-    fun showPrompt() { if (!_loggedIn.value) _prompt.value = true }
-    fun hidePrompt() { _prompt.value = false }
+    enum class Prompt { LOGIN, RELOGIN }
+    private val _prompt = MutableStateFlow<Prompt?>(null)
+    val prompt: StateFlow<Prompt?> get() = _prompt
+    fun askLogin() { _prompt.value = Prompt.LOGIN }
+    fun askRelogin() { _prompt.value = Prompt.RELOGIN }
+    fun hidePrompt() { _prompt.value = null }
 
     /** Bejelentkezve, de a YouTube a sutivel sem adta ki (lejart, vagy nincs korellenorzes). */
     class LoginFailedException(cause: Throwable?) : Exception("YouTube login did not unlock the video", cause)
@@ -65,7 +67,7 @@ object YouTubeAuth {
         if (lines.none { l -> LOGIN_COOKIES.any { l.contains("\t$it\t") } }) return false
         writeEncrypted(("# Netscape HTTP Cookie File\n" + lines.joinToString("\n") + "\n").toByteArray())
         _loggedIn.value = true
-        _prompt.value = false
+        _prompt.value = null
         return true
     }
 

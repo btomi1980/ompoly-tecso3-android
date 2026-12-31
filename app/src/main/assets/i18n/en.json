@@ -387,5 +387,6 @@
 "Bejelentkezve – a korhatáros videók is elindulnak.": "Signed in – age-restricted videos will play too.",
 "A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.": "YouTube didn't allow it even when signed in: the account isn't verified as adult, or the sign-in has expired. Sign in again in Settings.",
 "Nincs internetkapcsolat": "No internet connection",
-"Az app nem éri el az internetet. Ellenőrizd a Wi-Fi-t vagy a mobilnetet, aztán próbáld újra.": "The app can't reach the internet. Check your Wi-Fi or mobile data, then try again."
+"Az app nem éri el az internetet. Ellenőrizd a Wi-Fi-t vagy a mobilnetet, aztán próbáld újra.": "The app can't reach the internet. Check your Wi-Fi or mobile data, then try again.",
+"A YouTube nem fogadta el a bejelentkezésedet. Lépj be újra. Ha így sem indul, a fiókod nincs nagykorúnak igazolva a YouTube-on.": "YouTube didn't accept your sign-in. Sign in again. If it still won't play, your account isn't verified as adult on YouTube."
 }

@@ -61,4 +61,33 @@ class NoInternetTest {
         compose.onNodeWithText("Bezárás").performClick()
         assertNull(NoInternet.shownAt.value)
     }
+
+    /** Hosszu uzenet tobb sorban, es az ujra-bejelentkezes kartyaja, kis kijelzon nagy betuvel. */
+    @Test
+    fun messages() {
+        assertTrue(noticeMillis("Törölve") < 1000)
+        assertTrue(noticeMillis("Ez a videó ebben az országban nem érhető el.") in 4000L..5000L)
+        RuntimeEnvironment.setQualifiers("w320dp-h640dp-xhdpi")
+        RuntimeEnvironment.setFontScale(1.3f)
+        I18n.init(ApplicationProvider.getApplicationContext())
+        I18n.set("hu")
+        hu.ompolytecso.android.data.YouTubeAuth.askRelogin()
+        compose.mainClock.autoAdvance = false
+        Notice.show("Ezt a videót nem sikerült elindítani. Próbáld újra, vagy válassz másikat.")
+        compose.setContent {
+            OmpolyTheme {
+                Box(Modifier.fillMaxSize().background(OmpolyColors.Background)) {
+                    NoticeHost(Modifier.align(Alignment.TopCenter).padding(16.dp))
+                    LoginPromptCard(Modifier.align(Alignment.BottomCenter).padding(16.dp))
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(2000)
+        compose.onNodeWithText("Ezt a videót", substring = true).assertExists()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/gallery/fekvo/uzenet-hosszu-es-belepes.png")
+        compose.mainClock.advanceTimeBy(5000)
+        compose.onNodeWithText("Ezt a videót", substring = true).assertDoesNotExist()
+        hu.ompolytecso.android.data.YouTubeAuth.hidePrompt()
+        Notice.items.clear()
+    }
 }

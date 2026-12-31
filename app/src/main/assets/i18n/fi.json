@@ -387,5 +387,6 @@
 "Bejelentkezve – a korhatáros videók is elindulnak.": "Kirjautunut – myös ikärajoitetut videot toistuvat.",
 "A YouTube a bejelentkezéssel sem adta ki: a fiók nincs nagykorúnak igazolva, vagy a bejelentkezés lejárt. Jelentkezz be újra a Beállításokban.": "YouTube ei sallinut sitä kirjautuneenakaan: tiliä ei ole vahvistettu täysi-ikäiseksi tai kirjautuminen on vanhentunut. Kirjaudu uudelleen Asetuksissa.",
 "Nincs internetkapcsolat": "Ei internetyhteyttä",
-"Az app nem éri el az internetet. Ellenőrizd a Wi-Fi-t vagy a mobilnetet, aztán próbáld újra.": "Sovellus ei saa yhteyttä internetiin. Tarkista Wi-Fi tai mobiilidata ja yritä uudelleen."
+"Az app nem éri el az internetet. Ellenőrizd a Wi-Fi-t vagy a mobilnetet, aztán próbáld újra.": "Sovellus ei saa yhteyttä internetiin. Tarkista Wi-Fi tai mobiilidata ja yritä uudelleen.",
+"A YouTube nem fogadta el a bejelentkezésedet. Lépj be újra. Ha így sem indul, a fiókod nincs nagykorúnak igazolva a YouTube-on.": "YouTube ei hyväksynyt kirjautumistasi. Kirjaudu uudelleen. Jos video ei silti käynnisty, tiliäsi ei ole vahvistettu täysi-ikäiseksi YouTubessa."
 }
